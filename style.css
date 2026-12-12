@@ -3,7 +3,7 @@ button{font:inherit;cursor:pointer}input{font:inherit}
 .screen{display:none;min-height:100dvh}.screen.active{display:block}
 #login{position:relative;display:none;place-items:center;padding:20px}
 #login.active{display:grid}
-.login-bg{position:absolute;inset:0;background:url(assets/mapa-mundi.jpg) center/cover;filter:brightness(.55)}
+.login-bg{position:absolute;inset:0;background:url(assets/mapa-mundi.webp) center/cover;filter:brightness(.55)}
 .login-card{position:relative;width:min(430px,100%);background:rgba(8,30,40,.88);border:1px solid #ffffff2b;border-radius:24px;padding:26px 24px 22px;text-align:center;backdrop-filter:blur(8px);box-shadow:0 24px 60px #0009}
 .login-hero{height:150px;object-fit:contain;filter:drop-shadow(0 10px 14px #000a)}
 h1{margin:4px 0;font-size:42px;letter-spacing:.5px}h1 span{color:#ffc53d}.sub{margin:0 0 18px;color:#d7edf5}
@@ -18,7 +18,7 @@ input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff33
 .primary:active{transform:translateY(3px);box-shadow:0 3px 0 #9a6500}
 .hint{margin:0;color:#a9c9d6;font-size:13px;text-align:center}
 #world{position:relative;overflow:hidden;background:#79b7d9}
-#scene{position:absolute;inset:0;background:url(assets/porto.jpg) center/cover;transition:background-image .5s}
+#scene{position:absolute;inset:0;background:url(assets/porto.webp) center/cover;transition:background-image .5s}
 .vignette{position:absolute;inset:0;background:linear-gradient(180deg,#0005,transparent 22%,transparent 72%,#0007);pointer-events:none}
 .hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;z-index:5}
 .profile-chip{display:flex;gap:8px;align-items:center;background:#06202bcc;border:1px solid #ffffff2b;border-radius:999px;padding:4px 14px 4px 4px}
@@ -172,3 +172,15 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 .rose.wrong{border-color:#ff9a9a;box-shadow:0 0 24px #ff9a9a66}
 .rose-read{margin:0;min-height:44px}
 @media(max-width:640px){.chest-play{grid-template-columns:1fr}.chest-scene{max-width:340px;width:100%;margin:auto}}
+
+/* Conversa com NPC (IA no personagem) */
+.npc-log{display:grid;gap:8px;max-height:38dvh;overflow:auto;margin:10px 0;padding:4px}
+.npc-msg{padding:10px 13px;border-radius:14px;line-height:1.45;font-size:15px}
+.npc-msg.npc{background:#123c4d;border:1px solid #ffffff22;justify-self:start;max-width:92%}
+.npc-msg.you{background:#ffc53d;color:#2a1c00;justify-self:end;max-width:92%}
+.npc-chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.npc-chips button{border:1px solid #ffffff33;background:#ffffff12;color:#dff2fa;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px}
+.npc-chips button:hover{border-color:#ffc53d}
+.npc-form{display:flex;gap:8px}.npc-form input{flex:1}.npc-form .primary{padding:12px 18px}
+#story-chip{position:absolute;top:112px;left:12px;z-index:4;background:#06202bd9;border:1px solid #ffffff2b;
+ padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;max-width:min(72vw,520px)}
