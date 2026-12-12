@@ -298,3 +298,87 @@ html,body{overscroll-behavior:none}
  background:#06202bd9;border:1px solid #ffffff2b;border-radius:999px;padding:6px 12px;
  font-size:12px;font-weight:700;color:#fff;pointer-events:none;white-space:nowrap}
 @media (pointer:coarse),(max-width:640px){#controls-hint{display:none}}
+
+/* ===== Novo formato: Tabuleiro da Expedição + telas por lugar ===== */
+#world{position:relative;overflow:auto;height:auto;min-height:100dvh;touch-action:auto;
+ background:linear-gradient(180deg,#0d3448,#0b1d26 55%,#123524);user-select:auto}
+#world .hud{position:sticky;top:0;background:#06202bd9;backdrop-filter:blur(8px);z-index:10}
+#world .xpbar{position:sticky;top:44px;left:12px;z-index:10}
+#toast{position:fixed;top:64px;z-index:30}
+#floaters{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}
+.floater{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-weight:900;font-size:22px;
+ text-shadow:0 2px 8px #000;animation:floatUp 1.8s ease-out forwards}
+@keyframes floatUp{to{transform:translate(-50%,-90px);opacity:0}}
+.confetti{position:absolute;top:30%;width:9px;height:14px;border-radius:3px;animation:confFall 1.6s ease-in forwards}
+@keyframes confFall{to{transform:translateY(190px) rotate(540deg);opacity:0}}
+#game-main{max-width:1080px;margin:0 auto;padding:14px 14px 104px}
+.board-top{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.hero-card,.mission-card{background:#0c2b3ae6;border:1px solid #ffffff2b;border-radius:22px;padding:18px}
+.hero-card{display:flex;gap:18px;align-items:center}
+.hero-big{height:210px;max-width:38%;object-fit:contain;filter:drop-shadow(0 14px 16px #0009);animation:breathe2 3s ease-in-out infinite}
+@keyframes breathe2{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.hero-card h2{margin:0 0 6px;font-size:28px;color:#ffc53d}
+.xp-track{height:12px;background:#0008;border-radius:99px;overflow:hidden;margin:8px 0}
+.xp-track i{display:block;height:100%;background:linear-gradient(90deg,#ffc53d,#7be495);border-radius:99px;transition:width .6s}
+.owned{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.owned img{width:44px;height:44px;object-fit:contain;background:#ffffff14;border:1px solid #ffffff2b;border-radius:10px;padding:3px}
+.turma-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.turma-row label{font-size:13px}
+.turma-row select{padding:10px;border-radius:11px;border:1px solid #ffffff33;background:#fff;color:#16242c;font:inherit;font-weight:700}
+.primary.small{padding:11px 16px;font-size:15px}
+.mission-card h3{margin-top:0;color:#ffc53d}
+.mission-list{display:grid;gap:6px;margin-top:12px}
+.mission-list span{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}
+.mission-list span.done{opacity:.65}.mission-list span.ready{border-color:#ffc53d;background:#ffc53d22}
+.board-title{margin:26px 0 4px;font-size:30px}
+.board-sub{margin:0 0 16px}
+.trail{display:flex;flex-wrap:wrap;align-items:stretch;gap:0}
+.node{flex:1 1 190px;max-width:250px;display:grid;gap:5px;justify-items:center;text-align:center;position:relative;
+ background:#0c2b3ae6;color:#fff;border:2px solid #ffffff2b;border-radius:20px;padding:12px;margin:7px;
+ transition:transform .18s,border-color .18s}
+.node:hover,.node:focus-visible{transform:translateY(-5px);border-color:#ffc53d}
+.node.current{border-color:#7be495;box-shadow:0 0 0 3px #7be49544,0 14px 30px #0007}
+.node img{width:100%;height:118px;object-fit:cover;border-radius:14px}
+.node strong{font-size:17px}.node small{color:#bfe0ec;line-height:1.35}
+.node-num{position:absolute;top:-10px;left:-6px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+ background:#ffc53d;color:#2a1c00;font-weight:900;border:3px solid #06202b;z-index:2}
+.trail-link{align-self:center;width:26px;height:6px;border-radius:99px;
+ background:repeating-linear-gradient(90deg,#ffc53d 0 7px,transparent 7px 13px);flex:0 0 26px}
+.place-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.place-head h2{margin:0;flex:1;font-size:clamp(22px,4vw,34px)}
+.place-head h2 small{color:#ffc53d;font-size:.55em}
+.scene{position:relative;height:min(58dvh,520px);min-height:340px;border-radius:24px;overflow:hidden;
+ background-size:cover;background-position:center;border:2px solid #ffffff2b;box-shadow:0 20px 44px #0008}
+.scene-shade{position:absolute;inset:0;background:linear-gradient(180deg,#0003,transparent 35%,transparent 62%,#000a)}
+.spot{position:absolute;transform:translate(-50%,-100%);z-index:5;display:grid;justify-items:center;gap:3px;
+ background:none;border:0;color:#fff;padding:0;min-width:74px}
+.spot-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;
+ background:#06202bd9;border:3px solid #ffc53d88;box-shadow:0 10px 20px #0009;overflow:hidden;transition:transform .18s,border-color .18s}
+.spot:hover .spot-icon,.spot:focus-visible .spot-icon{transform:scale(1.12);border-color:#ffc53d}
+.spot-icon img{width:100%;height:100%;object-fit:contain;padding:5px}
+.spot small{background:#06202bd9;border:1px solid #ffffff2b;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;white-space:nowrap}
+#scene-hero{position:absolute;object-fit:contain;filter:drop-shadow(0 12px 12px #000a);pointer-events:none;transition:left .05s linear,top .05s linear}
+#scene-prompt{position:absolute;transform:translate(-50%,-100%);z-index:20;background:#ffc53d;color:#2a1c00;
+ font-weight:900;border-radius:999px;padding:7px 13px;box-shadow:0 8px 18px #0009;white-space:nowrap;animation:bob 1.4s ease-in-out infinite}
+.scene-hint{text-align:center;margin:10px 0}
+.place-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.dock{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:15}
+.dock button{min-width:74px;padding:8px 7px;font-size:12px}
+.dock button span{font-size:21px}
+@media(max-width:760px){
+ .board-top{grid-template-columns:1fr}
+ .hero-card{flex-direction:column;text-align:center}
+ .hero-big{height:170px;max-width:60%}
+ .turma-row{justify-content:center}
+ .node{flex:1 1 42%;max-width:none;margin:6px 4px}
+ .trail-link{display:none}
+ .scene{height:52dvh;min-height:330px}
+ .spot{min-width:58px}.spot-icon{width:52px;height:52px;font-size:26px}
+ .spot small{font-size:10px;padding:2px 6px}
+ .dock{width:98vw}.dock button{min-width:0;flex:1;padding:7px 2px;font-size:10px}.dock button span{font-size:18px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .scene{height:64dvh;min-height:260px}
+ .hero-big{height:150px}
+ #game-main{padding-bottom:86px}
+}

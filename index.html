@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Expedição Geo</title>
 <meta name="description" content="Jogo RPG de aprendizagem de Geografia: missões, minijogos, mundos, loja e ranking.">
-<link rel="stylesheet" href="style.css?v=teclado-1">
+<link rel="stylesheet" href="style.css?v=tabuleiro-1">
 </head>
 <body>
 <div id="app">
@@ -15,7 +15,7 @@
     <div class="login-card">
       <img class="login-hero" src="assets/heroi-m.webp" alt="Explorador">
       <h1>Expedição <span>Geo</span></h1>
-      <p class="sub">Entre no mundo, cumpra missões e evolua seu explorador.</p>
+      <p class="sub">Cumpra missões no tabuleiro, ganhe nota nas atividades e evolua seu explorador.</p>
       <div class="tabs" role="tablist">
         <button id="tab-aluno" class="tab active" type="button">Aluno</button>
         <button id="tab-prof" class="tab" type="button">Professor</button>
@@ -31,7 +31,7 @@
           <button type="button" class="gender-btn active" data-gender="m">Explorador</button>
           <button type="button" class="gender-btn" data-gender="f">Exploradora</button>
         </div>
-        <button class="primary" type="submit">Entrar no mundo</button>
+        <button class="primary" type="submit">Entrar na expedição</button>
         <p class="hint">Primeira vez? Entre com a matrícula no login e na senha para criar seu personagem.</p>
       </form>
       <form id="form-prof" hidden>
@@ -47,10 +47,8 @@
     </div>
   </section>
 
-  <!-- Mundo do aluno -->
+  <!-- Jogo do aluno: tabuleiro + telas por lugar -->
   <section id="world" class="screen">
-    <canvas id="game" aria-label="Mundo explorável da Amazônia"></canvas>
-    <div class="vignette"></div>
     <header class="hud">
       <div class="profile-chip">
         <img id="hud-avatar" src="assets/heroi-m.webp" alt="">
@@ -64,17 +62,16 @@
       </div>
     </header>
     <div class="xpbar"><i id="xpfill"></i></div>
-
-    <img id="hero" src="assets/heroi-m.webp" alt="" hidden>
-    
-    <div id="joy"><i></i></div><div id="controls-hint">⌨️ WASD ou setas para andar · E para interagir</div><button id="interact" type="button" hidden></button><div id="story-chip"></div><div id="nav-cluster" aria-label="Bússola, caça ao tesouro e minimapa"><div id="compass" title="Rosa dos ventos completa: N, NE, L, SE, S, SO, O e NO. A seta aponta o baú mais perto"><div class="rose"><img id="compass-art" alt=""><i class="compass-glass"></i><b class="cdir" data-dir="N" style="--a:0deg">N</b><b class="cdir" data-dir="NE" style="--a:45deg">NE</b><b class="cdir" data-dir="L" style="--a:90deg">L</b><b class="cdir" data-dir="SE" style="--a:135deg">SE</b><b class="cdir" data-dir="S" style="--a:180deg">S</b><b class="cdir" data-dir="SO" style="--a:225deg">SO</b><b class="cdir" data-dir="O" style="--a:270deg">O</b><b class="cdir" data-dir="NO" style="--a:315deg">NO</b><i id="compass-arrow">➤</i><i class="compass-center"></i></div></div><span id="hunt-label">Caça ao tesouro</span><canvas id="minimap" width="150" height="92" aria-label="Minimapa da Amazônia: você, NPCs, animais, rio, portais e objetivo da missão. Baús escondidos não aparecem aqui"></canvas></div>
     <div id="toast" aria-live="polite"></div>
-    <div id="place-label">Amazônia · O rio que parou de cantar</div>
-
+    <div id="floaters" aria-hidden="true"></div>
+    <main id="game-main">
+      <div id="board"></div>
+      <div id="place-screen" hidden></div>
+    </main>
     <nav class="dock" aria-label="Lugares do jogo">
-      <button type="button" data-open="missoes"><span>🗺️</span>Missões</button>
+      <button type="button" data-open="viajar"><span>🗺️</span>Tabuleiro</button>
+      <button type="button" data-open="missoes"><span>🧭</span>Missões</button>
       <button type="button" data-open="minijogos"><span>🎮</span>Minijogos</button>
-      <button type="button" data-open="viajar"><span>🧭</span>Viajar</button>
       <button type="button" data-open="loja"><span>🛒</span>Loja</button>
       <button type="button" data-open="construir"><span>🧱</span>Construir</button>
       <button type="button" data-open="ranking"><span>🏆</span>Ranking</button>
@@ -107,6 +104,6 @@
   </section>
 </div>
 <script src="art.js"></script>
-<script src="app.js?v=teclado-1"></script>
+<script src="app.js?v=tabuleiro-1"></script>
 </body>
 </html>
