@@ -604,3 +604,18 @@ html,body{overscroll-behavior:none}
  .reino-prepare h3{font-size:24px}
  .reino-tutorial-art{font-size:56px}
 }
+
+/* Kit ilha e Reino das Cores */
+.island-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.island-scene .island-sun,.island-scene .island-cloud{display:none}
+.island-land{background:none;box-shadow:none;width:100%!important;height:100%!important;bottom:0;border-radius:0}
+.reino-mascot-img{width:44px;height:44px;object-fit:contain;vertical-align:middle}
+.reino-mascot-img.small{width:30px;height:30px}
+.reino-tower-img{width:44px;height:58px;object-fit:contain;filter:drop-shadow(0 3px 4px #0008)}
+.reino-flag-img{width:36px;height:36px;object-fit:contain}
+.reino-pick-img{width:96px;height:96px;object-fit:contain}
+.reino-pick-tower{width:56px;height:74px;object-fit:contain}
+.reino-big-flag>img{width:86px;height:86px;object-fit:contain}
+.reino-big-flag::before{display:none}
+.reino-big-flag i{background:none;box-shadow:none;width:auto;height:auto;left:auto;right:-8px;top:auto;bottom:0}
+@media(max-width:760px){.reino-tower-img{width:34px;height:45px}.reino-flag-img{width:28px;height:28px}.reino-pick-img{width:76px;height:76px}}
