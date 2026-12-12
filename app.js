@@ -741,6 +741,15 @@ const TREASURE_CHESTS=Array.from({length:24},(_,i)=>{
   return {id:i,x:240+col*300+seeded(i+701)*170,y:260+row*330+seeded(i+801)*170,label:'Abrir baú perdido '+(i+1)};
 });
 function foundChests(){return player?(player.chestsFound||[]):[]}
+/* Baú escondido de verdade: invisível de longe, só o mais perto aparece
+   brilhando quando o aluno já está bem perto (bússola + quente/frio). */
+const CHEST_REVEAL_RADIUS=170;
+function chestReveal(chest,found,nearestId){
+ if(found||!chest||chest.id!==nearestId)return 0;
+ const d=chest.d??Math.hypot(chest.x-heroPos.x,chest.y-heroPos.y);
+ if(d>CHEST_REVEAL_RADIUS)return 0;
+ return Math.max(.25,Math.min(1,(CHEST_REVEAL_RADIUS-d)/70));
+}
 function nearestChest(){
   const open=TREASURE_CHESTS.filter(c=>!foundChests().includes(c.id));
   if(!open.length)return null;
@@ -787,7 +796,8 @@ function storyStage(){return player?(player.story||0):0}
 function advanceStory(n){if(player&&n>storyStage()){player.story=n;savePlayer();renderStoryChip();toast(STORY[Math.min(n,STORY.length-1)])}}
 function renderStoryChip(){
  const el=$('#story-chip');if(!el)return;
- el.textContent='🌿 História '+(Math.min(storyStage()+1,5))+'/5 · 📜 '+QUESTS[questStage()].label;
+ el.textContent='📜 '+QUESTS[questStage()].label;
+ el.title='História '+(Math.min(storyStage()+1,5))+'/5 · '+QUESTS[questStage()].label;
 }
 function storyIntro(){
  renderStoryChip();
@@ -799,7 +809,7 @@ function interactables(){
   ...SIGNS.map((s,i)=>({...s,kind:'sign',signIdx:i})),
   ...NPCS.map(n=>({...n,kind:'npc'})),
   ...ANIMALS.map(a=>{const pos=animalPos(a);return{...a,...pos,kind:'animal',label:'Conhecer: '+a.name}}),
-  ...TREASURE_CHESTS.filter(c=>!foundChests().includes(c.id)).map(c=>({...c,kind:'treasure'}))];
+  ...TREASURE_CHESTS.filter(c=>chestReveal(c,foundChests().includes(c.id),(nearestChest()||{}).id)>0).map(c=>({...c,kind:'treasure'}))];
 }
 function doInteract(o){
  if(!o)return;
@@ -1121,8 +1131,8 @@ function drawAnimal(ctx,a,x,y,pos){
  ctx.restore();
  // nome quando perto
  const d=Math.hypot(x-(heroPos.x-cam.x),y-(heroPos.y-cam.y));
- if(d<340){
-  ctx.save();ctx.font='bold 14px system-ui';ctx.textAlign='center';
+ if(d<210){
+  ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';
   const label=(QUESTS[questStage()].target===a.id?'📜 ':'')+a.name;
   const w=ctx.measureText(label).width+22;
   ctx.fillStyle='#06202bd9';ctx.beginPath();ctx.roundRect(x-w/2,y-118*s,w,26,13);ctx.fill();
@@ -1171,18 +1181,19 @@ function drawWorld(){
  const now=Date.now();
  const entities=[];
  PORTALS.forEach(p=>entities.push({y:p.y,draw:()=>{
-  const x=X(p.x),y=Y(p.y),pulse=1+Math.sin(now/380+p.x)*.035,im=imgs[p.art];
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,p.w*.42,12,0,0,7);ctx.fill();
+  const x=X(p.x),y=Y(p.y),pulse=1+Math.sin(now/380+p.x)*.02,im=imgs[p.art],sc=.62;
+  if(x<-140||y<-180||x>vw+140||y>vh+80)return;
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,p.w*sc*.42,9,0,0,7);ctx.fill();
   if(im&&im.complete&&im.naturalWidth){
-   ctx.save();ctx.translate(x,y);ctx.scale(pulse,pulse);
+   ctx.save();ctx.translate(x,y);ctx.scale(pulse*sc,pulse*sc);
    ctx.drawImage(im,-p.w/2,-p.h,p.w,p.h);ctx.restore();
   }
-  drawLabel(ctx,x,y+14,p.label,false);
+  if(Math.hypot(p.x-heroPos.x,p.y-heroPos.y)<330)drawLabel(ctx,x,y+10,p.label,false);
  }}));
  SIGNS.forEach(s=>entities.push({y:s.y,draw:()=>{
   const x=X(s.x),y=Y(s.y),im=imgs[s.art];
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+6,44,9,0,0,7);ctx.fill();
-  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-62,y-96,124,93);
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+6,30,7,0,0,7);ctx.fill();
+  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-42,y-66,84,63);
  }}));
  NPCS.forEach(n=>entities.push({y:n.y,draw:()=>{
   const x=X(n.x),y=Y(n.y),quest=QUESTS[questStage()].target===n.id;
@@ -1204,22 +1215,27 @@ function drawWorld(){
    for(let i=0;i<8;i++){const a=now/900+i*2.4;
     ctx.beginPath();ctx.arc(x+Math.cos(a)*58,y-80+bob+Math.sin(a)*44,3,0,7);ctx.fill()}
   }
-  drawLabel(ctx,x,y+16,n.name,quest);
+  if(Math.hypot(n.x-heroPos.x,n.y-heroPos.y)<360)drawLabel(ctx,x,y+14,n.name,quest);
  }}));
  ANIMALS.forEach(a=>{const pos=animalPos(a,now);
   entities.push({y:pos.y,draw:()=>drawAnimal(ctx,a,X(pos.x),Y(pos.y),pos)})});
+ const nearest=nearestChest();
  TREASURE_CHESTS.forEach(ch=>{
   const d=Math.hypot(ch.x-heroPos.x,ch.y-heroPos.y),found=foundChests().includes(ch.id);
-  if(!found&&d>320)return;
+  const reveal=chestReveal({...ch,d},found,nearest?nearest.id:null);
+  if(reveal<=0)return; // escondido: nada de baú visível de longe nem vários na tela
   entities.push({y:ch.y,draw:()=>{
    const x=X(ch.x),y=Y(ch.y),im=imgs['bau'];
    if(x<-100||y<-100||x>vw+100||y>vh+100)return;
-   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,40,10,0,0,7);ctx.fill();
-   ctx.save();if(found)ctx.globalAlpha=.45;
-   if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-46,y-78,92,92);
+   const glow=ctx.createRadialGradient(x,y-36,6,x,y-36,86);
+   glow.addColorStop(0,`rgba(255,213,94,${.55*reveal})`);glow.addColorStop(1,'rgba(255,213,94,0)');
+   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y-36,86,0,7);ctx.fill();
+   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,34,9,0,0,7);ctx.fill();
+   ctx.save();ctx.globalAlpha=reveal;
+   if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-40,y-68,80,80);
    ctx.restore();
-   if(!found){ctx.font='20px system-ui';ctx.textAlign='center';
-    ctx.fillText('✨',x+38,y-72+Math.sin(now/300+ch.id)*5)}
+   ctx.save();ctx.globalAlpha=reveal;ctx.font='20px system-ui';ctx.textAlign='center';
+   ctx.fillText('✨',x+34,y-64+Math.sin(now/300+ch.id)*5);ctx.restore();
   }});
  });
  /* Personagem do aluno: explorador/exploradora dele, spritesheet dele */
@@ -1234,11 +1250,11 @@ function drawWorld(){
  }});
  entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
  // vaga-lumes e folhas sobre o cenário dele
- for(let i=0;i<36;i++){const px=(seeded(i+901)*WORLD.w+now*.012*(1+seeded(i)))%WORLD.w,
+ for(let i=0;i<14;i++){const px=(seeded(i+901)*WORLD.w+now*.012*(1+seeded(i)))%WORLD.w,
    py=(seeded(i+1001)*WORLD.h+Math.sin(now/900+i)*26+now*.006)%WORLD.h,x=X(px),y=Y(py);
    if(x<-10||y<-10||x>vw+10||y>vh+10)continue;
    ctx.fillStyle=i%3?'#ffe9ad88':'#bfffc988';ctx.beginPath();ctx.arc(x,y,2+seeded(i+5)*2.4,0,7);ctx.fill()}
- for(let i=0;i<12;i++){const lx=(seeded(i+1101)*WORLD.w+Math.sin(now/700+i*2)*60+now*.02)%WORLD.w,
+ for(let i=0;i<5;i++){const lx=(seeded(i+1101)*WORLD.w+Math.sin(now/700+i*2)*60+now*.02)%WORLD.w,
    ly=(seeded(i+1201)*WORLD.h+now*.03)%WORLD.h,x=X(lx),y=Y(ly);
    if(x<-20||y<-20||x>vw+20||y>vh+20)continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(now/600+i);ctx.fillStyle='#69b84dcc';
@@ -1287,7 +1303,8 @@ function stepWorld(now=performance.now()){
   }
   nearObj=interactables().map(o=>({...o,d:Math.hypot(o.x-heroPos.x,o.y-heroPos.y)})).sort((a,b)=>a.d-b.d)[0];
   const btn=$('#interact');
-  if(nearObj&&nearObj.d<150){btn.hidden=false;btn.textContent=nearObj.label}else btn.hidden=true;
+  const interactRange=nearObj&&nearObj.kind==='treasure'?130:150;
+  if(nearObj&&nearObj.d<interactRange){btn.hidden=false;btn.textContent=nearObj.label}else btn.hidden=true;
  }
  if(++huntTick%12===0)updateHuntHud();
  drawWorld();requestAnimationFrame(stepWorld);
