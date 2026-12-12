@@ -250,6 +250,8 @@ const SHOP=[
   {id:'armadura-prata',slot:'armadura',name:'Armadura de prata',price:260,img:'assets/armadura-prata.webp'},
   {id:'espada-ouro',slot:'arma',name:'Espada de ouro',price:300,img:'assets/espada-ouro.webp'},
   {id:'armadura-ouro',slot:'armadura',name:'Armadura de ouro',price:350,img:'assets/armadura-ouro.webp'},
+  {id:'cajado',slot:'arma',name:'Cajado do explorador',price:160,img:'assets/kit-ilha/ilha-cajado.webp'},
+  {id:'lanterna',slot:'acessorio',name:'Lanterna da expedição',price:120,img:'assets/kit-ilha/ilha-lanterna.webp'},
   {id:'barco',slot:'transporte',name:'Barco pequeno',price:420,img:'assets/barco.webp'},
   {id:'armadura-lendaria',slot:'armadura',name:'Armadura lendária',price:480,img:'assets/armadura-lendaria.webp'},
   {id:'espada-lendaria',slot:'arma',name:'Espada lendária',price:500,img:'assets/espada-lendaria.webp'},
@@ -262,7 +264,8 @@ function artSrc(name){return (window.ART&&window.ART[name])||('assets/'+name+'.w
    antigo continua guardado, podendo equipar de novo na loja. */
 const SLOT_LABELS={cabeca:'Cabeça',arma:'Arma',escudo:'Escudo',armadura:'Armadura',costas:'Costas',acessorio:'Acessório',pes:'Pés',transporte:'Transporte'};
 const SLOT_ORDER=['costas','transporte','armadura','pes','escudo','arma','acessorio','cabeca'];
-function itemArt(item){return artSrc(item.id)}
+const ITEM_ART={'chapeu':'ilha-chapeu-de-explorador','espada-madeira':'ilha-espada','espada-ferro':'ilha-espada','espada-ouro':'ilha-espada','espada-lendaria':'ilha-espada','mochila':'ilha-mochila','bussola':'ilha-bussola','mapa-antigo':'ilha-mapa','botas':'ilha-bota','escudo-simples':'ilha-escudo','escudo-ouro':'ilha-escudo','capa':'ilha-capa','cajado':'ilha-cajado','lanterna':'ilha-lanterna'};
+function itemArt(item){return artSrc(ITEM_ART[item.id]||item.id)}
 function ensureEquipped(){
   if(!player)return;
   player.items=player.items||[];
@@ -839,18 +842,18 @@ function goPlace(k){
    aparece como sombra com o que falta. Conquistas dão recompensa ao
    resgatar e eventos semanais dão bônus por uma tarefa da semana. */
 const ISLAND_BUILDINGS=[
- {id:'barraca',name:'Barraca do acampamento',art:'kit-barraca',need:0,x:27,y:64,h:88},
- {id:'fogueira',name:'Fogueira da turma',art:'kit-fogueira',need:90,x:40,y:76,h:62},
- {id:'placa',name:'Placa da expedição',art:'kit-placa',need:180,x:63,y:70,h:78},
- {id:'arvore',name:'Árvore guardiã',art:'kit-arvore',need:300,x:15,y:62,h:132},
- {id:'arbusto',name:'Jardim da ilha',art:'kit-arbusto',need:450,x:74,y:80,h:66},
- {id:'casa',name:'Casa do explorador',art:'kit-casa',need:650,x:82,y:60,h:112},
- {id:'globo',name:'Globo dos continentes',art:'kit-globo',need:900,x:55,y:58,h:76},
- {id:'pedra',name:'Pedra dos mapas',art:'kit-pedra',need:1150,x:8,y:82,h:58},
- {id:'telescopio',name:'Observatório',art:'kit-telescopio',need:1450,x:92,y:76,h:84},
- {id:'ponte',name:'Ponte do porto',art:'kit-ponte',need:1800,x:35,y:90,h:62},
- {id:'portal',name:'Portal das missões',art:'kit-portal',need:2200,x:68,y:52,h:104},
- {id:'bau',name:'Baú do tesouro',art:'kit-bau',need:2700,x:48,y:86,h:66}
+ {id:'barraca',name:'Barraca do acampamento',art:'ilha-barraca',need:0,x:27,y:64,h:88},
+ {id:'fogueira',name:'Fogueira da turma',art:'ilha-fogueira',need:90,x:40,y:76,h:62},
+ {id:'placa',name:'Placa da expedição',art:'ilha-placa-de-madeira-vazia',need:180,x:63,y:70,h:78},
+ {id:'arvore',name:'Árvore guardiã',art:'ilha-arvore-guardia',need:300,x:15,y:62,h:132},
+ {id:'arbusto',name:'Jardim da ilha',art:'ilha-jardim',need:450,x:74,y:80,h:66},
+ {id:'casa',name:'Casa do explorador',art:'ilha-casa-do-explorador',need:650,x:82,y:60,h:112},
+ {id:'globo',name:'Globo dos continentes',art:'ilha-globo-dos-continentes',need:900,x:55,y:58,h:76},
+ {id:'pedra',name:'Pedra dos mapas',art:'ilha-pedra-dos-mapas',need:1150,x:8,y:82,h:58},
+ {id:'telescopio',name:'Observatório',art:'ilha-observatorio-com-telescopio',need:1450,x:92,y:76,h:84},
+ {id:'ponte',name:'Ponte do porto',art:'ilha-ponte-do-porto',need:1800,x:35,y:90,h:62},
+ {id:'portal',name:'Portal das missões',art:'ilha-portal-das-missoes',need:2200,x:68,y:52,h:104},
+ {id:'bau',name:'Baú do tesouro',art:'ilha-bau-do-tesouro',need:2700,x:48,y:86,h:66}
 ];
 const ISLAND_STAGES=[
  {need:0,name:'Acampamento inicial'},{need:180,name:'Clareira da expedição'},
@@ -932,6 +935,7 @@ function islandHTML(){
      <span class="pill island-pill">🏆 ${doneAch}/${ACHIEVEMENTS.length} conquistas</span>
    </div>
    <div class="island-scene">
+     <img class="island-bg" src="${artSrc('ilha-ilha-do-aluno')}" alt="Ilha do aluno">
      <span class="island-sun" aria-hidden="true">☀️</span>
      <span class="island-cloud c1" aria-hidden="true">☁️</span><span class="island-cloud c2" aria-hidden="true">☁️</span>
      <div class="island-land" style="width:${58+info.grow*38}%;height:${52+info.grow*30}%">
@@ -1265,10 +1269,10 @@ function foundChests(){return player?(player.chestsFound||[]):[]}
    tabuleiro. Os pontos de troca são reinoLoad()/reinoSave() abaixo e os
    guardiões simulados em reinoTick(), que somem quando houver alunos reais. */
 const REINO_TEAMS=[
- {id:'vermelho',name:'Equipe Arara Rubi',mascot:'🦜',icon:'🦜',color:'#e5484d',dark:'#8c2b2b',capital:'Torre da Arara',motto:'Voa alto e marca o caminho'},
- {id:'azul',name:'Equipe Boto Safira',mascot:'🐬',icon:'🐬',color:'#3e8ef7',dark:'#1d4e89',capital:'Torre do Boto',motto:'Segue o rio e avança junto'},
- {id:'verde',name:'Equipe Preguiça Esmeralda',mascot:'🦥',icon:'🦥',color:'#3cb371',dark:'#1e6b43',capital:'Torre da Preguiça',motto:'Passo firme, floresta protegida'},
- {id:'amarelo',name:'Equipe Onça Âmbar',mascot:'🐆',icon:'🐆',color:'#f2b705',dark:'#9a7203',capital:'Torre da Onça',motto:'Olho vivo na fronteira'}
+ {id:'vermelho',name:'Equipe Arara Rubi',mascot:'🦜',icon:'🦜',color:'#e5484d',dark:'#8c2b2b',capital:'Torre da Arara',motto:'Voa alto e marca o caminho',mascotArt:'ilha-arara-vermelha',towerArt:'ilha-torre-bandeira-vermelha',flagArt:'ilha-bandeirinha-vermelha'},
+ {id:'azul',name:'Equipe Boto Safira',mascot:'🐬',icon:'🐬',color:'#3e8ef7',dark:'#1d4e89',capital:'Torre do Boto',motto:'Segue o rio e avança junto',mascotArt:'ilha-boto-azul',towerArt:'ilha-torre-bandeira-azul',flagArt:'ilha-bandeirinha-azul'},
+ {id:'verde',name:'Equipe Preguiça Esmeralda',mascot:'🦥',icon:'🦥',color:'#3cb371',dark:'#1e6b43',capital:'Torre da Preguiça',motto:'Passo firme, floresta protegida',mascotArt:'ilha-preguica-verde',towerArt:'ilha-torre-bandeira-verde',flagArt:'ilha-bandeirinha-verde'},
+ {id:'amarelo',name:'Equipe Onça Âmbar',mascot:'🐆',icon:'🐆',color:'#f2b705',dark:'#9a7203',capital:'Torre da Onça',motto:'Olho vivo na fronteira',mascotArt:'ilha-onca-ambar',towerArt:'ilha-torre-bandeira-ambar',flagArt:'ilha-bandeirinha-ambar'}
 ];
 /* Capitais/torres: ponto de partida de cada equipe e território protegido. */
 const REINO_CAPITALS={'-3,0':'vermelho','3,-3':'azul','-3,3':'verde','3,0':'amarelo'};
@@ -1471,7 +1475,7 @@ function reinoBoardHTML(){
 function reinoScoreHTML(state){
   return `<div class="reino-score">${reinoScoreboard(state).map((t,i)=>`
     <div class="reino-team ${player&&player.reinoTeam===t.id?'mine':''}" style="--team:${t.color};--team-dark:${t.dark}">
-      <span>${i===0&&state.status==='finished'?'🏆':t.mascot}</span>
+      <span>${i===0&&state.status==='finished'?'🏆':`<img class="reino-mascot-img" src="${artSrc(t.mascotArt)}" alt="">`}</span>
       <div><b>${t.name}</b><small>${t.tiles} territórios · 🚩 ${t.flags} bandeira${t.flags===1?'':'s'} · ${t.points} pontos</small>
       <small>🏰 ${t.capital}</small></div>
     </div>`).join('')}</div>`;
@@ -1490,7 +1494,7 @@ function reinoHexHTML(state,opts={}){
       const label=capital?capital.capital+' da '+capital.name+' (torre protegida)'
         :canPlace?'Conquistar este território para a '+myTeam.name+' com 1 bandeira'
         :team?'Território da '+team.name:'Território livre';
-      const face=capital?'🏰':canPlace?'🚩':owner?team.mascot:'⬡';
+      const face=capital?`<img class="reino-tower-img" src="${artSrc(capital.towerArt)}" alt="">`:canPlace?`<img class="reino-flag-img" src="${artSrc(myTeam.flagArt)}" alt="">`:owner?`<img class="reino-mascot-img small" src="${artSrc(team.mascotArt)}" alt="">`:'⬡';
       const style=`left:${x}%;top:${y}%;${team?`background:linear-gradient(160deg,${team.color},${team.dark})`:''}${canPlace?`;--team:${myTeam.color}`:''}`;
       const cls=`reino-hex ${owner?'owned':''} ${capital?'capital':''} ${canPlace?'frontier':''}`;
       return canPlace
@@ -1526,7 +1530,7 @@ function reinoQuestionPlace(q,state){
 }
 function reinoFooterHTML(team,r){
   return `<footer class="reino-footer" style="--team:${team.color};--team-dark:${team.dark}">
-    <span class="reino-footer-team">${team.mascot}<b>${team.name}</b></span>
+    <span class="reino-footer-team"><img class="reino-mascot-img" src="${artSrc(team.mascotArt)}" alt=""><b>${team.name}</b></span>
     <span class="reino-footer-student">🧑‍🎓 ${player.name||('Explorador '+player.matricula)} · matrícula ${player.matricula}</span>
     <span class="reino-footer-count">🚩 ${r.flags||0} bandeira${(r.flags||0)===1?'':'s'} · ✅ ${r.correct||0}/${r.total||0} acertos</span>
   </footer>`;
@@ -1555,7 +1559,7 @@ function reinoPrepareHTML(team,r,session){
     <p class="reino-prepare-kicker">${team.mascot} ${team.name}</p>
     <h3>Prepare-se para fincar ${earned>1?'suas bandeiras':'sua bandeira'}!</h3>
     <div class="reino-prepare-flags" aria-label="${earned} bandeira${earned>1?'s':''} ganha${earned>1?'s':''}">
-      ${Array.from({length:earned},()=>`<span class="reino-big-flag"><i>${team.mascot}</i></span>`).join('')}
+      ${Array.from({length:earned},()=>`<span class="reino-big-flag"><img src="${artSrc(team.flagArt)}" alt=""><i><img class="reino-mascot-img small" src="${artSrc(team.mascotArt)}" alt=""></i></span>`).join('')}
     </div>
     <p>Você ganhou <b>${earned} bandeira${earned>1?'s':''}</b>${session.bonus?' (inclui a extra da sequência de acertos!)':''}
        e agora tem <b>🚩 ${r.flags||0}</b> na mochila.</p>
@@ -1592,7 +1596,7 @@ function reinoPanel(){
       <p class="note">Acerte perguntas de Geografia para juntar 🚩 bandeiras, toque na fronteira para conquistar território e faça o império da sua equipe crescer. Quem tiver mais territórios quando o tempo acabar vence.</p>
       <div class="reino-pick">${REINO_TEAMS.map(t=>`
         <button type="button" class="reino-pick-btn" data-reino-team="${t.id}" style="--team:${t.color};--team-dark:${t.dark}">
-          <span>${t.mascot}</span><b>${t.name}</b><small>🏰 ${t.capital}</small><small>${t.motto}</small>
+          <span><img class="reino-pick-img" src="${artSrc(t.mascotArt)}" alt=""></span><b>${t.name}</b><img class="reino-pick-tower" src="${artSrc(t.towerArt)}" alt=""><small>🏰 ${t.capital}</small><small>${t.motto}</small>
           <small>${state&&state.board?reinoTiles(state,t.id)+' territórios agora':'pronto para jogar'}</small>
         </button>`).join('')}</div>
       <p><button type="button" class="ghost" id="reino-how">📖 Como jogar (tutorial)</button></p>
