@@ -397,3 +397,98 @@ html,body{overscroll-behavior:none}
 .sheet-npc-big{width:130px;height:165px;margin:auto;filter:drop-shadow(0 12px 12px #000a)}
 #scene-hero{background-repeat:no-repeat;filter:drop-shadow(0 12px 10px #000a)}
 @media(max-width:760px){.map-pin small{display:none}.map-pin b{width:28px;height:28px}.sheet-hero{width:120px;height:155px}.scene-decor{max-width:26%}.spot-icon.kit{width:62px;height:62px}.sheet-npc{width:50px;height:56px}}
+
+/* Equipamento visível no boneco: tabuleiro e telas de lugar */
+.hero-stage{position:relative;width:176px;height:214px;flex:0 0 auto;animation:breathe2 3s ease-in-out infinite}
+.hero-stage .hero-big{position:absolute;inset:0;width:100%;height:100%;max-width:none;z-index:1;animation:none}
+.equip-item{position:absolute;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 8px #0009)}
+.equip-costas{width:64%;left:50%;top:47%;transform:translate(-50%,-50%);z-index:0}
+.equip-capa{width:82%;top:53%}
+.equip-mochila{width:54%;left:39%}
+.equip-transporte{width:72%;right:-34%;bottom:-3%;z-index:0}
+.equip-balao{width:58%;right:-26%;bottom:auto;top:-14%}
+.equip-armadura{width:58%;left:50%;top:49%;transform:translate(-50%,-50%);z-index:2}
+.equip-pes{width:44%;left:50%;bottom:-2%;transform:translateX(-50%);z-index:3}
+.equip-escudo{width:47%;left:-7%;top:54%;transform:translateY(-50%) rotate(-6deg);z-index:4}
+.equip-arma{width:35%;right:-9%;top:45%;transform:translateY(-50%) rotate(18deg);z-index:4}
+.equip-acessorio{width:29%;right:0;bottom:15%;transform:rotate(-8deg);z-index:5}
+.equip-cabeca{width:57%;left:50%;top:1%;transform:translateX(-50%) rotate(-4deg);z-index:6}
+.equip-elmo{width:50%;top:-1%}
+.equip-title{margin:14px 0 8px;color:#ffc53d;font-size:16px}
+.equip-list{display:flex;flex-wrap:wrap;gap:7px}
+.equip-chip{display:flex;align-items:center;gap:7px;background:#ffffff12;border:1px solid #ffc53d66;border-radius:13px;padding:5px 10px 5px 5px;text-align:left}
+.equip-chip img{width:36px;height:36px;object-fit:contain;background:#06202b;border-radius:9px;padding:2px}
+.equip-chip small{display:block;color:#ffc53d;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.4px}
+.equip-chip b{display:block;font-size:13px;line-height:1.15}
+.equip-empty{margin:0}
+.equip-owned-note{margin:10px 0 4px;font-size:13px}
+.owned img.is-equipped{border-color:#ffc53d;background:#ffc53d33;box-shadow:0 0 0 2px #ffc53d66}
+.card.equipped{border-color:#ffc53d;background:#ffc53d1c;box-shadow:0 0 0 2px #ffc53d55}
+#scene-hero{overflow:visible}
+.scene-hero-sprite{position:absolute;inset:0;background-repeat:no-repeat;z-index:1;filter:drop-shadow(0 10px 9px #000a)}
+#scene-hero .equip-transporte{width:96%;right:-78%}
+#scene-hero .equip-balao{width:76%;right:-58%}
+#scene-hero[data-dir="2"] .equip-arma{right:auto;left:-9%;transform:translateY(-50%) rotate(-18deg) scaleX(-1)}
+#scene-hero[data-dir="2"] .equip-escudo{left:auto;right:-7%;transform:translateY(-50%) rotate(6deg)}
+@media(max-width:760px){.hero-stage{width:146px;height:180px}.equip-transporte{right:-22%}.equip-balao{right:-14%}}
+
+/* Ilha do aluno: página inicial que cresce com o progresso */
+.island-card,.achievements-card{background:#0c2b3ae6;border:1px solid #ffffff2b;border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 18px 40px #0006}
+.island-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.island-head h2{margin:0;font-size:clamp(24px,4vw,36px);color:#ffc53d}
+.island-head .note{margin:4px 0 0}
+.island-head>div{flex:1;min-width:240px}
+.island-pill{font-weight:900}
+.island-scene{position:relative;height:min(56dvh,500px);min-height:360px;margin-top:14px;border-radius:22px;overflow:hidden;border:2px solid #ffffff2b;
+ background:linear-gradient(180deg,#8fd8f2 0,#5fc6e8 34%,#1d7fb8 62%,#0d4d7a 100%)}
+.island-scene:before,.island-scene:after{content:"";position:absolute;left:-10%;right:-10%;height:34px;border-radius:50%;
+ background:repeating-radial-gradient(ellipse at 30px 0,transparent 0 24px,#ffffff55 25px 28px,transparent 29px 58px);opacity:.55;animation:islandWaves 5s ease-in-out infinite alternate}
+.island-scene:before{bottom:26px}.island-scene:after{bottom:-8px;animation-delay:-2.5s}
+@keyframes islandWaves{from{transform:translateX(-18px)}to{transform:translateX(18px)}}
+.island-sun{position:absolute;top:14px;left:18px;font-size:44px;filter:drop-shadow(0 6px 10px #0005);animation:bob 4s ease-in-out infinite;z-index:2}
+.island-cloud{position:absolute;font-size:42px;opacity:.92;z-index:2;animation:islandCloud 16s ease-in-out infinite alternate}
+.island-cloud.c1{top:16px;right:12%}.island-cloud.c2{top:64px;left:20%;font-size:30px;animation-delay:-7s}
+@keyframes islandCloud{from{transform:translateX(-24px)}to{transform:translateX(34px)}}
+.island-land{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);border-radius:50%;
+ background:radial-gradient(ellipse at 50% 38%,#9be15d 0,#62b83e 48%,#3d8b2f 72%,#e8cf8a 73%,#d9b96a 88%,#b98f45 100%);
+ box-shadow:0 26px 34px #0007,inset 0 -18px 28px #7a5a1e66,inset 0 14px 24px #ffffff44;transition:width .8s ease,height .8s ease}
+.island-building{position:absolute;transform:translate(-50%,-100%);margin:0;display:grid;justify-items:center;pointer-events:none}
+.island-building img{object-fit:contain;filter:drop-shadow(0 10px 9px #0007);animation:islandPop .55s cubic-bezier(.2,1.5,.4,1)}
+.island-building figcaption{background:#06202bd9;border:1px solid #ffffff2b;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:900;white-space:nowrap;color:#fff}
+.island-building.next{opacity:.42;filter:grayscale(1)}
+.island-building.next figcaption{background:#06202b99;color:#ffe9ad}
+@keyframes islandPop{from{transform:scale(.4) translateY(18px);opacity:0}to{transform:scale(1);opacity:1}}
+.island-hero{position:absolute;left:50%;top:78%;transform:translate(-50%,-100%);width:132px;height:162px;z-index:30;animation:none}
+.island-hero .equip-transporte{display:none}
+.island-transport{position:absolute;bottom:5%;width:128px;height:96px;object-fit:contain;z-index:4;filter:drop-shadow(0 12px 12px #0008);animation:bob 3.4s ease-in-out infinite}
+.island-transport.t0{right:3%}.island-transport.t1{left:3%;bottom:8%}.island-transport.t2{right:16%;bottom:auto;top:8%}
+.island-event-chip{position:absolute;left:12px;bottom:12px;z-index:6;background:#06202bd9;border:1px solid #ffc53d88;border-radius:999px;padding:7px 12px;font-size:13px;max-width:92%}
+.island-progress{margin-top:14px}.island-track{height:16px}
+.island-event{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#ffc53d18;border:1px solid #ffc53d66;border-radius:18px;padding:14px;margin-top:12px}
+.island-event h3{margin:0 0 4px;color:#ffc53d}.island-event .note{margin:0}
+.island-hero-note{text-align:center;margin:12px 0 0}
+.hero-card .hero-info{flex:1;min-width:0}
+.achievements-card h2{margin:0;color:#ffc53d}.achievements-card h2 small{color:#bfe0ec;font-size:.55em}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px;margin-top:12px}
+.achievement{display:flex;gap:11px;align-items:center;background:#ffffff0d;border:1px solid #ffffff22;border-radius:16px;padding:12px}
+.achievement.done{border-color:#ffc53d88;background:#ffc53d14}
+.achievement.claimed{opacity:.72}
+.achievement-icon{font-size:34px;width:52px;height:52px;flex:0 0 auto;display:grid;place-items:center;background:#06202b;border-radius:50%;border:2px solid #ffffff2b}
+.achievement.done .achievement-icon{border-color:#ffc53d}
+.achievement>div{flex:1;min-width:0}.achievement h3{margin:0 0 3px;font-size:15px}
+.achievement p{margin:0;color:#bfe0ec;font-size:13px;line-height:1.35}
+.achievement small{color:#ffe9ad;font-weight:800}
+.achievement-track{height:8px;margin:7px 0 4px}
+.achievement-state{font-size:22px}
+@media(max-width:760px){
+ .island-card,.achievements-card{padding:13px}
+ .island-scene{min-height:340px;height:52dvh}
+ .island-building img{max-height:92px}
+ .island-building figcaption{display:none}
+ .island-building.next figcaption{display:block;font-size:10px}
+ .island-hero{width:108px;height:134px}
+ .island-transport{width:86px;height:66px}
+ .island-event-chip{font-size:11px}
+ .achievement-grid{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:520px){.island-scene{height:72dvh;min-height:300px}.island-hero{width:104px;height:128px}}

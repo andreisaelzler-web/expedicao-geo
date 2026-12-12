@@ -171,6 +171,8 @@ function ensureProgress(){
   player.phases=player.phases||{};player.genCount=player.genCount||0;player.chestsFound=player.chestsFound||[];
   player.quest=player.quest||0;player.animalsMet=player.animalsMet||[];player.npcSeen=player.npcSeen||[];
   player.signsRead=player.signsRead||[];player.missionsClaimed=player.missionsClaimed||[];
+  player.achievementsClaimed=player.achievementsClaimed||[];player.eventClaims=player.eventClaims||{};player.blocks=player.blocks||[];
+  player.items=player.items||[];if(typeof ensureEquipped==='function')ensureEquipped();
   player.turma=player.turma||'1º EM';player.bimestre=player.bimestre||1;player.place=player.place||'amazonia';
   // migra desafios antigos: pergunta já respondida certa não volta
   player.done.forEach(k=>{const m=k.match(/^(\w+):desafio:(\d+)$/);
@@ -231,29 +233,75 @@ function drawQuestions(placeKey,count=3){
 }
 
 const SHOP=[
-  {id:'chapeu',name:'Chapéu de explorador',price:40,img:'assets/chapeu.webp'},
-  {id:'espada-madeira',name:'Espada de madeira',price:50,img:'assets/espada-madeira.webp'},
-  {id:'mochila',name:'Mochila de explorador',price:70,img:'assets/mochila.webp'},
-  {id:'armadura-couro',name:'Armadura de couro',price:80,img:'assets/armadura-couro.webp'},
-  {id:'bussola',name:'Bússola antiga',price:90,img:'assets/bussola.webp'},
-  {id:'mapa-antigo',name:'Mapa antigo enrolado',price:100,img:'assets/mapa-antigo.webp'},
-  {id:'botas',name:'Botas de trilha',price:110,img:'assets/botas.webp'},
-  {id:'espada-ferro',name:'Espada de ferro',price:140,img:'assets/espada-ferro.webp'},
-  {id:'escudo-simples',name:'Escudo simples',price:150,img:'assets/escudo-simples.webp'},
-  {id:'armadura-bronze',name:'Armadura de bronze',price:180,img:'assets/armadura-bronze.webp'},
-  {id:'capa',name:'Capa de explorador',price:200,img:'assets/capa.webp'},
-  {id:'escudo-ouro',name:'Escudo de ouro',price:220,img:'assets/escudo-ouro.webp'},
-  {id:'elmo',name:'Elmo de explorador',price:240,img:'assets/elmo.webp'},
-  {id:'armadura-prata',name:'Armadura de prata',price:260,img:'assets/armadura-prata.webp'},
-  {id:'espada-ouro',name:'Espada de ouro',price:300,img:'assets/espada-ouro.webp'},
-  {id:'armadura-ouro',name:'Armadura de ouro',price:350,img:'assets/armadura-ouro.webp'},
-  {id:'barco',name:'Barco pequeno',price:420,img:'assets/barco.webp'},
-  {id:'armadura-lendaria',name:'Armadura lendária',price:480,img:'assets/armadura-lendaria.webp'},
-  {id:'espada-lendaria',name:'Espada lendária',price:500,img:'assets/espada-lendaria.webp'},
-  {id:'balao',name:'Balão',price:650,img:'assets/balao.webp'},
-  {id:'caravela',name:'Caravela',price:800,img:'assets/caravela.webp'}
+  {id:'chapeu',slot:'cabeca',name:'Chapéu de explorador',price:40,img:'assets/chapeu.webp'},
+  {id:'espada-madeira',slot:'arma',name:'Espada de madeira',price:50,img:'assets/espada-madeira.webp'},
+  {id:'mochila',slot:'costas',name:'Mochila de explorador',price:70,img:'assets/mochila.webp'},
+  {id:'armadura-couro',slot:'armadura',name:'Armadura de couro',price:80,img:'assets/armadura-couro.webp'},
+  {id:'bussola',slot:'acessorio',name:'Bússola antiga',price:90,img:'assets/bussola.webp'},
+  {id:'mapa-antigo',slot:'acessorio',name:'Mapa antigo enrolado',price:100,img:'assets/mapa-antigo.webp'},
+  {id:'botas',slot:'pes',name:'Botas de trilha',price:110,img:'assets/botas.webp'},
+  {id:'espada-ferro',slot:'arma',name:'Espada de ferro',price:140,img:'assets/espada-ferro.webp'},
+  {id:'escudo-simples',slot:'escudo',name:'Escudo simples',price:150,img:'assets/escudo-simples.webp'},
+  {id:'armadura-bronze',slot:'armadura',name:'Armadura de bronze',price:180,img:'assets/armadura-bronze.webp'},
+  {id:'capa',slot:'costas',name:'Capa de explorador',price:200,img:'assets/capa.webp'},
+  {id:'escudo-ouro',slot:'escudo',name:'Escudo de ouro',price:220,img:'assets/escudo-ouro.webp'},
+  {id:'elmo',slot:'cabeca',name:'Elmo de explorador',price:240,img:'assets/elmo.webp'},
+  {id:'armadura-prata',slot:'armadura',name:'Armadura de prata',price:260,img:'assets/armadura-prata.webp'},
+  {id:'espada-ouro',slot:'arma',name:'Espada de ouro',price:300,img:'assets/espada-ouro.webp'},
+  {id:'armadura-ouro',slot:'armadura',name:'Armadura de ouro',price:350,img:'assets/armadura-ouro.webp'},
+  {id:'barco',slot:'transporte',name:'Barco pequeno',price:420,img:'assets/barco.webp'},
+  {id:'armadura-lendaria',slot:'armadura',name:'Armadura lendária',price:480,img:'assets/armadura-lendaria.webp'},
+  {id:'espada-lendaria',slot:'arma',name:'Espada lendária',price:500,img:'assets/espada-lendaria.webp'},
+  {id:'balao',slot:'transporte',name:'Balão',price:650,img:'assets/balao.webp'},
+  {id:'caravela',slot:'transporte',name:'Caravela',price:800,img:'assets/caravela.webp'}
 ];
 function artSrc(name){return (window.ART&&window.ART[name])||('assets/'+name+'.webp')}
+/* Equipamento: comprar já equipa no boneco (tabuleiro e telas de lugar).
+   Um item por slot; comprar outro do mesmo slot troca o equipado e o
+   antigo continua guardado, podendo equipar de novo na loja. */
+const SLOT_LABELS={cabeca:'Cabeça',arma:'Arma',escudo:'Escudo',armadura:'Armadura',costas:'Costas',acessorio:'Acessório',pes:'Pés',transporte:'Transporte'};
+const SLOT_ORDER=['costas','transporte','armadura','pes','escudo','arma','acessorio','cabeca'];
+function itemArt(item){return artSrc(item.id)}
+function ensureEquipped(){
+  if(!player)return;
+  player.items=player.items||[];
+  if(!player.equipped||typeof player.equipped!=='object'||Array.isArray(player.equipped)){
+    // Migração de quem já tinha comprado: equipa o mais recente de cada slot.
+    player.equipped={};
+    player.items.forEach(id=>{const it=SHOP.find(i=>i.id===id);if(it)player.equipped[it.slot]=it.id});
+  }
+  Object.keys(player.equipped).forEach(slot=>{
+    const it=SHOP.find(i=>i.id===player.equipped[slot]);
+    if(!it||it.slot!==slot||!player.items.includes(it.id))delete player.equipped[slot];
+  });
+}
+function equippedItems(){
+  if(!player)return[];
+  ensureEquipped();
+  return SLOT_ORDER.map(slot=>SHOP.find(i=>i.id===player.equipped[slot])).filter(Boolean);
+}
+function isEquipped(id){return !!(player&&player.equipped&&Object.values(player.equipped).includes(id))}
+function equipItem(id){
+  const it=SHOP.find(i=>i.id===id);if(!it||!player.items.includes(id))return null;
+  ensureEquipped();player.equipped[it.slot]=it.id;savePlayer();return it;
+}
+function unequipItem(id){
+  const it=SHOP.find(i=>i.id===id);if(!it)return null;
+  ensureEquipped();if(player.equipped[it.slot]===id)delete player.equipped[it.slot];
+  savePlayer();return it;
+}
+function equipmentOverlayHTML(){
+  return equippedItems().map(i=>`<img class="equip-item equip-${i.slot} equip-${i.id}" src="${itemArt(i)}" alt="" title="${i.name} equipado" aria-hidden="true">`).join('');
+}
+function equipmentListHTML(){
+  const eq=equippedItems();
+  if(!eq.length)return '<p class="note equip-empty">Nenhum equipamento no boneco ainda. Compre na Loja: a espada, o chapéu e a armadura já entram equipados.</p>';
+  return `<div class="equip-list" aria-label="Equipamentos do boneco">${eq.map(i=>`<span class="equip-chip"><img src="${itemArt(i)}" alt=""><small>${SLOT_LABELS[i.slot]}</small><b>${i.name}</b></span>`).join('')}</div>`;
+}
+function refreshGameView(){
+  if(!player||typeof view==='undefined')return;
+  if(view==='board')renderBoard();else renderPlace();
+}
 
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400)}
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id))}
@@ -346,9 +394,16 @@ const PANELS={
   },
   viajar(){closePanel();showBoard()},
   loja(){
-    openPanel('Loja do explorador',`<p class="note">Você tem <b>${player.coins} moedas</b>. Compre equipamentos: eles aparecem no cartão do seu boneco no tabuleiro.</p><div class="grid">${SHOP.map(i=>{
-      const own=player.items.includes(i.id);
-      return `<div class="card"><img class="item" src="${i.img}" alt=""><h3>${i.name}</h3><p>${own?'Já é seu':'🪙 '+i.price+' moedas'}</p><button data-act="buy" data-id="${i.id}" ${own?'disabled':''}>${own?'Comprado':'Comprar'}</button></div>`}).join('')}</div>`);
+    ensureEquipped();
+    openPanel('Loja do explorador',`<p class="note">Você tem <b>${player.coins} moedas</b>. Ao comprar, o item <b>já entra equipado no boneco</b>, na página inicial e nas telas de lugar. Um item por lugar do corpo: comprar outra espada troca a espada equipada, e a antiga fica guardada para equipar quando quiser.</p>
+      <h3 class="equip-title">🧍 Equipado no boneco agora</h3>${equipmentListHTML()}
+      <div class="grid" style="margin-top:14px">${SHOP.map(i=>{
+      const own=player.items.includes(i.id),eq=isEquipped(i.id);
+      const status=eq?'✅ Equipado no boneco':own?'Guardado na mochila':'🪙 '+i.price+' moedas';
+      const btn=eq?`<button data-act="unequip" data-id="${i.id}">Desequipar</button>`
+        :own?`<button data-act="equip" data-id="${i.id}">Equipar</button>`
+        :`<button data-act="buy" data-id="${i.id}">Comprar e equipar</button>`;
+      return `<div class="card ${eq?'equipped':''}"><img class="item" src="${itemArt(i)}" alt=""><h3>${i.name}</h3><p>${SLOT_LABELS[i.slot]} · ${status}</p>${btn}</div>`}).join('')}</div>`);
   },
   construir(){
     const blocks=player.blocks||[];
@@ -383,8 +438,17 @@ closePanel();goPlace(b.dataset.place);
   if(act==='tribunal')tribunal();
   if(act==='buy'){
     const item=SHOP.find(i=>i.id===b.dataset.id);
+    if(player.items.includes(item.id)){equipItem(item.id);refreshGameView();toast('⚔️ '+item.name+' equipado no boneco!');PANELS.loja();return}
     if(player.coins<item.price){toast('Faltam moedas. Cumpra missões e minijogos para ganhar mais!');return}
-    player.coins-=item.price;player.items.push(item.id);savePlayer();renderHud();toast(item.name+' agora é seu!');PANELS.loja();
+    player.coins-=item.price;player.items.push(item.id);equipItem(item.id);
+    savePlayer();renderHud();refreshGameView();sfx('win');burst();
+    toast('⚔️ '+item.name+' comprado e já equipado no boneco!');PANELS.loja();
+  }
+  if(act==='equip'){
+    const item=equipItem(b.dataset.id);if(item){refreshGameView();toast('⚔️ '+item.name+' equipado no boneco!');PANELS.loja()}
+  }
+  if(act==='unequip'){
+    const item=unequipItem(b.dataset.id);if(item){refreshGameView();toast(item.name+' guardado na mochila.');PANELS.loja()}
   }
 });
 
@@ -754,7 +818,7 @@ function enterGame(){
   ensureProgress();
   place=player.place||'amazonia';
   view='board';renderHud();renderBoard();
-  toast('Bem-vindo à Expedição, '+evolutionStage(player.xp).name+'! Toque num lugar do tabuleiro para entrar.');
+  toast('Bem-vindo à sua ilha, '+evolutionStage(player.xp).name+'! Faça atividades, ganhe XP e veja a ilha crescer.');
 }
 function showBoard(){view='board';renderBoard();window.scrollTo({top:0,behavior:'smooth'})}
 function goPlace(k){
@@ -763,6 +827,155 @@ function goPlace(k){
   window.scrollTo({top:0,behavior:'smooth'});
   toast('Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k));
 }
+
+/* ===== Ilha do aluno: cresce com XP, conquistas, itens e construções =====
+   Página inicial própria do aluno, com arte do kit RPG do Andrei.
+   Pontos de ilha = XP + fases avançadas + missões + conquistas + itens.
+   Cada construção aparece na ilha ao atingir sua pontuação; a próxima
+   aparece como sombra com o que falta. Conquistas dão recompensa ao
+   resgatar e eventos semanais dão bônus por uma tarefa da semana. */
+const ISLAND_BUILDINGS=[
+ {id:'barraca',name:'Barraca do acampamento',art:'kit-barraca',need:0,x:27,y:64,h:88},
+ {id:'fogueira',name:'Fogueira da turma',art:'kit-fogueira',need:90,x:40,y:76,h:62},
+ {id:'placa',name:'Placa da expedição',art:'kit-placa',need:180,x:63,y:70,h:78},
+ {id:'arvore',name:'Árvore guardiã',art:'kit-arvore',need:300,x:15,y:62,h:132},
+ {id:'arbusto',name:'Jardim da ilha',art:'kit-arbusto',need:450,x:74,y:80,h:66},
+ {id:'casa',name:'Casa do explorador',art:'kit-casa',need:650,x:82,y:60,h:112},
+ {id:'globo',name:'Globo dos continentes',art:'kit-globo',need:900,x:55,y:58,h:76},
+ {id:'pedra',name:'Pedra dos mapas',art:'kit-pedra',need:1150,x:8,y:82,h:58},
+ {id:'telescopio',name:'Observatório',art:'kit-telescopio',need:1450,x:92,y:76,h:84},
+ {id:'ponte',name:'Ponte do porto',art:'kit-ponte',need:1800,x:35,y:90,h:62},
+ {id:'portal',name:'Portal das missões',art:'kit-portal',need:2200,x:68,y:52,h:104},
+ {id:'bau',name:'Baú do tesouro',art:'kit-bau',need:2700,x:48,y:86,h:66}
+];
+const ISLAND_STAGES=[
+ {need:0,name:'Acampamento inicial'},{need:180,name:'Clareira da expedição'},
+ {need:450,name:'Vila do explorador'},{need:900,name:'Ilha dos continentes'},
+ {need:1450,name:'Ilha observatório'},{need:2200,name:'Ilha lendária'}
+];
+function islandScore(){
+  if(!player)return 0;
+  ensureProgress();
+  const phases=PLACE_ORDER.reduce((sum,k)=>sum+Math.max(0,phaseOf(k)-1),0);
+  return Math.round((player.xp||0)+phases*60+(player.missionsClaimed||[]).length*80
+    +(player.achievementsClaimed||[]).length*50+(player.items||[]).length*40
+    +(player.chestsFound||[]).length*30);
+}
+function islandInfo(){
+  const score=islandScore();
+  const unlocked=ISLAND_BUILDINGS.filter(b=>score>=b.need);
+  const next=ISLAND_BUILDINGS.find(b=>score<b.need)||null;
+  const stage=[...ISLAND_STAGES].reverse().find(x=>score>=x.need)||ISLAND_STAGES[0];
+  const prevNeed=unlocked.length?unlocked[unlocked.length-1].need:0;
+  const pct=next?Math.min(100,Math.max(0,(score-prevNeed)/(next.need-prevNeed)*100)):100;
+  return{score,unlocked,next,stage,pct,grow:Math.min(1,score/2700)};
+}
+const ACHIEVEMENTS=[
+ {id:'primeiro-npc',icon:'💬',name:'Primeira conversa',desc:'Fale com um NPC de um lugar.',cur:()=>(player.npcSeen||[]).length,target:1,coins:20},
+ {id:'primeira-placa',icon:'🪧',name:'Leitor de plaquinhas',desc:'Leia a plaquinha de um lugar.',cur:()=>(player.signsRead||[]).length,target:1,coins:20},
+ {id:'primeiro-desafio',icon:'🌀',name:'Primeiro desafio',desc:'Avance de fase em 1 lugar.',cur:()=>PLACE_ORDER.filter(k=>phaseOf(k)>=2).length,target:1,coins:30},
+ {id:'explorador-3',icon:'🗺️',name:'Explorador de 3 lugares',desc:'Avance de fase em 3 lugares.',cur:()=>PLACE_ORDER.filter(k=>phaseOf(k)>=2).length,target:3,coins:60},
+ {id:'explorador-9',icon:'🌍',name:'Volta ao mundo',desc:'Avance de fase nos 9 lugares.',cur:()=>PLACE_ORDER.filter(k=>phaseOf(k)>=2).length,target:9,coins:150},
+ {id:'cacador-bau',icon:'🧰',name:'Caçador de baús',desc:'Abra 1 baú da rosa dos ventos.',cur:()=>(player.chestsFound||[]).length,target:1,coins:40},
+ {id:'amigo-animais',icon:'🐾',name:'Amigo dos animais',desc:'Conheça animais de 3 lugares.',cur:()=>(player.animalsMet||[]).length,target:3,coins:50},
+ {id:'tribunal',icon:'⚖️',name:'Juiz das imagens',desc:'Avance uma fase do Tribunal das Imagens.',cur:()=>Math.max(0,phaseOf('tribunal')-1),target:1,coins:50},
+ {id:'primeiro-item',icon:'⚔️',name:'Primeiro equipamento',desc:'Compre e equipe 1 item da loja.',cur:()=>(player.items||[]).length,target:1,coins:30},
+ {id:'colecionador',icon:'🎒',name:'Colecionador',desc:'Tenha 5 itens na mochila.',cur:()=>(player.items||[]).length,target:5,coins:80},
+ {id:'bem-equipado',icon:'🛡️',name:'Bem equipado',desc:'Equipe itens em 4 lugares do corpo.',cur:()=>equippedItems().length,target:4,coins:80},
+ {id:'nivel-5',icon:'⭐',name:'Nível 5',desc:'Chegue ao nível 5 com XP das atividades.',cur:()=>level(player.xp||0),target:5,coins:80},
+ {id:'perguntas-15',icon:'❓',name:'Cabeça cheia de Geografia',desc:'Veja 15 perguntas diferentes, sem repetir.',cur:()=>(player.seenQuestions||[]).length,target:15,coins:60},
+ {id:'missoes-4',icon:'🧭',name:'Missões em cadeia',desc:'Resgate 4 missões da cadeia.',cur:()=>(player.missionsClaimed||[]).length,target:4,coins:80},
+ {id:'nota-lancada',icon:'🎓',name:'Nota na ilha',desc:'Tenha 1 atividade lançada pelo professor (foto + QR).',cur:()=>gradeSummary().count,target:1,coins:60},
+ {id:'construtor',icon:'🧱',name:'Construtor',desc:'Coloque 10 blocos no seu mundinho.',cur:()=>(player.blocks||[]).length,target:10,coins:50}
+];
+function achievementState(a){
+  const cur=Math.min(a.cur(),a.target),done=cur>=a.target;
+  const claimed=(player.achievementsClaimed||[]).includes(a.id);
+  return{cur,done,claimed};
+}
+function claimAchievement(id){
+  const a=ACHIEVEMENTS.find(x=>x.id===id);if(!a)return;
+  const st=achievementState(a);if(!st.done||st.claimed)return;
+  player.achievementsClaimed.push(id);savePlayer();
+  reward(a.coins,30,'🏆 Conquista: '+a.name+'!');
+  renderBoard();
+}
+const ISLAND_EVENTS=[
+ {id:'rosa',icon:'🧭',name:'Festival da Rosa dos Ventos',desc:'Leia uma plaquinha em qualquer lugar e resgate o bônus da semana.',test:()=>(player.signsRead||[]).length>=1,act:'place',place:'amazonia',label:'Ir ler uma plaquinha',coins:40,xp:30},
+ {id:'mare',icon:'🌊',name:'Maré de Perguntas',desc:'Avance de fase em um lugar do mapa e resgate o bônus da semana.',test:()=>PLACE_ORDER.some(k=>phaseOf(k)>=2),act:'place',place:'porto',label:'Ir ao Porto dos Navegadores',coins:50,xp:40},
+ {id:'estrelas',icon:'🔭',name:'Noite das Estrelas',desc:'Converse com um NPC e resgate o bônus da semana.',test:()=>(player.npcSeen||[]).length>=1,act:'place',place:'everest',label:'Ir ao Everest',coins:40,xp:30},
+ {id:'feira',icon:'🛒',name:'Feira do Porto',desc:'Tenha um item equipado no boneco e resgate o bônus da semana.',test:()=>equippedItems().length>=1,act:'loja',label:'Abrir a loja',coins:40,xp:30},
+ {id:'tesouro',icon:'🧰',name:'Semana do Tesouro',desc:'Abra um baú da rosa dos ventos e resgate o bônus da semana.',test:()=>(player.chestsFound||[]).length>=1,act:'chest',label:'Abrir um baú',coins:60,xp:40}
+];
+function currentEvent(){
+  const now=new Date(),start=new Date(now.getFullYear(),0,1);
+  const week=Math.floor(((now-start)/86400000+start.getDay())/7);
+  const ev=ISLAND_EVENTS[week%ISLAND_EVENTS.length];
+  const key=now.getFullYear()+'-semana-'+week+'-'+ev.id;
+  const claimed=!!(player.eventClaims&&player.eventClaims[key]);
+  return{...ev,key,claimed,done:ev.test()};
+}
+function islandHTML(){
+  const info=islandInfo(),ev=currentEvent(),stage=evolutionStage(player.xp);
+  const doneAch=ACHIEVEMENTS.filter(a=>achievementState(a).done).length;
+  const transport=SHOP.filter(i=>i.slot==='transporte'&&player.items.includes(i.id));
+  return `<section class="island-card" aria-label="Minha ilha">
+   <div class="island-head">
+     <div><h2>🏝️ Ilha de ${player.name||('Explorador '+player.matricula)}</h2>
+     <p class="note">${info.stage.name} · ${info.score} pontos de ilha · ⭐ ${player.xp} XP · nível ${level(player.xp)}</p></div>
+     <span class="pill island-pill">🏠 ${info.unlocked.length}/${ISLAND_BUILDINGS.length} construções</span>
+     <span class="pill island-pill">🏆 ${doneAch}/${ACHIEVEMENTS.length} conquistas</span>
+   </div>
+   <div class="island-scene">
+     <span class="island-sun" aria-hidden="true">☀️</span>
+     <span class="island-cloud c1" aria-hidden="true">☁️</span><span class="island-cloud c2" aria-hidden="true">☁️</span>
+     <div class="island-land" style="width:${58+info.grow*38}%;height:${52+info.grow*30}%">
+       ${ISLAND_BUILDINGS.map(b=>{
+         const has=info.score>=b.need,isNext=info.next&&info.next.id===b.id;
+         if(!has&&!isNext)return '';
+         return `<figure class="island-building ${has?'unlocked':'next'}" style="left:${b.x}%;top:${b.y}%;z-index:${Math.round(b.y)}" title="${b.name}${has?'':' · faltam '+(b.need-info.score)+' pontos'}">
+           <img src="${artSrc(b.art)}" alt="" style="height:${b.h}px">
+           <figcaption>${has?b.name:'🔒 '+b.name}</figcaption></figure>`}).join('')}
+       <div class="hero-stage island-hero" role="img" aria-label="Seu boneco equipado na ilha">
+         <div class="hero-big sheet-hero" style="${sheetStyle(heroSheet(),0,0)}"></div>
+         ${equipmentOverlayHTML()}
+       </div>
+     </div>
+     ${transport.map((i,n)=>`<img class="island-transport t${n}" src="${itemArt(i)}" alt="${i.name}" title="${i.name}">`).join('')}
+     <div class="island-event-chip">${ev.icon} Evento da semana: <b>${ev.name}</b></div>
+   </div>
+   <div class="island-progress">
+     <div class="xp-track island-track"><i style="width:${info.pct}%"></i></div>
+     <p class="note">${info.next?`Próxima construção: <b>${info.next.name}</b> — faltam <b>${info.next.need-info.score} pontos de ilha</b>. Ganhe pontos com XP das atividades, fases, missões, conquistas e itens.`:'🏆 Ilha completa! Todas as construções apareceram. Continue avançando as fases e evoluindo o boneco.'}</p>
+   </div>
+   <div class="island-event">
+     <div><h3>${ev.icon} ${ev.name}</h3><p class="note">${ev.desc} Recompensa: 🪙 ${ev.coins} · ⭐ ${ev.xp} XP, uma vez nesta semana.</p></div>
+     ${ev.claimed?'<span class="pill">✅ Bônus da semana resgatado</span>'
+       :ev.done?`<button class="primary small" data-event-claim="1">Resgatar bônus 🎁</button>`
+       :`<button class="ghost" data-event-act="${ev.act}" data-event-place="${ev.place||''}">${ev.label} ➜</button>`}
+   </div>
+   <p class="note island-hero-note">${stage.name} equipado na sua ilha. Compre na Loja e o item já aparece no boneco aqui e nas telas de lugar.</p>
+  </section>`;
+}
+function achievementsHTML(){
+  const done=ACHIEVEMENTS.filter(a=>achievementState(a).done).length;
+  return `<section class="achievements-card" aria-label="Conquistas">
+   <h2>🏆 Conquistas <small>${done}/${ACHIEVEMENTS.length}</small></h2>
+   <p class="note">Conquistas de explorar, responder, equipar, construir e tirar nota. Resgate para ganhar moedas e fazer a ilha crescer.</p>
+   <div class="achievement-grid">${ACHIEVEMENTS.map(a=>{
+     const st=achievementState(a),pct=Math.round(st.cur/a.target*100);
+     return `<article class="achievement ${st.done?'done':''} ${st.claimed?'claimed':''}">
+       <span class="achievement-icon">${st.done?a.icon:'🔒'}</span>
+       <div><h3>${a.name}</h3><p>${a.desc}</p>
+       <div class="xp-track achievement-track"><i style="width:${pct}%"></i></div>
+       <small>${st.cur}/${a.target} · recompensa 🪙 ${a.coins}</small></div>
+       ${st.claimed?'<span class="achievement-state">✅</span>'
+         :st.done?`<button class="primary small" data-achievement="${a.id}">Resgatar</button>`
+         :'<span class="achievement-state">⬜</span>'}
+     </article>`}).join('')}</div>
+  </section>`;
+}
+
 function renderBoard(){
   if(!player)return;
   ensureProgress();renderHud();
@@ -771,16 +984,18 @@ function renderBoard(){
   $('#board').hidden=view!=='board';
   $('#place-screen').hidden=view!=='place';
   $('#board').innerHTML=`
+   ${islandHTML()}
    <div class="board-top">
      <div class="hero-card">
-       <div class="hero-big sheet-hero" style="${sheetStyle(heroSheet(),0,0)}" role="img" aria-label="Seu explorador"></div>
-       <div>
+       <div class="hero-info">
          <h2>${stage.name}</h2>
          <p class="note">Nível ${level(player.xp)} · ⭐ ${player.xp} XP · 🪙 ${player.coins} moedas</p>
          <div class="xp-track"><i style="width:${(player.xp%200)/2}%"></i></div>
          <p class="note">${player.xp>=1800?'Evolução máxima!':('Faltam '+(player.xp<400?400-player.xp:player.xp<1000?1000-player.xp:1800-player.xp)+' XP para evoluir o boneco.')}</p>
          <p class="note">🎓 Nota das atividades: <b>${g.avg===null?'ainda sem lançamento':g.avg.toFixed(1).replace('.',',')+' / 8'}</b>${g.count?' ('+g.count+' atividade(s) lançada(s) pelo professor)':' — o professor lança pela foto do caderno + cartão QR.'}</p>
-         ${owned.length?`<div class="owned">${owned.map(i=>`<img src="${i.img}" title="${i.name}" alt="${i.name}">`).join('')}</div>`:'<p class="note">Compre equipamentos na Loja para equipar seu explorador.</p>'}
+         <h3 class="equip-title">🧍 Equipado no boneco</h3>
+         ${equipmentListHTML()}
+         ${owned.length?`<p class="note equip-owned-note">Na mochila: ${owned.length} item(ns). Troque o equipamento na Loja.</p><div class="owned">${owned.map(i=>`<img class="${isEquipped(i.id)?'is-equipped':''}" src="${itemArt(i)}" title="${i.name}${isEquipped(i.id)?' (equipado)':''}" alt="${i.name}">`).join('')}</div>`:''}
          <div class="turma-row">
            <label>Turma <select id="sel-turma">${['6º ano','7º ano','8º ano','9º ano','1º EM','2º EM','3º EM'].map(t=>`<option ${player.turma===t?'selected':''}>${t}</option>`).join('')}</select></label>
            <label>Bimestre <select id="sel-bim">${[1,2,3,4].map(b=>`<option value="${b}" ${+player.bimestre===b?'selected':''}>${b}º</option>`).join('')}</select></label>
@@ -798,11 +1013,12 @@ function renderBoard(){
          return `<span class="${done?'done':ready?'ready':''}">${done?'✅':ready?'🎁':'⬜'} ${x.title}</span>`}).join('')}</div>
      </div>
    </div>
+   ${achievementsHTML()}
    <div class="kit-map" role="group" aria-label="Mapa da Expedição">
      <img src="${artSrc('kit-mapa')}" alt="Mapa RPG da Expedição Geo">
      ${[['porto',86,78],['brasil',47,52],['amazonia',58,24],['egito',18,42],['japao',90,30],['europa',14,76],['polo',42,10],['everest',10,14],['oceania',74,62]].map(([k,x,y],i)=>`<button type="button" class="map-pin ${k===place?'current':''}" data-place="${k}" style="left:${x}%;top:${y}%" title="${PLACES[k].name}"><b>${i+1}</b><small>${PLACES[k].name}</small></button>`).join('')}
    </div>
-   <h2 class="board-title">🗺️ Tabuleiro da Expedição</h2>
+   <h2 class="board-title">🗺️ Lugares da Expedição</h2>
    <p class="note board-sub">Toque num lugar para entrar. Dentro dele, ande com <b>setas/WASD</b> ou toque nos pontos: plaquinha, NPC, animal, baú e desafio. Perguntas sempre novas, sem repetir para você.</p>
    <div class="trail">${PLACE_ORDER.map((k,i)=>{
      const p=PLACES[k],info=PLACE_INFO[k],ph=phaseOf(k);
@@ -816,6 +1032,20 @@ function renderBoard(){
      </button>`}).join('')}
    </div>`;
   $$('#board .node,#board .map-pin').forEach(b=>b.onclick=()=>goPlace(b.dataset.place));
+  $$('#board [data-achievement]').forEach(b=>b.onclick=()=>claimAchievement(b.dataset.achievement));
+  const evClaim=$('#board [data-event-claim]');
+  if(evClaim)evClaim.onclick=()=>{
+    const ev=currentEvent();if(ev.claimed||!ev.done)return;
+    player.eventClaims[ev.key]=new Date().toISOString();savePlayer();
+    reward(ev.coins,ev.xp,ev.icon+' '+ev.name+'!');renderBoard();
+  };
+  const evAct=$('#board [data-event-act]');
+  if(evAct)evAct.onclick=()=>{
+    const act=evAct.dataset.eventAct;
+    if(act==='place')goPlace(evAct.dataset.eventPlace||place);
+    else if(act==='loja')PANELS.loja();
+    else if(act==='chest')chestChallenge();
+  };
   const claim=$('#board [data-claim]');if(claim)claim.onclick=()=>claimMission(claim.dataset.claim);
   $('#sel-turma').onchange=e=>{player.turma=e.target.value;savePlayer();toast('Turma: '+player.turma)};
   $('#sel-bim').onchange=e=>{player.bimestre=+e.target.value;savePlayer();toast(player.bimestre+'º bimestre selecionado')};
@@ -828,7 +1058,7 @@ function renderPlace(){
   $('#board').hidden=true;$('#place-screen').hidden=false;
   $('#place-screen').innerHTML=`
    <div class="place-head">
-     <button class="ghost" id="btn-back">⬅ Tabuleiro</button>
+     <button class="ghost" id="btn-back">⬅ Minha ilha</button>
      <h2>${p.name} <small>· Fase ${phaseOf(place)}</small></h2>
      <span class="pill">⭐ ${player.xp} XP</span><span class="pill">🪙 ${player.coins}</span>
    </div>
@@ -838,7 +1068,10 @@ function renderPlace(){
      ${SPOTS.map(s=>`<button type="button" class="spot" data-spot="${s.id}" style="left:${s.x}%;top:${s.y}%">
         <span class="spot-icon kit">${s.id==='npc'?`<i class="sheet-npc" style="${sheetStyle(npcSheet(info),0,0)}"></i>`:s.id==='chest'?`<img src="${artSrc('kit-bau')}" alt="">`:s.id==='sign'?`<img src="${artSrc('kit-placa')}" alt="">`:s.id==='quiz'?`<img src="${artSrc('kit-portal')}" alt="">`:s.icon}</span>
         <small>${s.id==='npc'?info.npc:s.id==='animal'?info.animal:s.label}</small></button>`).join('')}
-     <div id="scene-hero" style="${sheetStyle(heroSheet(),0,0)}" role="img" aria-label="Seu explorador"></div>
+     <div id="scene-hero" role="img" aria-label="Seu explorador equipado">
+       <div class="scene-hero-sprite" style="${sheetStyle(heroSheet(),0,0)}"></div>
+       ${equipmentOverlayHTML()}
+     </div>
      <div id="scene-prompt" hidden></div>
    </div>
    <p class="note scene-hint">⌨️ Setas ou WASD para andar · <b>E</b> para interagir · no celular, toque no ponto para ir até ele.</p>
@@ -860,7 +1093,9 @@ function positionHero(){
   h.style.left=heroSpot.x+'%';h.style.top=heroSpot.y+'%';
   const scale=.78+(heroSpot.y-52)/40*.45;
   const hh=Math.round(132*scale);h.style.height=hh+'px';h.style.width=Math.round(hh*.72)+'px';
-  h.style.backgroundPosition=`${(heroSpot.moving?heroSpot.frame:0)*100/3}% ${heroSpot.dir*100/3}%`;
+  const sprite=h.querySelector('.scene-hero-sprite');
+  if(sprite)sprite.style.backgroundPosition=`${(heroSpot.moving?heroSpot.frame:0)*100/3}% ${heroSpot.dir*100/3}%`;
+  h.dataset.dir=heroSpot.dir;
   h.style.transform='translate(-50%,-100%)';
   h.style.zIndex=String(10+Math.round(heroSpot.y));
 }
