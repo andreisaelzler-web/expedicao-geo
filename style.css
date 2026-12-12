@@ -100,3 +100,20 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 #compass .cn{position:absolute;top:3px;color:#ffc53d;font-size:15px}
 #compass-arrow{font-style:normal;font-size:30px;color:#ffdf6b;transition:transform .15s linear;text-shadow:0 2px 6px #000}
 #hunt-label{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#06202bd9;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800}
+
+/* Imersão: transições, painel vivo, bússola quente */
+.panel{animation:panelIn .32s cubic-bezier(.2,1.4,.4,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(26px) scale(.97)}to{opacity:1;transform:none}}
+#panel-wrap{backdrop-filter:blur(3px)}
+.options button{transition:transform .15s,background .2s,border-color .2s}
+.options button:not(:disabled):hover{transform:translateX(4px);border-color:#ffc53d}
+.options button.right{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.03)}}
+.dock button{transition:transform .15s,background .2s}
+.dock button:hover{transform:translateY(-4px)}
+#compass.hot{border-color:#ff7a45;box-shadow:0 0 18px #ff7a4588;animation:hotPulse .7s infinite alternate}
+@keyframes hotPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+#interact{animation:bob 1.6s ease-in-out infinite}
+.pill{transition:transform .2s}
+.card{transition:transform .18s,border-color .18s}
+.card:hover{transform:translateY(-3px);border-color:#ffc53d88}

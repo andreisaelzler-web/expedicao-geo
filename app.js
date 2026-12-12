@@ -5,6 +5,14 @@ const store={
   set(k,v){localStorage.setItem('expgeo:'+k,JSON.stringify(v))}
 };
 let gender='m', player=null, place='amazonia';
+const floaters=[], bursts=[]; let fadeAlpha=0, audioCtx=null;
+function sfx(kind='ok'){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const notes=kind==='win'?[523,659,784,1047]:kind==='bad'?[220,174]:[659,880];
+  notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(.12,audioCtx.currentTime+i*.09);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.09+.35);
+    o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.09);o.stop(audioCtx.currentTime+i*.09+.4)});}catch{}}
+function floater(text,color='#ffe9ad'){floaters.push({text,color,x:heroPos.x,y:heroPos.y-150,life:1})}
+function burst(x=heroPos.x,y=heroPos.y-90){for(let i=0;i<26;i++)bursts.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-1,life:1,c:['#ffc53d','#7be495','#5fc6e8','#ff9a9a'][i%4]})}
 
 const PLACES={
   porto:{name:'Porto dos Navegadores',img:'assets/porto.jpg',q:{t:'No porto, o Capitão Rota aponta para onde o Sol nasce. Que direção é essa na rosa dos ventos?',o:['Norte','Leste','Oeste','Sul'],a:1,why:'O Sol nasce no leste. Na rosa dos ventos, leste fica à direita de quem olha para o norte.'}},
@@ -58,6 +66,167 @@ const EXTRA={
   ]
 };
 
+/* Banco maior: 12 perguntas por lugar (3 originais + 9). Dificuldade cresce a cada 4. */
+const Q=(t,o,a,why)=>({t,o,a,why});
+const BANK_EXTRA={
+ porto:[
+  Q('A maré sobe e desce no porto por causa principalmente de quê?',['Do vento nas velas','Da atração da Lua','Das ondas dos navios','Da chuva'],1,'A gravidade da Lua puxa a água dos oceanos e forma as marés.'),
+  Q('Para que serve um farol na entrada de um porto?',['Decorar a praia','Guiar os navios e avisar de perigo','Medir a chuva','Aquecer o mar'],1,'O farol orienta a navegação à noite e marca rochas e entradas seguras.'),
+  Q('A linha do Equador divide a Terra em quais hemisférios?',['Leste e Oeste','Norte e Sul','Ártico e Antártico','Atlântico e Pacífico'],1,'Acima do Equador é o hemisfério Norte; abaixo, o Sul, onde fica a maior parte do Brasil.'),
+  Q('Num mapa, 1 cm vale 10 km. Uma distância de 4 cm no mapa vale quanto na realidade?',['14 km','40 km','4 km','100 km'],1,'Escala: 4 × 10 km = 40 km.'),
+  Q('O meridiano de Greenwich é a referência para medir o quê?',['Latitude','Altitude','Longitude','Temperatura'],2,'A partir de Greenwich medimos a longitude, para leste ou para oeste.'),
+  Q('Um navio que sai do Brasil para a Europa atravessa qual oceano?',['Pacífico','Índico','Atlântico','Ártico'],2,'Brasil e Europa são banhados pelo Oceano Atlântico.'),
+  Q('Se o vento sopra DO sul, ele está indo para qual direção?',['Sul','Norte','Leste','Oeste'],1,'O vento recebe o nome de onde vem: vento sul sopra em direção ao norte.'),
+  Q('Latitude 0° é a linha de qual referência?',['Trópico de Capricórnio','Equador','Greenwich','Círculo Polar'],1,'Latitude zero é a linha do Equador.'),
+  Q('Um porto de exportação serve principalmente para quê?',['Guardar navios velhos','Enviar produtos do país para o exterior','Pescar no rio','Fazer chuva'],1,'Portos exportam mercadorias, como soja, minério e café, para outros países.')],
+ brasil:[
+  Q('Qual é o maior estado do Brasil em território?',['Pará','Mato Grosso','Amazonas','Bahia'],2,'O Amazonas é o maior estado brasileiro, maior que muitos países.'),
+  Q('Qual é a capital de Minas Gerais?',['Ouro Preto','Belo Horizonte','Uberlândia','Juiz de Fora'],1,'Belo Horizonte é a capital mineira, planejada no fim do século XIX.'),
+  Q('O Cerrado, com árvores tortuosas e estação seca, fica principalmente em qual região?',['Sul','Nordeste','Centro-Oeste','Norte'],2,'O Cerrado domina o Centro-Oeste, como Goiás, Mato Grosso e o Distrito Federal.'),
+  Q('O rio São Francisco é conhecido como “rio da integração nacional” porque atravessa principalmente qual região seca?',['Sul','Nordeste','Sudeste','Centro-Oeste'],1,'Ele nasce em Minas e corta o sertão nordestino levando água.'),
+  Q('São Paulo, Rio de Janeiro, Minas Gerais e Espírito Santo formam qual região?',['Sul','Centro-Oeste','Nordeste','Sudeste'],3,'Esses quatro estados formam a Região Sudeste, a mais populosa do Brasil.'),
+  Q('O Pantanal, maior planície alagável do mundo, fica em quais estados?',['AM e PA','MT e MS','BA e SE','RS e SC'],1,'O Pantanal fica em Mato Grosso e Mato Grosso do Sul.'),
+  Q('Em qual região do Brasil o inverno é mais frio, com geada e até neve?',['Norte','Nordeste','Sul','Centro-Oeste'],2,'O Sul, mais longe do Equador, tem os invernos mais frios do país.'),
+  Q('Qual estado brasileiro NÃO faz fronteira com nenhum outro país e fica no litoral do Nordeste, com capital Salvador?',['Bahia','Acre','Roraima','Paraná'],0,'A Bahia é litorânea e não faz fronteira internacional.'),
+  Q('A capital do Mato Grosso, estado da sua escola, é qual cidade?',['Goiânia','Campo Grande','Cuiabá','Porto Velho'],2,'Cuiabá é a capital de Mato Grosso, no coração da América do Sul.')],
+ amazonia:[
+  Q('Qual é a capital do Amazonas, onde acontece o Encontro das Águas?',['Belém','Manaus','Macapá','Boa Vista'],1,'Em Manaus, o rio Negro e o Solimões correm lado a lado sem se misturar.'),
+  Q('No Encontro das Águas, quais rios se encontram?',['Amazonas e Paraná','Negro e Solimões','Madeira e Tapajós','Xingu e Tocantins'],1,'As águas escuras do Negro e as barrentas do Solimões formam o Amazonas.'),
+  Q('A seringueira, árvore típica da Amazônia, produz o quê?',['Cacau','Látex, para fazer borracha','Azeite','Papel'],1,'Do látex da seringueira se faz borracha natural.'),
+  Q('Área de floresta que alaga na cheia dos rios amazônicos é chamada de quê?',['Caatinga','Várzea','Pampa','Restinga'],1,'A várzea alaga na cheia e recebe nutrientes do rio.'),
+  Q('O açaí, fruto roxo muito consumido no Brasil, nasce em qual ambiente?',['Deserto','Palmeira da floresta amazônica','Montanha gelada','Praia do Sul'],1,'O açaizeiro é uma palmeira típica das áreas úmidas da Amazônia.'),
+  Q('Por que desmatar a Amazônia pode diminuir as chuvas em outras regiões do Brasil?',['Porque a floresta “fabrica” umidade que viaja pelo ar','Porque as árvores seguram as nuvens com as raízes','Porque sem árvores o Sol apaga','Não tem relação'],0,'A floresta libera vapor d’água que forma os “rios voadores” e leva chuva ao Centro-Sul.'),
+  Q('A bacia do rio Amazonas é a maior do mundo em quê?',['Altitude','Volume de água e área drenada','Número de praias','Água salgada'],1,'Nenhum rio carrega tanta água quanto o Amazonas.'),
+  Q('A pororoca é um fenômeno em que o mar entra pelo rio formando uma onda. Ela acontece perto de quê?',['Nascente nos Andes','Foz do Amazonas','Cataratas do Iguaçu','Pantanal'],1,'Perto da foz, a maré do Atlântico empurra a água do rio de volta.'),
+  Q('Qual destas é uma árvore gigante símbolo da Amazônia?',['Araucária','Samaúma','Cacto','Palmeira imperial'],1,'A samaúma pode passar de 50 metros e é chamada de rainha da floresta.')],
+ egito:[
+  Q('O rio Nilo deságua em qual mar?',['Mar Vermelho','Mediterrâneo','Mar Morto','Oceano Índico'],1,'O Nilo forma um delta e deságua no Mar Mediterrâneo.'),
+  Q('As pirâmides mais famosas do Egito ficam em qual lugar?',['Luxor','Gizé','Alexandria','Assuã'],1,'Em Gizé ficam as pirâmides de Quéops, Quéfren e Miquerinos.'),
+  Q('Qual é a capital atual do Egito?',['Cairo','Alexandria','Tebas','Mênfis'],0,'O Cairo, às margens do Nilo, é a capital egípcia.'),
+  Q('Um oásis no deserto é o quê?',['Uma montanha de areia','Um lugar com água e vegetação no meio do deserto','Um tipo de camelo','Uma tempestade'],1,'Onde há água subterrânea, surgem palmeiras e povoados no deserto.'),
+  Q('O delta de um rio se forma quando ele…',['Nasce na montanha','Se divide em vários braços ao chegar no mar','Congela no inverno','Passa por uma cachoeira'],1,'No delta, o rio deposita sedimentos e se espalha em braços, como o Nilo.'),
+  Q('O Canal de Suez, no Egito, liga quais mares?',['Mediterrâneo e Vermelho','Vermelho e Morto','Mediterrâneo e Negro','Cáspio e Aral'],0,'Suez encurta a viagem de navio entre Europa e Ásia.'),
+  Q('Por que quase toda a população do Egito vive perto do Nilo?',['Porque o resto é deserto sem água','Porque lá faz frio','Porque é proibido morar longe','Porque o rio é de ouro'],0,'Fora do vale do Nilo, o Saara quase não permite agricultura nem cidades.'),
+  Q('O Egito faz fronteira a leste com qual mar, famoso pelos corais?',['Mediterrâneo','Mar Vermelho','Mar Negro','Mar Cáspio'],1,'O Mar Vermelho banha o leste do Egito.'),
+  Q('As cheias do Nilo eram importantes para os egípcios porque…',['Traziam peixes voadores','Depositavam lama fértil para plantar','Apagavam as pirâmides','Congelavam o rio'],1,'A lama das cheias fertilizava as margens no meio do deserto.')],
+ japao:[
+  Q('Qual é a maior ilha do Japão, onde fica Tóquio?',['Hokkaido','Honshu','Kyushu','Shikoku'],1,'Honshu é a maior ilha japonesa e concentra a maior parte da população.'),
+  Q('O Monte Fuji é um vulcão. Por que o Japão tem tantos vulcões e terremotos?',['Porque fica sobre encontro de placas tectônicas','Porque chove muito','Porque é uma ilha pequena','Porque fica perto do Polo'],0,'O Japão está no “Anel de Fogo”, onde placas da Terra se encontram.'),
+  Q('Qual ilha japonesa, ao norte, é famosa pelo inverno rigoroso e pela neve?',['Honshu','Okinawa','Hokkaido','Kyushu'],2,'Hokkaido, ao norte, tem invernos longos e muita neve.'),
+  Q('O Japão é um dos países que mais consome peixe. Isso tem relação com quê?',['Ser cercado pelo mar','Ter muitos desertos','Ficar no Equador','Ter rios congelados'],0,'Como arquipélago, o Japão vive voltado para o mar e para a pesca.'),
+  Q('Um tsunami é…',['Um vento do deserto','Uma onda gigante causada por terremoto no mar','Uma chuva de verão','Um tipo de vulcão'],1,'Terremotos submarinos podem gerar tsunamis, palavra de origem japonesa.'),
+  Q('Qual é a moeda do Japão?',['Won','Yuan','Iene','Dólar'],2,'A moeda japonesa é o iene.'),
+  Q('O Japão fica em qual hemisfério, em relação à linha do Equador?',['Sul','Norte','Nos dois ao mesmo tempo','Em nenhum'],1,'O Japão fica no hemisfério Norte, como a Europa e os Estados Unidos.'),
+  Q('As cerejeiras floridas, símbolo do Japão, florescem em qual estação?',['Inverno','Primavera','Outono seco','Estação das chuvas'],1,'Na primavera, as sakuras florescem e os japoneses fazem piquenique sob elas.'),
+  Q('Qual país fica mais perto do Japão, do outro lado do mar, ao oeste?',['Brasil','Coreia do Sul','Austrália','Índia'],1,'A Coreia do Sul é a vizinha mais próxima do Japão.')],
+ europa:[
+  Q('Qual rio atravessa várias capitais europeias, como Viena e Budapeste?',['Reno','Danúbio','Sena','Tâmisa'],1,'O Danúbio corta a Europa Central e deságua no Mar Negro.'),
+  Q('A cordilheira dos Alpes fica em qual parte da Europa?',['Norte gelado','Centro-sul, entre França, Suíça, Itália e Áustria','Litoral de Portugal','Ilhas gregas'],1,'Os Alpes são as montanhas mais famosas da Europa.'),
+  Q('Qual é a capital da França?',['Londres','Paris','Madri','Roma'],1,'Paris, às margens do rio Sena, é a capital francesa.'),
+  Q('O Mar Mediterrâneo banha o sul da Europa e o norte de qual continente?',['Ásia','África','América','Oceania'],1,'O Mediterrâneo separa a Europa da África.'),
+  Q('Portugal e Espanha ficam em qual península?',['Escandinava','Itálica','Ibérica','Balcânica'],2,'A Península Ibérica abriga Portugal e Espanha.'),
+  Q('A Itália tem o formato de qual objeto no mapa?',['Uma bota','Um chapéu','Uma estrela','Uma ilha redonda'],0,'A Itália é uma península em forma de bota no Mediterrâneo.'),
+  Q('O clima predominante em grande parte da Europa é…',['Equatorial','Temperado, com estações bem marcadas','Desértico','Polar'],1,'A Europa tem clima temperado: verão quente e inverno frio.'),
+  Q('A União Europeia é um bloco de países europeus. Sua sede principal fica em qual cidade?',['Paris','Bruxelas','Berlim','Lisboa'],1,'Bruxelas, na Bélgica, concentra as principais instituições da UE.'),
+  Q('Os países escandinavos, como Noruega e Suécia, ficam em qual parte da Europa?',['Sul','Norte','Leste','Ilhas do Mediterrâneo'],1,'A Escandinávia fica no norte europeu, com invernos longos e aurora boreal.')],
+ polo:[
+  Q('O urso-polar vive em qual região do planeta?',['Antártida','Ártico, ao redor do Polo Norte','Himalaia','Patagônia'],1,'Ursos-polares vivem no Ártico; na Antártida não há ursos.'),
+  Q('As luzes coloridas no céu do Polo Norte são chamadas de quê?',['Arco-íris','Aurora boreal','Eclipse','Estrela cadente'],1,'A aurora boreal acontece quando partículas do Sol atingem a atmosfera polar.'),
+  Q('No inverno do Polo Norte acontece a “noite polar”, que é…',['Uma noite de festa','Semanas sem o Sol nascer','Uma tempestade','Um eclipse todo dia'],1,'Perto dos polos, no inverno o Sol pode ficar semanas abaixo do horizonte.'),
+  Q('Se o gelo do Ártico e da Groenlândia derreter muito, o que pode acontecer com o nível do mar?',['Baixar','Subir e alagar cidades costeiras','Virar água doce no deserto','Nada'],1,'O derretimento eleva o nível dos oceanos e ameaça cidades litorâneas.'),
+  Q('Os povos originários do Ártico, como os inuítes, vivem tradicionalmente de quê?',['Agricultura tropical','Caça e pesca no gelo','Mineração de ouro','Plantio de café'],1,'Inuítes caçam focas e pescam, adaptados ao frio extremo.'),
+  Q('A latitude do Polo Norte é…',['0°','45° Norte','90° Norte','90° Sul'],2,'O Polo Norte fica a 90° de latitude norte.'),
+  Q('No verão do Polo Norte, o Sol…',['Nunca nasce','Fica visível dia e noite, o “sol da meia-noite”','Nasce no oeste','Fica vermelho o dia todo'],1,'É o sol da meia-noite: o Sol não se põe por semanas.'),
+  Q('A Groenlândia, maior ilha do mundo, fica perto de qual polo?',['Polo Sul','Polo Norte','Equador','Nenhum'],1,'A Groenlândia fica no Ártico, coberta por uma enorme camada de gelo.'),
+  Q('Por que pinguins NÃO vivem no Polo Norte?',['Porque faz calor','Porque pinguins vivem no hemisfério Sul, como na Antártida','Porque têm medo de ursos apenas','Porque voam para o sul no verão'],1,'Pinguins são do sul; no norte, quem reina é o urso-polar.')],
+ everest:[
+  Q('A altitude do Everest é de aproximadamente…',['3.000 m','5.500 m','8.849 m','12.000 m'],2,'O Everest tem cerca de 8.849 metros, o teto do mundo.'),
+  Q('Katmandu é a capital de qual país do Himalaia?',['Índia','Nepal','Butão','Paquistão'],1,'Katmandu é a capital do Nepal, porta de entrada para o Everest.'),
+  Q('As monções são ventos que trazem muita chuva para o Himalaia em qual época?',['Inverno seco','Verão','Outono','Primavera gelada'],1,'No verão, as monções despejam chuva sobre o sul da Ásia.'),
+  Q('As geleiras do Himalaia são importantes porque…',['Guardam água que alimenta grandes rios','Servem de estrada','Produzem sal','Aquecem a montanha'],0,'O gelo derretido alimenta rios como Ganges e Indo.'),
+  Q('Os sherpas são conhecidos por quê?',['Navegar no Pacífico','Guiar escaladores nas montanhas do Himalaia','Pescar no Ártico','Construir pirâmides'],1,'Sherpas são guias de altitude famosos pela resistência nas montanhas.'),
+  Q('Perto do topo do Everest, o maior perigo para o corpo é…',['Calor','Pouco oxigênio no ar','Chuva tropical','Areia'],1,'Em grande altitude o ar é rarefeito e falta oxigênio.'),
+  Q('O Himalaia se formou pelo encontro de quais placas?',['Placa Indiana com a Euroasiática','Placa do Pacífico com a de Nazca','Placa Africana com a Sul-Americana','Nenhuma, foi um vulcão'],0,'A Índia “bate” na Ásia e empurra as montanhas para cima até hoje.'),
+  Q('Qual rio sagrado da Índia nasce nas geleiras do Himalaia?',['Nilo','Ganges','Amazonas','Danúbio'],1,'O Ganges nasce no Himalaia e atravessa a Índia.'),
+  Q('Uma avalanche é…',['Uma onda do mar','Uma massa de neve que desce a montanha de repente','Um vento do deserto','Uma erupção'],1,'Avalanches são deslizamentos rápidos de neve, muito perigosos.')],
+ oceania:[
+  Q('Qual é a capital da Nova Zelândia?',['Auckland','Wellington','Sydney','Suva'],1,'Wellington é a capital neozelandesa; Auckland é a maior cidade.'),
+  Q('A Grande Barreira de Corais, maior estrutura viva do planeta, fica perto de qual país?',['Nova Zelândia','Austrália','Fiji','Japão'],1,'Ela fica na costa nordeste da Austrália, no Mar de Coral.'),
+  Q('O canguru é um animal típico de qual país?',['Nova Zelândia','Austrália','Papua-Nova Guiné','Samoa'],1,'Canguros são marsupiais típicos da Austrália.'),
+  Q('Fiji é um país formado por…',['Um deserto','Ilhas no Oceano Pacífico Sul','Montanhas geladas','Uma península'],1,'Fiji é um arquipélago vulcânico do Pacífico Sul.'),
+  Q('Grande parte do interior da Austrália é…',['Floresta tropical','Deserto e áreas secas','Geleira','Pântano'],1,'O centro australiano é seco, com desertos como o Simpson.'),
+  Q('Sydney, maior cidade australiana, é famosa por quê?',['Pela ópera em forma de velas e pela baía','Pelas pirâmides','Pelo gelo','Pela floresta amazônica'],0,'A Ópera de Sydney fica na baía, cartão-postal da Austrália.'),
+  Q('Os maoris são o povo originário de qual país?',['Austrália','Nova Zelândia','Fiji','Tonga'],1,'Os maoris chegaram à Nova Zelândia séculos antes dos europeus.'),
+  Q('Muitas ilhas da Oceania têm vulcões porque ficam…',['No Anel de Fogo do Pacífico','Perto do Polo Sul','No meio do Atlântico','Sobre o Saara'],0,'O Anel de Fogo concentra vulcões e terremotos ao redor do Pacífico.'),
+  Q('A Oceania fica em qual hemisfério, em relação ao Equador?',['Principalmente no Sul','Principalmente no Norte','Exatamente sobre o Equador','No Polo Norte'],0,'Austrália e Nova Zelândia ficam no hemisfério Sul, como o Brasil.')]
+};
+function questionBank(placeKey){
+  const p=PLACES[placeKey]||PLACES[place];
+  return [p.q,...(EXTRA[placeKey]||[]),...(BANK_EXTRA[placeKey]||[])]
+    .map((q,i)=>({...q,id:placeKey+':banco:'+i,diff:Math.min(3,Math.floor(i/4)+1)}));
+}
+function ensureProgress(){
+  if(!player)return;
+  player.done=player.done||[];player.seenQuestions=player.seenQuestions||[];
+  player.phases=player.phases||{};player.genCount=player.genCount||0;player.chestsFound=player.chestsFound||[];
+  // migra desafios antigos: pergunta já respondida certa não volta
+  player.done.forEach(k=>{const m=k.match(/^(\w+):desafio:(\d+)$/);
+    if(m){const id=m[1]+':banco:'+m[2];if(!player.seenQuestions.includes(id))player.seenQuestions.push(id)}});
+}
+function phaseOf(placeKey){ensureProgress();return (player&&player.phases[placeKey])||1}
+function phaseReward(base,phase){return Math.round(base*(1+(phase-1)*.6))}
+const DIRS8=['norte','nordeste','leste','sudeste','sul','sudoeste','oeste','noroeste'];
+function shuffleOptions(opts,rightText){
+  const arr=[...opts].sort(()=>Math.random()-.5);
+  return {o:arr,a:arr.indexOf(rightText)};
+}
+function generatedQuestion(placeKey,phase){
+  ensureProgress();
+  const p=PLACES[placeKey]||PLACES[place],n=++player.genCount;
+  const kind=n%5;let q;
+  if(kind===0){ // rosa dos ventos com rumos variados
+    const from=Math.floor(Math.random()*8),turn=[1,2,3,4][Math.floor(Math.random()*4)],dir=Math.random()<.5?1:-1;
+    const ans=DIRS8[(from+dir*turn+16)%8];
+    const wrong=DIRS8.filter(d=>d!==ans).sort(()=>Math.random()-.5).slice(0,3);
+    const s=shuffleOptions([ans,...wrong].map(d=>d[0].toUpperCase()+d.slice(1)),ans[0].toUpperCase()+ans.slice(1));
+    q={t:`Em ${p.name}, você está virado para o ${DIRS8[from]} e gira ${turn*45}° para a ${dir>0?'direita':'esquerda'}. Para qual direção você fica virado?`,
+       ...s,why:`Na rosa dos ventos, cada giro de 45° muda para a direção vizinha: ${DIRS8[from]} → ${ans}.`};
+  }else if(kind===1){ // escala de mapa
+    const cm=[2,3,4,5,6,8][Math.floor(Math.random()*6)],scale=[5,10,20,25,50][Math.floor(Math.random()*5)]*(phase>2?2:1);
+    const ans=cm*scale,s=shuffleOptions([ans,ans+scale,Math.max(1,ans-scale),ans*2].map(v=>v+' km'),ans+' km');
+    q={t:`No mapa de ${p.name}, 1 cm vale ${scale} km. A trilha mede ${cm} cm no mapa. Quantos km ela tem de verdade?`,
+       ...s,why:`Escala: ${cm} × ${scale} km = ${ans} km.`};
+  }else if(kind===2){ // fusos horários
+    const diff=[2,3,4,5,6,7,8][Math.floor(Math.random()*7)],hour=[9,10,14,15,16][Math.floor(Math.random()*5)];
+    const ans=(hour+diff)%24,s=shuffleOptions([ans,(ans+1)%24,(ans+23)%24,(hour+24-diff)%24].map(v=>v+'h'),ans+'h');
+    q={t:`Um lugar a leste de ${p.name} está ${diff} fusos à frente. Se aí são ${hour}h, que horas são nesse lugar?`,
+       ...s,why:`Para leste o relógio adianta: ${hour}h + ${diff}h = ${ans}h.`};
+  }else if(kind===3){ // coordenadas
+    const lat=[5,12,18,23,30,42][Math.floor(Math.random()*6)],south=Math.random()<.6;
+    const ans=south?'Hemisfério Sul':'Hemisfério Norte';
+    const s=shuffleOptions([ans,south?'Hemisfério Norte':'Hemisfério Sul','Sobre o Equador','Polo Norte'],ans);
+    q={t:`Um ponto de ${p.name} está a ${lat}° de latitude ${south?'sul':'norte'}. Em qual hemisfério ele fica?`,
+       ...s,why:`Latitude ${south?'sul':'norte'} fica no ${ans}, ${south?'abaixo':'acima'} da linha do Equador.`};
+  }else{ // distância e tempo de viagem
+    const dist=[60,90,120,150,180,240][Math.floor(Math.random()*6)]*(phase>1?2:1),speed=[30,40,60][Math.floor(Math.random()*3)];
+    const ans=dist/speed,s=shuffleOptions([ans,ans+1,Math.max(1,ans-1),ans*2].map(v=>v+' horas'),ans+' horas');
+    q={t:`De ${p.name} até o próximo acampamento são ${dist} km. Viajando a ${speed} km por hora, quanto tempo dura a viagem?`,
+       ...s,why:`Tempo = distância ÷ velocidade: ${dist} ÷ ${speed} = ${ans} horas.`};
+  }
+  return {...q,id:placeKey+':gerada:'+n+':'+q.t.length,diff:Math.min(5,phase)};
+}
+function drawQuestions(placeKey,count=3){
+  ensureProgress();
+  const phase=phaseOf(placeKey),seen=new Set(player?player.seenQuestions:[]);
+  const bank=questionBank(placeKey).filter(q=>!seen.has(q.id));
+  const wantDiff=Math.min(3,phase);
+  bank.sort((a,b)=>Math.abs(a.diff-wantDiff)-Math.abs(b.diff-wantDiff)||Math.random()-.5);
+  const picked=bank.slice(0,count);
+  while(picked.length<count)picked.push(generatedQuestion(placeKey,phase));
+  if(player){picked.forEach(q=>{if(!player.seenQuestions.includes(q.id))player.seenQuestions.push(q.id)});savePlayer()}
+  return picked;
+}
+
 const SHOP=[
   {id:'armadura-couro',name:'Armadura de couro',price:80,img:'assets/armadura-couro.webp'},
   {id:'espada-madeira',name:'Espada de madeira',price:50,img:'assets/espada-madeira.webp'},
@@ -84,19 +253,26 @@ function renderHud(){
   $('#hero').src=img;$('#hud-avatar').src=img;
 }
 function reward(coins,xp,msg){
+  const before=level(player.xp);
   player.coins+=coins;player.xp+=xp;savePlayer();renderHud();
   toast(msg+`  +${coins} moedas · +${xp} XP`);
+  floater(`+${xp} XP · +${coins} 🪙`);burst();sfx('ok');
+  if(level(player.xp)>before)setTimeout(()=>{toast('⭐ Você subiu para o nível '+level(player.xp)+'!');sfx('win');burst()},900);
 }
 function openPanel(title,html){$('#panel-title').textContent=title;$('#panel-body').innerHTML=html;$('#panel-wrap').hidden=false}
 function closePanel(){$('#panel-wrap').hidden=true}
 $('#panel-close').onclick=closePanel;
 $('#panel-wrap').addEventListener('click',e=>{if(e.target.id==='panel-wrap')closePanel()});
 
-function quiz(placeKey,rewardCoins=30,rewardXp=40,index=0){
+function quiz(placeKey,rewardCoins=30,rewardXp=40,session=null){
+  ensureProgress();
   const p=PLACES[placeKey]||PLACES[place];
-  const questions=[p.q,...(EXTRA[placeKey]||[])];
-  const i=Math.min(Math.max(index,0),questions.length-1),q=questions[i],last=i===questions.length-1;
-  openPanel('Desafio · '+p.name,`<p class="note">Pergunta ${i+1} de ${questions.length}</p><p class="quiz-q">${q.t}</p><div class="options">${q.o.map((o,j)=>`<button type="button" data-i="${j}">${o}</button>`).join('')}</div><p class="feedback" hidden></p><p><button type="button" class="primary" data-next hidden>${last?'Concluir desafio ✓':'Próxima pergunta ➜'}</button></p>`);
+  const phase=phaseOf(placeKey);
+  if(!session)session={questions:drawQuestions(placeKey,3),i:0,correct:0,phase,
+    coins:phaseReward(rewardCoins,phase),xp:phaseReward(rewardXp,phase)};
+  const questions=session.questions,i=session.i,q=questions[i],last=i===questions.length-1;
+  openPanel('Desafio · '+p.name+' · Fase '+session.phase,
+    `<p class="note">Pergunta ${i+1} de ${questions.length} · valendo 🪙 ${session.coins} e ⭐ ${session.xp} XP nesta fase</p><p class="quiz-q">${q.t}</p><div class="options">${q.o.map((o,j)=>`<button type="button" data-i="${j}">${o}</button>`).join('')}</div><p class="feedback" hidden></p><p><button type="button" class="primary" data-next hidden>${last?'Concluir fase ✓':'Próxima pergunta ➜'}</button></p>`);
   let answered=false;
   $$('#panel-body .options button').forEach(btn=>btn.onclick=()=>{
     if(answered)return;answered=true;
@@ -105,15 +281,23 @@ function quiz(placeKey,rewardCoins=30,rewardXp=40,index=0){
     if(!right)btn.classList.add('wrong');
     const f=$('#panel-body .feedback');f.hidden=false;
     f.textContent=(right?'✅ Você acertou! ':'💡 Ainda não. ')+q.why;
-    const doneKey=placeKey+':desafio:'+i;
-    if(right&&player&&!player.done.includes(doneKey)){
-      player.done.push(doneKey);
-      reward(Math.max(1,Math.round(rewardCoins/questions.length)),Math.max(1,Math.round(rewardXp/questions.length)),'Pergunta '+(i+1)+' cumprida!'); if(placeKey==='amazonia'&&typeof advanceStory==='function')advanceStory(Math.min(4,2+i));
-    }
+    if(right){session.correct++;
+      reward(Math.max(1,Math.round(session.coins/questions.length)),
+             Math.max(1,Math.round(session.xp/questions.length)),
+             'Fase '+session.phase+', pergunta '+(i+1)+'!');
+      if(placeKey==='amazonia'&&typeof advanceStory==='function')advanceStory(Math.min(4,2+i));
+    }else sfx('bad');
     const next=$('#panel-body [data-next]');next.hidden=false;next.focus();
     next.onclick=()=>{
-      if(!last)quiz(placeKey,rewardCoins,rewardXp,i+1);
-      else{closePanel();toast('🎉 Desafio de '+p.name+' concluído! Viaje para outro lugar ou jogue um minijogo.')}
+      if(!last){session.i++;quiz(placeKey,rewardCoins,rewardXp,session)}
+      else{
+        closePanel();
+        if(session.correct>=2&&player){
+          player.phases[placeKey]=session.phase+1;savePlayer();
+          toast('🏆 Fase '+session.phase+' de '+p.name+' concluída com '+session.correct+'/'+questions.length+'! Próxima fase vale mais XP e moedas, com perguntas novas.');
+          sfx('win');burst();
+        }else toast('Fase '+session.phase+' de '+p.name+': '+session.correct+'/'+questions.length+'. Acerte pelo menos 2 para avançar de fase — as perguntas serão outras!');
+      }
     };
   });
 }
@@ -122,7 +306,7 @@ const PANELS={
   missoes(){
     openPanel('Missões',`<div class="grid">
       <div class="card"><img src="assets/brasil.jpg" alt=""><h3>Missão #1 · Tribunal das Imagens</h3><p>Como a arte do século XVI inventou o “Novo Mundo”.</p><button data-act="tribunal">Começar</button></div>
-      <div class="card"><img src="assets/amazonia.jpg" alt=""><h3>Terras do Brasil</h3><p>Rios, biomas e capitais com Dona Iara.</p><button data-act="quiz" data-place="brasil">Fase 1</button></div>
+      <div class="card"><img src="assets/amazonia.jpg" alt=""><h3>Terras do Brasil</h3><p>Rios, biomas e capitais com Dona Iara. Perguntas sempre novas.</p><button data-act="quiz" data-place="brasil">Jogar fase ${phaseOf('brasil')}</button></div>
       <div class="card soon"><img src="assets/egito.jpg" alt=""><h3>Segredos do Nilo</h3><p>Em breve, uma missão de cada vez.</p><button disabled>Em breve</button></div>
     </div>`);
   },
@@ -136,7 +320,7 @@ const PANELS={
   },
   viajar(){
     openPanel('Viajar pelo mundo',`<div class="grid">${Object.entries(PLACES).map(([k,p])=>`
-      <div class="card"><img src="${p.img}" alt=""><h3>${p.name}</h3><p>${k===place?'Você está aqui':'Teletransportar para cá'}</p>
+      <div class="card"><img src="${p.img}" alt=""><h3>${p.name}</h3><p>${k===place?'Você está aqui':'Teletransportar para cá'} · Fase ${phaseOf(k)}</p>
       <button data-act="travel" data-place="${k}" ${k===place?'disabled':''}>${k===place?'Aqui':'Viajar'}</button></div>`).join('')}
       <div class="card soon"><img src="assets/mapa-mundi.jpg" alt=""><h3>Estados Unidos · Savana · Fundo do Oceano</h3><p>Em breve, um mundo de cada vez.</p><button disabled>Em breve</button></div>
     </div>`);
@@ -182,15 +366,34 @@ $('#panel-body').addEventListener('click',e=>{
   }
 });
 
+const TRIBUNAL_EXTRA=[
+  {t:'Lorde Gravura: “Os mapas antigos eram perfeitos, iguais aos de satélite!” Verdadeiro ou falso?',a:false,why:'Mapas antigos tinham erros enormes: costas inventadas, ilhas que não existiam e monstros no mar.'},
+  {t:'Gravadores europeus copiavam imagens uns dos outros, espalhando os mesmos erros. Verdadeiro ou falso?',a:true,why:'Uma imagem inventada era copiada por muitos livros e virava “verdade” para a Europa inteira.'},
+  {t:'Os povos indígenas da América já conheciam e mapeavam seu território antes dos europeus. Verdadeiro ou falso?',a:true,why:'Indígenas conheciam rios, caminhos e estações muito antes da chegada europeia.'},
+  {t:'No século XVI, todo europeu sabia exatamente o tamanho da América. Verdadeiro ou falso?',a:false,why:'Levou séculos para mapear o continente; no início, achavam que era parte da Ásia.'},
+  {t:'Uma imagem pode mentir mesmo parecendo muito realista. Verdadeiro ou falso?',a:true,why:'É a lição do Tribunal: desenho bonito não é prova. Hoje vale para fotos e vídeos também.'},
+  {t:'De Bry viajou pessoalmente para desenhar cada cena da América. Verdadeiro ou falso?',a:false,why:'De Bry nunca cruzou o Atlântico: gravou a partir de relatos de outros.'}
+];
 const TRIBUNAL=[
   {t:'Lorde Gravura ri: “Theodore de Bry desenhou a América sem nunca ter pisado nela!” Verdadeiro ou falso?',a:true,why:'De Bry gravou imagens da América a partir de relatos, sem viajar para cá. Eram as “Fake News do século XVI”.'},
   {t:'Nos mapas antigos, os desenhistas colocavam monstros marinhos nos oceanos desconhecidos. Verdadeiro ou falso?',a:true,why:'Sem câmeras nem viagens para todo lugar, a imaginação preenchia os vazios dos mapas com monstros e criaturas inventadas.'},
   {t:'No século XVI, os europeus já tinham câmeras fotográficas para registrar a América. Verdadeiro ou falso?',a:false,why:'Não havia fotografia: o registro era desenho e gravura, feitos a partir de relatos, e muita coisa era inventada.'}
 ];
-function tribunal(index=0){
-  const i=Math.min(Math.max(index,0),TRIBUNAL.length-1),q=TRIBUNAL[i],last=i===TRIBUNAL.length-1;
-  openPanel('Missão #1 · Tribunal das Imagens',`<img src="assets/npc-vilao.webp" alt="Lorde Gravura" style="height:190px;object-fit:contain;display:block;margin:auto">
-    <p class="note">Pergunta ${i+1} de ${TRIBUNAL.length}</p>
+function tribunal(session=null){
+  ensureProgress();
+  const phase=phaseOf('tribunal');
+  if(!session){
+    const seen=new Set(player?player.seenQuestions:[]);
+    const all=[...TRIBUNAL,...TRIBUNAL_EXTRA].map((q,i)=>({...q,id:'tribunal:banco:'+i}))
+      .filter(q=>!seen.has(q.id)).sort(()=>Math.random()-.5);
+    const questions=all.slice(0,3);
+    while(questions.length<3){const g=generatedQuestion('brasil',phase);questions.push({...g,t:g.t+' (Verdadeiro ou falso: a resposta é “'+g.o[g.a]+'”.)',a:true})}
+    if(player){questions.forEach(q=>{if(!player.seenQuestions.includes(q.id))player.seenQuestions.push(q.id)});savePlayer()}
+    session={questions,i:0,correct:0,phase,coins:phaseReward(50,phase),xp:phaseReward(70,phase)};
+  }
+  const i=session.i,q=session.questions[i],last=i===session.questions.length-1;
+  openPanel('Missão #1 · Tribunal das Imagens · Fase '+session.phase,`<img src="assets/npc-vilao.webp" alt="Lorde Gravura" style="height:170px;object-fit:contain;display:block;margin:auto">
+    <p class="note">Pergunta ${i+1} de ${session.questions.length} · valendo 🪙 ${session.coins} e ⭐ ${session.xp} XP</p>
     <p class="quiz-q">${q.t}</p>
     <div class="options"><button data-t="1">Verdadeiro</button><button data-t="0">Falso</button></div><p class="feedback" hidden></p>
     <p><button type="button" class="primary" data-next hidden>${last?'Concluir missão ✓':'Próxima pergunta ➜'}</button></p>`);
@@ -202,22 +405,28 @@ function tribunal(index=0){
     if(!right)x.classList.add('wrong');
     const f=$('#panel-body .feedback');f.hidden=false;
     f.textContent=(right?'✅ Você acertou! ':'💡 Ainda não. ')+q.why;
-    const doneKey='tribunal:'+i;
-    if(right&&player&&!player.done.includes(doneKey)){
-      player.done.push(doneKey);
-      reward(Math.max(1,Math.round(50/TRIBUNAL.length)),Math.max(1,Math.round(70/TRIBUNAL.length)),'Tribunal, pergunta '+(i+1)+'!');
-    }
+    if(right){session.correct++;
+      reward(Math.max(1,Math.round(session.coins/session.questions.length)),
+             Math.max(1,Math.round(session.xp/session.questions.length)),'Tribunal, fase '+session.phase+'!');
+    }else sfx('bad');
     const next=$('#panel-body [data-next]');next.hidden=false;next.focus();
     next.onclick=()=>{
-      if(!last)tribunal(i+1);
-      else{closePanel();toast('🎉 Missão #1 · Tribunal das Imagens concluída!')}
+      if(!last){session.i++;tribunal(session)}
+      else{closePanel();
+        if(session.correct>=2&&player){player.phases.tribunal=session.phase+1;savePlayer();
+          toast('🏆 Tribunal fase '+session.phase+' concluída! A próxima vale mais XP, com perguntas novas.');sfx('win')}
+        else toast('Tribunal: '+session.correct+'/'+session.questions.length+'. Acerte 2 para avançar de fase.')}
     };
   });
 }
 
 function chestChallenge(chestId=null){
-  const dirs=[['Norte','⬆️'],['Sul','⬇️'],['Leste','➡️'],['Oeste','⬅️']];
-  const target=dirs[Math.floor(Math.random()*4)];
+  ensureProgress();
+  const dirs=[['Norte','⬆️'],['Sul','⬇️'],['Leste','➡️'],['Oeste','⬅️'],['Nordeste','↗️'],['Sudeste','↘️'],['Sudoeste','↙️'],['Noroeste','↖️']];
+  const pool=dirs.filter(d=>!player||d[0]!==player.lastChestDir);
+  const target=pool[Math.floor(Math.random()*pool.length)];
+  if(player){player.lastChestDir=target[0];savePlayer()}
+  const chestPhase=1+Math.floor(foundChests().length/6);
   const lore=chestId!==null?`Baú perdido ${chestId+1} da Amazônia. Dona Iara sussurra: “Quem se orienta na floresta devolve a voz ao rio.” `:'' ;
   openPanel('Baú · Rosa dos Ventos',`<img src="assets/rosa-dos-ventos.webp" alt="" style="height:150px;object-fit:contain;display:block;margin:auto">
     <p class="note">${lore}</p>
@@ -232,8 +441,8 @@ function chestChallenge(chestId=null){
     $$('#panel-body [data-dir]').forEach(x=>{x.disabled=true;if(x.dataset.dir===target[0])x.classList.add('right')});
     if(!right)b.classList.add('wrong');
     const f=$('#panel-body .feedback');f.hidden=false;
-    f.textContent=right?'🎉 O baú se abriu!':'🧭 Direção errada. Olhe a rosa dos ventos: norte para cima, sul para baixo, leste à direita, oeste à esquerda.';
-    if(right){reward(40,50,'Tesouro encontrado!');
+    f.textContent=right?'🎉 O baú se abriu!':'🧭 Direção errada. Rosa dos ventos: norte para cima, sul para baixo, leste à direita, oeste à esquerda; nordeste fica entre norte e leste.'; if(!right)sfx('bad');
+    if(right){reward(phaseReward(40,chestPhase),phaseReward(50,chestPhase),'Tesouro encontrado!');
       if(chestId!==null&&player){player.chestsFound=player.chestsFound||[];if(!player.chestsFound.includes(chestId))player.chestsFound.push(chestId);savePlayer();advanceStory(4);updateHuntHud()}}
     const next=$('#panel-body [data-next]'),close=$('#panel-body [data-close]');
     next.hidden=false;close.hidden=false;next.focus();
@@ -267,7 +476,8 @@ $('#form-aluno').onsubmit=e=>{
   const mat=$('#matricula').value.trim(),sen=$('#senha-aluno').value.trim();
   if(!mat)return;
   if(sen!==mat){toast('Nesta primeira versão, a senha é a sua matrícula de novo.');return}
-  player=store.get('player:'+mat,null)||{matricula:mat,name:'Explorador '+mat,gender,coins:100,xp:0,items:[],done:[],blocks:[]};
+  player=store.get('player:'+mat,null)||{matricula:mat,name:'Explorador '+mat,gender,coins:100,xp:0,items:[],done:[],blocks:[],seenQuestions:[],phases:{},genCount:0,chestsFound:[]};
+  ensureProgress();
   player.gender=gender;savePlayer();renderHud();show('world');
   startWorld();storyIntro();
 };
@@ -369,6 +579,7 @@ function updateHuntHud(){
   const info=huntInfo(),found=foundChests().length;
   if(!info){el.textContent='🏆 Todos os baús achados!';arrow.textContent='★';return}
   el.textContent=`${info.temp} · ande para ${info.dir} · ${found}/${TREASURE_CHESTS.length} baús`;
+  const comp=$('#compass');if(comp)comp.classList.toggle('hot',info.chest.d<380);
   const deg=Math.atan2(info.dy,info.dx)*180/Math.PI;
   arrow.style.transform=`rotate(${deg}deg)`;
 }
@@ -384,7 +595,7 @@ function storyIntro(){
  renderStoryChip();
  if(storyStage()===0)openPanel('🌿 O rio que parou de cantar',`<p class="quiz-q">Dona Iara chamou você para a Amazônia. Os rios perderam a voz, e só um explorador que conhece a floresta pode devolver o canto ao Amazonas.</p><p class="note">Ande com o joystick ou WASD/setas. Fale com o Mestre Atlas, leia as placas, ache o baú e entre nos portais.</p><p><button class="primary" onclick="document.querySelector('#panel-wrap').hidden=true">Começar a explorar ➜</button></p>`);
 }
-function setWorldPlace(k){heroPos.x=1300;heroPos.y=1050;toast('Você chegou a '+PLACES[k].name+'!')}
+function setWorldPlace(k){fadeAlpha=.92;heroPos.x=1300;heroPos.y=1050;cam.init=false;toast('✨ Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k)+'!')}
 function interactables(){
  return [...PORTALS.map(p=>({...p,kind:'portal',label:'Entrar em '+p.label})),
   ...SIGNS.map(s=>({...s,kind:'sign'})),
@@ -407,8 +618,9 @@ function drawWorld(){
  if(c.width!==innerWidth*dpr){c.width=innerWidth*dpr;c.height=innerHeight*dpr}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const vw=innerWidth,vh=innerHeight;
- cam.x=Math.max(0,Math.min(WORLD.w-vw,heroPos.x-vw/2));
- cam.y=Math.max(0,Math.min(WORLD.h-vh,heroPos.y-vh/2));
+ const tx=Math.max(0,Math.min(WORLD.w-vw,heroPos.x-vw/2)),ty=Math.max(0,Math.min(WORLD.h-vh,heroPos.y-vh/2));
+ if(!cam.init){cam.x=tx;cam.y=ty;cam.init=true}
+ cam.x+=(tx-cam.x)*.08;cam.y+=(ty-cam.y)*.08; // câmera acompanha suave
  if(WORLD.w<vw)cam.x=(WORLD.w-vw)/2; if(WORLD.h<vh)cam.y=(WORLD.h-vh)/2;
  const X=x=>x-cam.x,Y=y=>y-cam.y;
  const g=ctx.createLinearGradient(0,0,0,vh);g.addColorStop(0,'#2f7d3a');g.addColorStop(1,'#174d28');
@@ -469,6 +681,44 @@ function drawWorld(){
  if(him.complete&&him.naturalWidth){ctx.save();ctx.translate(hx,hy);ctx.scale(heroPos.dir,1);ctx.drawImage(him,-46,-132,92,132);ctx.restore()}
  else{ctx.font='76px system-ui';ctx.textAlign='center';ctx.fillText('🧭',hx,hy)}
  TREES.filter(t=>t.y>=heroPos.y).forEach(drawTree);
+ // partículas vivas: pólen/vaga-lumes, folhas caindo e borboletas
+ const now=Date.now();
+ for(let i=0;i<46;i++){const px=(seeded(i+901)*WORLD.w+now*.012*(1+seeded(i)))%WORLD.w,
+   py=(seeded(i+1001)*WORLD.h+Math.sin(now/900+i)*26+now*.006)%WORLD.h,x=X(px),y=Y(py);
+   if(x<-10||y<-10||x>vw+10||y>vh+10)continue;
+   ctx.fillStyle=i%3?'#ffe9ad88':'#bfffc988';ctx.beginPath();ctx.arc(x,y,2+seeded(i+5)*2.4,0,7);ctx.fill()}
+ for(let i=0;i<16;i++){const lx=(seeded(i+1101)*WORLD.w+Math.sin(now/700+i*2)*60+now*.02)%WORLD.w,
+   ly=(seeded(i+1201)*WORLD.h+now*.03)%WORLD.h,x=X(lx),y=Y(ly);
+   if(x<-20||y<-20||x>vw+20||y>vh+20)continue;
+   ctx.save();ctx.translate(x,y);ctx.rotate(now/600+i);ctx.fillStyle='#69b84dcc';
+   ctx.beginPath();ctx.ellipse(0,0,7,3.4,0,0,7);ctx.fill();ctx.restore()}
+ for(let i=0;i<7;i++){const bx=X(300+seeded(i+1301)*(WORLD.w-600)+Math.sin(now/1100+i*3)*90),
+   by=Y(300+seeded(i+1401)*(WORLD.h-600)+Math.cos(now/900+i*2)*60);
+   if(bx<-30||by<-30||bx>vw+30||by>vh+30)continue;
+   const flap=Math.abs(Math.sin(now/90+i))*8;
+   ctx.fillStyle=['#ff9ad5','#8fd0ff','#ffd95e'][i%3];
+   ctx.beginPath();ctx.ellipse(bx-flap,by,8,5,-.6,0,7);ctx.ellipse(bx+flap,by,8,5,.6,0,7);ctx.fill()}
+ // brilho do rio se movendo
+ ctx.fillStyle='#ffffff55';
+ for(let i=0;i<26;i++){const rx=(seeded(i+1501)*WORLD.w+now*.05)%WORLD.w,ry=880+Math.sin(rx/420)*180+seeded(i+1601)*44;
+   const x=X(rx),y=Y(ry);if(x<-30||x>vw+30||y<-10||y>vh+10)continue;ctx.fillRect(x,y,26,3)}
+ // luz do dia: véu quente que respira + raios suaves
+ const day=.5+.5*Math.sin(now/24000);
+ const lg=ctx.createRadialGradient(vw*.78,vh*.08,60,vw*.78,vh*.08,vw*.95);
+ lg.addColorStop(0,`rgba(255,214,120,${.10+day*.10})`);lg.addColorStop(1,'rgba(255,214,120,0)');
+ ctx.fillStyle=lg;ctx.fillRect(0,0,vw,vh);
+ // explosões de recompensa e textos flutuantes (+XP)
+ for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.x+=b.vx;b.y+=b.vy;b.vy+=.12;b.life-=.022;
+   if(b.life<=0){bursts.splice(i,1);continue}
+   ctx.globalAlpha=Math.max(0,b.life);ctx.fillStyle=b.c;
+   ctx.beginPath();ctx.arc(X(b.x),Y(b.y),4,0,7);ctx.fill();ctx.globalAlpha=1}
+ ctx.textAlign='center';
+ for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=1.1;f.life-=.014;
+   if(f.life<=0){floaters.splice(i,1);continue}
+   ctx.globalAlpha=Math.max(0,f.life);ctx.font='900 21px system-ui';
+   ctx.strokeStyle='#06202b';ctx.lineWidth=4;ctx.strokeText(f.text,X(f.x),Y(f.y));
+   ctx.fillStyle=f.color;ctx.fillText(f.text,X(f.x),Y(f.y));ctx.globalAlpha=1}
+ if(fadeAlpha>0){ctx.fillStyle=`rgba(3,20,27,${fadeAlpha})`;ctx.fillRect(0,0,vw,vh);fadeAlpha=Math.max(0,fadeAlpha-.035)}
 }
 function stepWorld(){
  if($('#world').classList.contains('active')&&$('#panel-wrap').hidden){
@@ -478,6 +728,7 @@ function stepWorld(){
   const len=Math.hypot(dx,dy); heroPos.moving=len>.12;
   if(heroPos.moving){dx/=Math.max(1,len);dy/=Math.max(1,len);heroPos.dir=dx<-.1?-1:dx>.1?1:heroPos.dir;
    const sp=4.6,nx=heroPos.x+dx*sp,ny=heroPos.y+dy*sp;
+   if(Math.random()<.35)bursts.push({x:heroPos.x+(Math.random()-.5)*26,y:heroPos.y+6,vx:(Math.random()-.5)*.7,vy:-.4,life:.55,c:'#d8c49a'});
    if(!collides(nx,heroPos.y))heroPos.x=nx;
    if(!collides(heroPos.x,ny))heroPos.y=ny;
   }
