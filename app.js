@@ -1215,7 +1215,7 @@ function drawWorld(){
   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,34,10,0,0,7);ctx.fill();
   if(n.sprite){
    const talking=Math.floor(now/700)%4;
-   drawSprite(ctx,imgs[n.sprite],x,y+Math.sin(now/600+n.x)*2,150,2,true,heroPos.x<n.x?-1:1,talking*Math.PI/2);
+   drawSprite(ctx,imgs[n.sprite],x,y+Math.sin(now/600+n.x)*2,188,2,true,heroPos.x<n.x?-1:1,talking*Math.PI/2);
   }else{
    // Dona Iara: presença luminosa sobre o rio com a rosa dos ventos dele
    const im=imgs['rosa-dos-ventos'],bob=Math.sin(now/700)*8;
@@ -1260,8 +1260,8 @@ function drawWorld(){
     :(player&&player.gender==='f'?'sprite-heroi-f':'sprite-heroi-m');
   const hx=X(heroPos.x),hy=Y(heroPos.y)-stepBob;
   const shadowScale=heroPos.moving?1-Math.abs(Math.sin(heroPos.walkPhase))*.18:1;
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(hx,Y(heroPos.y)+8,34*shadowScale,10*shadowScale,0,0,7);ctx.fill();
-  drawSprite(ctx,imgs[heroName],hx,hy,148,heroPos.moving?1:0,heroPos.moving,heroPos.dir,heroPos.walkPhase);
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(hx,Y(heroPos.y)+8,46*shadowScale,13*shadowScale,0,0,7);ctx.fill();
+  drawSprite(ctx,imgs[heroName],hx,hy,208,heroPos.moving?1:0,heroPos.moving,heroPos.dir,heroPos.walkPhase);
  }});
  entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
  // vaga-lumes e folhas sobre o cenário dele

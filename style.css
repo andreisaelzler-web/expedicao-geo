@@ -258,3 +258,35 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 @media (max-width:640px) and (orientation:portrait){
   #minimap{top:198px;width:116px;height:71px}
 }
+
+/* Correção bússola/minimapa: cluster pequeno, inteiro na tela, sem sobreposição */
+#nav-cluster{position:absolute;top:48px;right:max(8px,env(safe-area-inset-right));z-index:7;
+ display:flex;flex-direction:column;align-items:flex-end;gap:6px;width:132px;max-width:38vw;pointer-events:none}
+#nav-cluster #compass{position:relative!important;right:auto!important;top:auto!important;
+ width:72px!important;height:72px!important;min-width:72px;min-height:72px;flex:0 0 auto;
+ margin-right:2px;overflow:hidden;transform:none;transform-origin:center}
+#nav-cluster #compass .rose{position:absolute;inset:2px;overflow:hidden;border-radius:50%}
+#nav-cluster #compass-art{position:absolute;inset:7%!important;width:86%!important;height:86%!important;max-width:86%;max-height:86%}
+#nav-cluster #compass .cdir{font-size:9px;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-25px) rotate(calc(-1 * var(--a)))}
+#nav-cluster #compass .cdir[data-dir="N"]{font-size:11px}
+#nav-cluster #compass-arrow{font-size:22px}
+#nav-cluster .compass-center{width:11px;height:11px}
+#nav-cluster #hunt-label{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;
+ display:block;width:max-content;max-width:132px;white-space:normal;overflow:visible;text-overflow:clip;
+ text-align:center;line-height:1.15;font-size:10px;padding:4px 7px;border-radius:999px;
+ background:#06202bd9;border:1px solid #ffffff2b;color:#fff}
+#nav-cluster #minimap{position:relative!important;right:auto!important;top:auto!important;
+ width:112px!important;height:69px!important;flex:0 0 auto}
+@keyframes hotPulse3d{from{transform:scale(1)}to{transform:scale(1.03)}}
+@media (orientation:landscape) and (max-height:520px){
+  #nav-cluster{top:42px;width:118px;gap:4px}
+  #nav-cluster #compass{width:62px!important;height:62px!important;min-width:62px;min-height:62px}
+  #nav-cluster #compass .cdir{font-size:8px;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-21px) rotate(calc(-1 * var(--a)))}
+  #nav-cluster #compass .cdir[data-dir="N"]{font-size:10px}
+  #nav-cluster #compass-arrow{font-size:19px}
+  #nav-cluster #hunt-label{max-width:118px;font-size:9px;padding:3px 6px}
+  #nav-cluster #minimap{width:100px!important;height:61px!important}
+}
+@media (max-width:640px) and (orientation:portrait){
+  #nav-cluster{top:76px}
+}

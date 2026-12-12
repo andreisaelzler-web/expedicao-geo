@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Expedição Geo</title>
 <meta name="description" content="Jogo RPG de aprendizagem de Geografia: missões, minijogos, mundos, loja e ranking.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=compass-fix-1">
 </head>
 <body>
 <div id="app">
@@ -67,8 +67,7 @@
 
     <img id="hero" src="assets/heroi-m.webp" alt="" hidden>
     
-    <div id="joy"><i></i></div><button id="interact" type="button" hidden></button><div id="story-chip"></div><canvas id="minimap" width="150" height="92" aria-label="Minimapa da Amazônia: você, NPCs, animais, rio, portais e objetivo da missão. Baús escondidos não aparecem aqui"></canvas>
-    <div id="compass" title="Rosa dos ventos completa: N, NE, L, SE, S, SO, O e NO. A seta aponta o baú mais perto"><div class="rose"><img id="compass-art" alt=""><i class="compass-glass"></i><b class="cdir" data-dir="N" style="--a:0deg">N</b><b class="cdir" data-dir="NE" style="--a:45deg">NE</b><b class="cdir" data-dir="L" style="--a:90deg">L</b><b class="cdir" data-dir="SE" style="--a:135deg">SE</b><b class="cdir" data-dir="S" style="--a:180deg">S</b><b class="cdir" data-dir="SO" style="--a:225deg">SO</b><b class="cdir" data-dir="O" style="--a:270deg">O</b><b class="cdir" data-dir="NO" style="--a:315deg">NO</b><i id="compass-arrow">➤</i><i class="compass-center"></i></div><span id="hunt-label">Caça ao tesouro</span></div>
+    <div id="joy"><i></i></div><button id="interact" type="button" hidden></button><div id="story-chip"></div><div id="nav-cluster" aria-label="Bússola, caça ao tesouro e minimapa"><div id="compass" title="Rosa dos ventos completa: N, NE, L, SE, S, SO, O e NO. A seta aponta o baú mais perto"><div class="rose"><img id="compass-art" alt=""><i class="compass-glass"></i><b class="cdir" data-dir="N" style="--a:0deg">N</b><b class="cdir" data-dir="NE" style="--a:45deg">NE</b><b class="cdir" data-dir="L" style="--a:90deg">L</b><b class="cdir" data-dir="SE" style="--a:135deg">SE</b><b class="cdir" data-dir="S" style="--a:180deg">S</b><b class="cdir" data-dir="SO" style="--a:225deg">SO</b><b class="cdir" data-dir="O" style="--a:270deg">O</b><b class="cdir" data-dir="NO" style="--a:315deg">NO</b><i id="compass-arrow">➤</i><i class="compass-center"></i></div></div><span id="hunt-label">Caça ao tesouro</span><canvas id="minimap" width="150" height="92" aria-label="Minimapa da Amazônia: você, NPCs, animais, rio, portais e objetivo da missão. Baús escondidos não aparecem aqui"></canvas></div>
     <div id="toast" aria-live="polite"></div>
     <div id="place-label">Amazônia · O rio que parou de cantar</div>
 
