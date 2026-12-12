@@ -117,3 +117,23 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 .pill{transition:transform .2s}
 .card{transition:transform .18s,border-color .18s}
 .card:hover{transform:translateY(-3px);border-color:#ffc53d88}
+
+/* Bússola completa + joystick responsivo */
+#world{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#compass{width:108px;height:108px;background:radial-gradient(circle at 50% 42%,#0d4258,#06202bee 72%);box-shadow:0 8px 22px #0007,inset 0 0 0 3px #ffffff14}
+#compass .rose{position:absolute;inset:5px;border-radius:50%;background:
+ repeating-conic-gradient(from -1deg,#ffc53d66 0 2deg,transparent 2deg 45deg),
+ radial-gradient(circle,transparent 0 57%,#ffc53d33 58% 60%,transparent 61%)}
+#compass .cdir{position:absolute;left:50%;top:50%;font-size:12px;line-height:1;color:#d9f1f8;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-40px) rotate(calc(-1 * var(--a)));transition:color .15s,transform .15s}
+#compass .cdir[data-dir="N"]{color:#ffc53d;font-size:15px}
+#compass .cdir.active{color:#fff;background:#ff7a45;border-radius:999px;padding:3px 5px;box-shadow:0 0 12px #ff7a45}
+#compass-arrow{position:absolute;left:50%;top:50%;translate:-50% -50%;font-size:34px;z-index:2;filter:drop-shadow(0 2px 4px #000)}
+.compass-center{position:absolute;left:50%;top:50%;width:11px;height:11px;border-radius:50%;background:#ffc53d;border:2px solid #06202b;transform:translate(-50%,-50%);z-index:3}
+#hunt-label{bottom:-27px;font-size:12px;max-width:78vw}
+#joy{width:128px;height:128px;bottom:88px;background:radial-gradient(circle,#ffffff14,#06202b66 70%);box-shadow:0 8px 22px #0006,inset 0 0 0 2px #ffffff22}
+#joy:before,#joy:after{content:"";position:absolute;background:#ffffff33;border-radius:99px}
+#joy:before{left:50%;top:10px;bottom:10px;width:2px;transform:translateX(-50%)}
+#joy:after{top:50%;left:10px;right:10px;height:2px;transform:translateY(-50%)}
+#joy i{width:54px;height:54px;z-index:1;box-shadow:0 5px 14px #0008;will-change:transform}
+#joy.active{border-color:#ffc53d;background:radial-gradient(circle,#ffc53d22,#06202b88 72%)}
+@media(max-width:640px){#compass{width:96px;height:96px;top:84px}#compass .cdir{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-35px) rotate(calc(-1 * var(--a)))}}
