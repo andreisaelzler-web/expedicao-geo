@@ -492,3 +492,51 @@ html,body{overscroll-behavior:none}
  .achievement-grid{grid-template-columns:1fr}
 }
 @media(orientation:landscape) and (max-height:520px){.island-scene{height:72dvh;min-height:300px}.island-hero{width:104px;height:128px}}
+
+/* Reino das Cores: minijogo em equipe, tabuleiro hexagonal */
+.reino-card{background:#0c2b3ae6;border:1px solid #ffc53d66;border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 18px 40px #0006}
+.reino-card-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.reino-card-head h2{margin:0;color:#ffc53d}
+.reino-card-head>div{flex:1;min-width:240px}
+.reino-board{position:relative;height:min(46dvh,380px);min-height:270px;margin:12px auto;border-radius:20px;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 42%,#b9e26b 0,#7fbf3f 52%,#4a7c2f 100%);border:2px solid #ffffff2b}
+.reino-hex{position:absolute;width:64px;height:56px;transform:translate(-50%,-50%);display:grid;place-items:center;
+ clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+ background:#ffffff38;color:#ffffffaa;font-style:normal;font-size:18px;transition:background .4s}
+.reino-hex.owned{color:#fff;text-shadow:0 2px 6px #0009;box-shadow:inset 0 0 0 2px #ffffff55}
+.reino-score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin:12px 0}
+.reino-team{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,var(--team-dark),#0c2b3a);
+ border:2px solid var(--team);border-radius:16px;padding:10px 12px;color:#fff}
+.reino-team.mine{box-shadow:0 0 0 3px #ffc53d88}
+.reino-team span{font-size:26px}.reino-team b{display:block}
+.reino-team small{display:block;color:#e8f4f8}
+.reino-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:14px 0}
+.reino-pick-btn{display:grid;justify-items:center;gap:5px;padding:20px 12px;border-radius:20px;color:#fff;
+ background:linear-gradient(160deg,var(--team),var(--team-dark));border:3px solid #ffffff33;font-size:16px}
+.reino-pick-btn span{font-size:40px}.reino-pick-btn small{color:#ffffffdd}
+.reino-pick-btn:hover,.reino-pick-btn:focus-visible{border-color:#ffc53d;transform:translateY(-3px)}
+.reino-controls{display:flex;gap:11px;align-items:end;flex-wrap:wrap;margin:14px 0}
+.reino-controls label{display:grid;gap:5px;font-weight:800;color:#bfe0ec}
+.reino-controls select{padding:10px;border-radius:11px;border:1px solid #ffffff33;background:#06202b;color:#fff}
+.reino-live-head{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.reino-clock{font-size:30px;font-weight:1000;background:#06202b;border:2px solid #ffc53d;border-radius:999px;padding:4px 18px;color:#ffe9ad}
+.reino-clock.urgent{border-color:#ff9a9a;color:#ffb3b3;animation:bob .7s ease-in-out infinite}
+.reino-log{min-height:20px;color:#ffe9ad;font-weight:800}
+.reino-entry-art{position:relative;height:110px;background:radial-gradient(ellipse at 50% 45%,#b9e26b,#4a7c2f);border-radius:14px}
+.reino-entry-art .hex{position:absolute;width:58px;height:50px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.reino-entry-art .h-red{left:16%;top:18%;background:#e5484d}
+.reino-entry-art .h-blue{left:42%;top:8%;background:#3e8ef7}
+.reino-entry-art .h-green{left:30%;top:48%;background:#3cb371}
+.reino-entry-art .h-yellow{left:58%;top:42%;background:#f2b705}
+.reino-teams-teacher{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:10px 0}
+.reino-grade{width:76px;padding:8px;border-radius:9px;border:1px solid #ffffff33;background:#06202b;color:#fff}
+.reino-questions{color:#d7edf5;line-height:1.5}
+.reino-questions small{color:#9fc4d4}
+#teacher-body h4{color:#ffc53d;margin:20px 0 8px}
+@media(max-width:760px){
+ .reino-card{padding:13px}
+ .reino-board{min-height:240px;height:40dvh}
+ .reino-hex{width:46px;height:40px;font-size:13px}
+ .reino-clock{font-size:23px}
+ .reino-score{grid-template-columns:1fr 1fr}
+}
