@@ -387,7 +387,7 @@ const PANELS={
   },
   minijogos(){
     openPanel('Minijogos',`<div class="grid">
-      <div class="card reino-card-entry"><div class="reino-entry-art" aria-hidden="true"><i class="hex h-red"></i><i class="hex h-blue"></i><i class="hex h-green"></i><i class="hex h-yellow"></i></div><h3>👑 Reino das Cores</h3><p>Em equipe: responda Geografia sem repetir e espalhe a cor do seu reino pelo tabuleiro hexagonal antes do tempo acabar.</p><button data-act="reino">Entrar no reino</button></div>
+      <div class="card reino-card-entry"><div class="reino-entry-art" aria-hidden="true"><i class="hex h-red"></i><i class="hex h-blue"></i><i class="hex h-green"></i><i class="hex h-yellow"></i></div><h3>👑 Reino das Cores</h3><p>Em equipe: acerte Geografia sem repetir, junte bandeiras e toque na fronteira para espalhar a cor da sua equipe antes do tempo acabar.</p><button data-act="reino">Entrar no reino</button></div>
       <div class="card"><img src="assets/sala-amazonia.webp" alt=""><h3>Escape Room</h3><p>Ache o objeto escondido, responda e abra a porta.</p><button data-act="escape">Jogar</button></div>
       <div class="card"><img src="assets/rosa-dos-ventos.webp" class="item" alt=""><h3>Rosa dos Ventos</h3><p>Ouça a pista, gire a agulha e abra o baú.</p><button data-act="chest">Jogar</button></div>
       <div class="card"><img src="assets/sala-brasil.webp" alt=""><h3>Desafio rápido</h3><p>Perguntas do lugar onde você está: ${PLACES[place].name}.</p><button data-act="quiz" data-place="${place}">Jogar</button></div>
@@ -890,7 +890,7 @@ const ACHIEVEMENTS=[
  {id:'perguntas-15',icon:'❓',name:'Cabeça cheia de Geografia',desc:'Veja 15 perguntas diferentes, sem repetir.',cur:()=>(player.seenQuestions||[]).length,target:15,coins:60},
  {id:'missoes-4',icon:'🧭',name:'Missões em cadeia',desc:'Resgate 4 missões da cadeia.',cur:()=>(player.missionsClaimed||[]).length,target:4,coins:80},
  {id:'nota-lancada',icon:'🎓',name:'Nota na ilha',desc:'Tenha 1 atividade lançada pelo professor (foto + QR).',cur:()=>gradeSummary().count,target:1,coins:60},
- {id:'reino-cores',icon:'👑',name:'Defensor do reino',desc:'Acerte 5 perguntas no Reino das Cores e espalhe a cor da sua equipe.',cur:()=>((player.reinoStats||{}).correct||0),target:5,coins:70},
+ {id:'reino-cores',icon:'👑',name:'Defensor do reino',desc:'Acerte 5 perguntas no Reino das Cores, junte bandeiras e conquiste territórios com sua equipe.',cur:()=>((player.reinoStats||{}).correct||0),target:5,coins:70},
  {id:'construtor',icon:'🧱',name:'Construtor',desc:'Coloque 10 blocos no seu mundinho.',cur:()=>(player.blocks||[]).length,target:10,coins:50}
 ];
 function achievementState(a){
@@ -1246,9 +1246,12 @@ function foundChests(){return player?(player.chestsFound||[]):[]}
 /* ===== Minijogo ao vivo: Reino das Cores (equipes) =====
    Inspirado na dinâmica de espalhar a cor do reino respondendo perguntas,
    com arte e tabuleiro próprios (nada copiado do Kahoot).
-   Aluno: entra numa equipe/reino de cor, vê o tabuleiro hexagonal, o tempo
-   e o placar, e responde Geografia sem repetir; cada acerto pinta um hexágono
-   da fronteira do reino (neutro ou roubado de outro reino).
+   Aluno: entra numa equipe do nosso RPG (arara, boto, preguiça ou onça),
+   vê tabuleiro hexagonal, capitais/torres, tempo e placar, e responde
+   Geografia sem repetir. Acerto rende bandeira; ele toca num hexágono
+   brilhando da fronteira para conquistar território e espalhar a cor da
+   equipe. Fechar um cerco reivindica a área cercada (capital inimiga
+   resiste). Tutorial curto de 4 passos explica a dinâmica.
    Professor: painel próprio para iniciar/encerrar a rodada, ver equipes,
    placar, tabuleiro, perguntas usadas e lançar a nota da atividade (0 a 8).
 
@@ -1262,10 +1265,18 @@ function foundChests(){return player?(player.chestsFound||[]):[]}
    tabuleiro. Os pontos de troca são reinoLoad()/reinoSave() abaixo e os
    guardiões simulados em reinoTick(), que somem quando houver alunos reais. */
 const REINO_TEAMS=[
- {id:'vermelho',name:'Reino Rubi',color:'#e5484d',dark:'#8c2b2b',icon:'🔴'},
- {id:'azul',name:'Reino Safira',color:'#3e8ef7',dark:'#1d4e89',icon:'🔵'},
- {id:'verde',name:'Reino Esmeralda',color:'#3cb371',dark:'#1e6b43',icon:'🟢'},
- {id:'amarelo',name:'Reino Âmbar',color:'#f2b705',dark:'#9a7203',icon:'🟡'}
+ {id:'vermelho',name:'Equipe Arara Rubi',mascot:'🦜',icon:'🦜',color:'#e5484d',dark:'#8c2b2b',capital:'Torre da Arara',motto:'Voa alto e marca o caminho'},
+ {id:'azul',name:'Equipe Boto Safira',mascot:'🐬',icon:'🐬',color:'#3e8ef7',dark:'#1d4e89',capital:'Torre do Boto',motto:'Segue o rio e avança junto'},
+ {id:'verde',name:'Equipe Preguiça Esmeralda',mascot:'🦥',icon:'🦥',color:'#3cb371',dark:'#1e6b43',capital:'Torre da Preguiça',motto:'Passo firme, floresta protegida'},
+ {id:'amarelo',name:'Equipe Onça Âmbar',mascot:'🐆',icon:'🐆',color:'#f2b705',dark:'#9a7203',capital:'Torre da Onça',motto:'Olho vivo na fronteira'}
+];
+/* Capitais/torres: ponto de partida de cada equipe e território protegido. */
+const REINO_CAPITALS={'-3,0':'vermelho','3,-3':'azul','-3,3':'verde','3,0':'amarelo'};
+const REINO_TUTORIAL=[
+ {icon:'🚩',title:'Acerte e junte bandeiras',text:'Cada resposta certa de Geografia coloca 1 bandeira na sua mochila. Três acertos seguidos rendem 1 bandeira extra de sequência.'},
+ {icon:'👆',title:'Toque na fronteira',text:'Com bandeira na mão, os hexágonos encostados no território da sua equipe acendem. Toque em um deles para fincar a bandeira, conquistar aquele pedaço e espalhar a cor do time.'},
+ {icon:'🏰',title:'Faça seu império crescer',text:'Sua equipe parte da própria torre, que ninguém consegue tomar. Quando o relógio zerar, vence quem tiver pintado mais territórios no mapa.'},
+ {icon:'⭕',title:'Cerque para reivindicar',text:'Feche um anel da sua cor em volta de uma área: tudo que ficar preso lá dentro passa para a sua equipe de uma vez. Só a torre rival resiste ao cerco.'}
 ];
 const REINO_RADIUS=3;
 const REINO_DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
@@ -1281,8 +1292,8 @@ function reinoSave(state){store.set('reino',state)}
 function reinoNewBoard(){
   const board={};
   reinoCells().forEach(c=>board[c.id]=null);
-  // capitais nos cantos do tabuleiro
-  board['-3,0']='vermelho';board['3,-3']='azul';board['-3,3']='verde';board['3,0']='amarelo';
+  // capitais/torres nos cantos, cada uma com um território vizinho
+  Object.entries(REINO_CAPITALS).forEach(([id,team])=>board[id]=team);
   board['-2,0']='vermelho';board['2,-2']='azul';board['-2,2']='verde';board['2,0']='amarelo';
   return board;
 }
@@ -1295,15 +1306,21 @@ function reinoStartRound(opts={}){
     tema:opts.tema||'turma',bimestre:opts.bimestre||(player?+player.bimestre||1:1),
     place:opts.place||place||'amazonia',turma:opts.turma||(player?player.turma:''),
     board:reinoNewBoard(),members:(prev&&prev.members)||{},
-    points:{vermelho:0,azul:0,verde:0,amarelo:0},
-    results:{},questions:[],log:['🏁 Rodada iniciada! Respondam para espalhar a cor do reino.'],
+    points:{vermelho:0,azul:0,verde:0,amarelo:0},botFlags:{vermelho:0,azul:0,verde:0,amarelo:0},
+    results:{},questions:[],log:['🏁 Rodada iniciada! Acertem, juntem bandeiras e conquistem a fronteira.'],
     lastBotAt:Date.now(),winner:null,gradeLaunched:{}
   };
   reinoSave(state);return state;
 }
 function reinoTiles(state,team){return Object.values(state.board).filter(v=>v===team).length}
+function reinoFlagsAvailable(state,team){
+  const dosAlunos=Object.values(state.results||{}).filter(r=>r.team===team)
+    .reduce((n,r)=>n+(r.flags||0),0);
+  return dosAlunos+((state.botFlags||{})[team]||0);
+}
 function reinoScoreboard(state){
-  return REINO_TEAMS.map(t=>({...t,tiles:reinoTiles(state,t.id),points:state.points[t.id]||0}))
+  return REINO_TEAMS.map(t=>({...t,tiles:reinoTiles(state,t.id),
+    points:(state.points||{})[t.id]||0,flags:reinoFlagsAvailable(state,t.id)}))
     .sort((a,b)=>b.tiles-a.tiles||b.points-a.points);
 }
 function reinoFrontier(state,team){
@@ -1312,20 +1329,51 @@ function reinoFrontier(state,team){
     if(state.board[c.id]!==team)return;
     REINO_DIRS.forEach(([dq,dr])=>{
       const id=(c.q+dq)+','+(c.r+dr);
-      if(id in state.board&&state.board[id]!==team)out.add(id);
+      // fronteira conquistável: encostada no time e sem ser torre rival
+      if(id in state.board&&state.board[id]!==team&&REINO_CAPITALS[id]!==state.board[id])out.add(id);
     });
   });
   return[...out];
 }
-function reinoPaint(state,team){
+/* Cerco: componentes que não encostam na borda do mapa estão cercados.
+   Reivindica o interior para a equipe, menos torres rivais. */
+function reinoClaimEnclosed(state,team){
+  const byId={};reinoCells().forEach(c=>byId[c.id]=c);
+  const seen=new Set(),claimed=[];
+  reinoCells().forEach(start=>{
+    if(seen.has(start.id)||state.board[start.id]===team)return;
+    const comp=[],queue=[start];seen.add(start.id);let touchesEdge=false;
+    while(queue.length){
+      const c=queue.pop();comp.push(c);
+      if(Math.max(Math.abs(c.q),Math.abs(c.r),Math.abs(c.q+c.r))>=REINO_RADIUS)touchesEdge=true;
+      REINO_DIRS.forEach(([dq,dr])=>{
+        const id=(c.q+dq)+','+(c.r+dr),n=byId[id];
+        if(n&&!seen.has(id)&&state.board[id]!==team){seen.add(id);queue.push(n)}
+      });
+    }
+    if(!touchesEdge)comp.forEach(c=>{
+      if(REINO_CAPITALS[c.id]&&REINO_CAPITALS[c.id]!==team)return; // torre resiste
+      state.board[c.id]=team;claimed.push(c.id);
+    });
+  });
+  return claimed;
+}
+/* Finca uma bandeira: cellId escolhido pelo aluno tocando na fronteira,
+   ou sorteado para os guardiões simulados. */
+function reinoPaint(state,team,cellId){
   const frontier=reinoFrontier(state,team);
   if(!frontier.length)return null;
-  const neutral=frontier.filter(id=>!state.board[id]);
-  const pool=neutral.length?neutral:frontier;
-  const id=pool[Math.floor(Math.random()*pool.length)];
+  let id=cellId;
+  if(id){if(!frontier.includes(id))return null}
+  else{
+    const neutral=frontier.filter(x=>!state.board[x]);
+    const pool=neutral.length?neutral:frontier;
+    id=pool[Math.floor(Math.random()*pool.length)];
+  }
   const stolen=state.board[id];
   state.board[id]=team;
-  return{id,stolen};
+  const claimed=reinoClaimEnclosed(state,team);
+  return{id,stolen,claimed};
 }
 function reinoFinish(state){
   if(state.status==='finished')return state;
@@ -1359,10 +1407,16 @@ function reinoTick(state){
   const bots=REINO_TEAMS.filter(t=>t.id!==myTeam);
   const bot=bots[Math.floor(Math.random()*bots.length)];
   if(Math.random()<.82){
+    state.botFlags=state.botFlags||{};
+    state.botFlags[bot.id]=(state.botFlags[bot.id]||0)+1; // guardião acertou e ganhou bandeira
     const painted=reinoPaint(state,bot.id);
-    if(painted){state.points[bot.id]=(state.points[bot.id]||0)+10;
-      state.log.unshift(bot.icon+' Guardião simulado do '+bot.name+' pintou um território'+(painted.stolen?' roubado!':'.'));
-      state.log=state.log.slice(0,8);}
+    if(painted){
+      state.botFlags[bot.id]--;
+      const ganhou=1+painted.claimed.length;
+      state.points[bot.id]=(state.points[bot.id]||0)+10*ganhou;
+      state.log.unshift(bot.mascot+' Guardião simulado da '+bot.name+' fincou uma bandeira e conquistou '+ganhou+' território'+(ganhou>1?'s':'')+(painted.claimed.length?' cercado'+(painted.claimed.length>1?'s':'')+'!':painted.stolen?' roubado!':'.'));
+      state.log=state.log.slice(0,8);
+    }
   }
   reinoSave(state);return state;
 }
@@ -1406,8 +1460,8 @@ function reinoBoardHTML(){
   return `<section class="reino-card" aria-label="Reino das Cores">
     <div class="reino-card-head">
       <div><h2>👑 Reino das Cores</h2>
-      <p class="note">Minijogo em equipe: responda Geografia sem repetir e espalhe a cor do seu reino pelo tabuleiro hexagonal. Vale XP, moedas e nota de atividade.</p></div>
-      <span class="pill">${running?'🔴 Rodada ao vivo neste aparelho':mine?mine.icon+' '+mine.name:'Escolha seu reino'}</span>
+      <p class="note">Minijogo em equipe do nosso RPG: acerte Geografia sem repetir, junte 🚩 bandeiras e toque nos hexágonos da fronteira para conquistar território. Cerque uma área para reivindicar tudo de uma vez. Vale XP, moedas e nota de atividade.</p></div>
+      <span class="pill">${running?'🔴 Rodada ao vivo neste aparelho':mine?mine.mascot+' '+mine.name:'Escolha sua equipe'}</span>
     </div>
     ${state&&state.board?reinoScoreHTML(state):''}
     <p><button class="primary small" data-reino-open="1">${running?'Entrar na rodada 👑':'Jogar Reino das Cores 👑'}</button>
@@ -1417,55 +1471,155 @@ function reinoBoardHTML(){
 function reinoScoreHTML(state){
   return `<div class="reino-score">${reinoScoreboard(state).map((t,i)=>`
     <div class="reino-team ${player&&player.reinoTeam===t.id?'mine':''}" style="--team:${t.color};--team-dark:${t.dark}">
-      <span>${i===0&&state.status==='finished'?'🏆':t.icon}</span>
-      <div><b>${t.name}</b><small>${t.tiles} territórios · ${t.points} pontos</small></div>
+      <span>${i===0&&state.status==='finished'?'🏆':t.mascot}</span>
+      <div><b>${t.name}</b><small>${t.tiles} territórios · 🚩 ${t.flags} bandeira${t.flags===1?'':'s'} · ${t.points} pontos</small>
+      <small>🏰 ${t.capital}</small></div>
     </div>`).join('')}</div>`;
 }
-function reinoHexHTML(state){
+/* opts.placingTeam: fronteira dessa equipe vira botão tocável (fincar bandeira) */
+function reinoHexHTML(state,opts={}){
   const cells=reinoCells();
-  return `<div class="reino-board" role="img" aria-label="Tabuleiro hexagonal do Reino das Cores">
+  const frontier=opts.placingTeam?new Set(reinoFrontier(state,opts.placingTeam)):[];
+  const myTeam=opts.placingTeam?REINO_TEAMS.find(t=>t.id===opts.placingTeam):null;
+  return `<div class="reino-board" role="group" aria-label="Tabuleiro hexagonal do Reino das Cores">
     ${cells.map(c=>{
       const owner=state.board[c.id],team=REINO_TEAMS.find(t=>t.id===owner);
+      const capital=REINO_CAPITALS[c.id]?REINO_TEAMS.find(t=>t.id===REINO_CAPITALS[c.id]):null;
+      const canPlace=frontier.has(c.id);
       const x=50+(c.q+c.r/2)*13.2,y=50+c.r*11.4;
-      return `<i class="reino-hex ${owner?'owned':''}" title="${team?team.name:'Território livre'}"
-        style="left:${x}%;top:${y}%;${team?`background:linear-gradient(160deg,${team.color},${team.dark})`:''}">⬡</i>`;
+      const label=capital?capital.capital+' da '+capital.name+' (torre protegida)'
+        :canPlace?'Conquistar este território para a '+myTeam.name+' com 1 bandeira'
+        :team?'Território da '+team.name:'Território livre';
+      const face=capital?'🏰':canPlace?'🚩':owner?team.mascot:'⬡';
+      const style=`left:${x}%;top:${y}%;${team?`background:linear-gradient(160deg,${team.color},${team.dark})`:''}${canPlace?`;--team:${myTeam.color}`:''}`;
+      const cls=`reino-hex ${owner?'owned':''} ${capital?'capital':''} ${canPlace?'frontier':''}`;
+      return canPlace
+        ?`<button type="button" class="${cls}" data-reino-cell="${c.id}" title="${label}" aria-label="${label}" style="${style}">${face}</button>`
+        :`<i class="${cls}" title="${label}" aria-label="${label}" style="${style}">${face}</i>`;
     }).join('')}
   </div>`;
 }
-let reinoTimer=null,reinoSession=null;
+function reinoTutorialHTML(step){
+  const t=REINO_TUTORIAL[step];
+  return `<div class="reino-tutorial">
+    <div class="reino-tutorial-art" aria-hidden="true">${t.icon}</div>
+    <p class="reino-tutorial-step">Passo ${step+1} de ${REINO_TUTORIAL.length}</p>
+    <h3>${t.title}</h3><p>${t.text}</p>
+    <div class="reino-tutorial-dots" aria-hidden="true">${REINO_TUTORIAL.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>
+    <div class="reino-controls">
+      <button type="button" class="ghost" id="reino-tut-prev" ${step===0?'disabled':''}>← Anterior</button>
+      <button type="button" class="primary" id="reino-tut-next">${step===REINO_TUTORIAL.length-1?'Entendi, jogar! 👑':'Avançar →'}</button>
+      <button type="button" class="ghost" id="reino-tut-skip">Pular tutorial</button>
+    </div>
+  </div>`;
+}
+/* Símbolos próprios do nosso RPG para as 4 alternativas */
+const REINO_OPTION_SYMBOLS=[
+ {icon:'🧭',label:'Bússola',color:'#e5484d',dark:'#8c2b2b'},
+ {icon:'🗺️',label:'Mapa',color:'#3e8ef7',dark:'#1d4e89'},
+ {icon:'⛰️',label:'Montanha',color:'#3cb371',dark:'#1e6b43'},
+ {icon:'🌊',label:'Rio',color:'#f2b705',dark:'#9a7203'}
+];
+function reinoQuestionPlace(q,state){
+  const key=String(q&&q.id||'').split(':')[0];
+  return PLACES[key]?key:(state&&PLACES[state.place]?state.place:place);
+}
+function reinoFooterHTML(team,r){
+  return `<footer class="reino-footer" style="--team:${team.color};--team-dark:${team.dark}">
+    <span class="reino-footer-team">${team.mascot}<b>${team.name}</b></span>
+    <span class="reino-footer-student">🧑‍🎓 ${player.name||('Explorador '+player.matricula)} · matrícula ${player.matricula}</span>
+    <span class="reino-footer-count">🚩 ${r.flags||0} bandeira${(r.flags||0)===1?'':'s'} · ✅ ${r.correct||0}/${r.total||0} acertos</span>
+  </footer>`;
+}
+function reinoQuestionHTML(q,state,session){
+  const placeKey=reinoQuestionPlace(q,state),pl=PLACES[placeKey];
+  const img=artSrc(pl.img.replace(/^assets\//,'').replace(/\.webp$/,''));
+  return `<article class="reino-quiz">
+    <figure class="reino-quiz-media">
+      <img src="${img}" alt="Cenário de ${pl.name}" onerror="this.remove()">
+      <figcaption>📍 ${pl.name}</figcaption>
+    </figure>
+    <p class="reino-quiz-q">${q.t}</p>
+    <div class="reino-options">${q.o.map((o,j)=>{const sym=REINO_OPTION_SYMBOLS[j%4];
+      return `<button type="button" class="reino-option ${session.answered&&j===q.a?'right':''} ${session.answered&&session.picked===j&&j!==q.a?'wrong':''}"
+        data-reino-opt="${j}" ${session.answered?'disabled':''}
+        style="--opt:${sym.color};--opt-dark:${sym.dark}" aria-label="Alternativa ${sym.label}: ${o}">
+        <span class="reino-option-symbol" aria-hidden="true">${sym.icon}</span><span>${o}</span></button>`}).join('')}
+    </div>
+  </article>`;
+}
+/* Tela de preparação: bandeiras recém-ganhas na cor da equipe */
+function reinoPrepareHTML(team,r,session){
+  const earned=session.earned||1;
+  return `<section class="reino-prepare" style="--team:${team.color};--team-dark:${team.dark}">
+    <p class="reino-prepare-kicker">${team.mascot} ${team.name}</p>
+    <h3>Prepare-se para fincar ${earned>1?'suas bandeiras':'sua bandeira'}!</h3>
+    <div class="reino-prepare-flags" aria-label="${earned} bandeira${earned>1?'s':''} ganha${earned>1?'s':''}">
+      ${Array.from({length:earned},()=>`<span class="reino-big-flag"><i>${team.mascot}</i></span>`).join('')}
+    </div>
+    <p>Você ganhou <b>${earned} bandeira${earned>1?'s':''}</b>${session.bonus?' (inclui a extra da sequência de acertos!)':''}
+       e agora tem <b>🚩 ${r.flags||0}</b> na mochila.</p>
+    ${session.feedback?`<p class="feedback">${session.feedback}</p>`:''}
+    <p class="note">Na próxima tela, toque num hexágono brilhando da fronteira para conquistar território para a ${team.name}. Feche um cerco para reivindicar a área cercada.</p>
+    <div class="reino-controls reino-prepare-actions">
+      <button type="button" class="primary" id="reino-prepare-next">Seguinte: fincar no tabuleiro 🚩</button>
+      <button type="button" class="ghost" id="reino-prepare-save">Guardar e voltar ao quiz</button>
+    </div>
+  </section>`;
+}
+let reinoTimer=null,reinoSession=null,reinoTutorialStep=null;
 function reinoStopTimer(){if(reinoTimer)clearInterval(reinoTimer);reinoTimer=null}
 function reinoPanel(){
   ensureProgress();
   let state=reinoLoad();
   if(state)state=reinoTick(state);
+  // Tutorial curto de 4 passos: primeira vez automático, depois pelo botão
+  if(reinoTutorialStep===null&&!player.reinoTutorialSeen)reinoTutorialStep=0;
+  if(reinoTutorialStep!==null){
+    openPanel('👑 Reino das Cores · como jogar',reinoTutorialHTML(reinoTutorialStep));
+    const finish=()=>{player.reinoTutorialSeen=true;savePlayer();reinoTutorialStep=null;reinoPanel()};
+    $('#reino-tut-prev').onclick=()=>{reinoTutorialStep=Math.max(0,reinoTutorialStep-1);reinoPanel()};
+    $('#reino-tut-next').onclick=()=>{
+      if(reinoTutorialStep>=REINO_TUTORIAL.length-1)finish();
+      else{reinoTutorialStep++;reinoPanel()}
+    };
+    $('#reino-tut-skip').onclick=finish;
+    return;
+  }
   const myTeam=player.reinoTeam?REINO_TEAMS.find(t=>t.id===player.reinoTeam):null;
   if(!myTeam){
-    openPanel('👑 Reino das Cores · escolha seu reino',`
-      <p class="note">Trabalhe em equipe para espalhar a cor do seu reino: cada pergunta de Geografia certa pinta um hexágono. Quem tiver mais territórios quando o tempo acabar vence.</p>
+    openPanel('👑 Reino das Cores · escolha sua equipe',`
+      <p class="note">Acerte perguntas de Geografia para juntar 🚩 bandeiras, toque na fronteira para conquistar território e faça o império da sua equipe crescer. Quem tiver mais territórios quando o tempo acabar vence.</p>
       <div class="reino-pick">${REINO_TEAMS.map(t=>`
         <button type="button" class="reino-pick-btn" data-reino-team="${t.id}" style="--team:${t.color};--team-dark:${t.dark}">
-          <span>${t.icon}</span><b>${t.name}</b><small>${state&&state.board?reinoTiles(state,t.id)+' territórios agora':'pronto para jogar'}</small>
+          <span>${t.mascot}</span><b>${t.name}</b><small>🏰 ${t.capital}</small><small>${t.motto}</small>
+          <small>${state&&state.board?reinoTiles(state,t.id)+' territórios agora':'pronto para jogar'}</small>
         </button>`).join('')}</div>
+      <p><button type="button" class="ghost" id="reino-how">📖 Como jogar (tutorial)</button></p>
       <p class="note">Nesta versão as equipes são deste aparelho, com guardiões simulados nas outras cores. Com o Supabase, a turma inteira joga ao vivo, cada um no seu aparelho.</p>`);
     $$('#panel-body [data-reino-team]').forEach(b=>b.onclick=()=>{
       reinoJoin(b.dataset.reinoTeam);
-      toast('👑 Você entrou no '+REINO_TEAMS.find(t=>t.id===b.dataset.reinoTeam).name+'!');
+      toast(REINO_TEAMS.find(t=>t.id===b.dataset.reinoTeam).mascot+' Você entrou na '+REINO_TEAMS.find(t=>t.id===b.dataset.reinoTeam).name+'!');
       reinoPanel();
     });
+    $('#reino-how').onclick=()=>{reinoTutorialStep=0;reinoPanel()};
     return;
   }
   if(!state||state.status==='idle'||state.status==='finished'&&!reinoSession){
     const last=state&&state.status==='finished'?state:null;
+    const lastR=last&&last.results[player.matricula];
     openPanel('👑 Reino das Cores · '+myTeam.name,`
       ${last?`<p class="quiz-q">${last.log[0]||'Rodada encerrada.'}</p>${reinoHexHTML(last)}${reinoScoreHTML(last)}
-        ${last.results[player.matricula]?`<p class="note">Seu resultado: ${last.results[player.matricula].correct}/${last.results[player.matricula].total} acertos · ${last.results[player.matricula].tiles} territórios pintados · nota sugerida <b>${reinoGrade(last.results[player.matricula]).toFixed(1).replace('.',',')} / 8</b>${last.gradeLaunched&&last.gradeLaunched[player.matricula]?' · ✅ nota lançada pelo professor':' · aguardando o professor lançar no painel dele'}.</p>`:''}`:''}
-      <p class="note">Você é do ${myTeam.icon} <b>${myTeam.name}</b>. O professor inicia a rodada no painel dele; aqui você também pode iniciar uma rodada local simulada para treinar, com guardiões jogando pelas outras cores.</p>
+        ${lastR?`<p class="note">Seu resultado: ${lastR.correct}/${lastR.total} acertos · 🚩 ${lastR.flagsEarned||0} bandeiras ganhas · ${lastR.tiles} territórios conquistados · nota sugerida <b>${reinoGrade(lastR).toFixed(1).replace('.',',')} / 8</b>${last.gradeLaunched&&last.gradeLaunched[player.matricula]?' · ✅ nota lançada pelo professor':' · aguardando o professor lançar no painel dele'}.</p>`:''}`:''}
+      <p class="note">Você é da ${myTeam.mascot} <b>${myTeam.name}</b>, cuja torre é a 🏰 ${myTeam.capital}. O professor inicia a rodada no painel dele; aqui você também pode iniciar uma rodada local simulada para treinar, com guardiões jogando pelas outras equipes.</p>
       <div class="reino-controls">
         <label>Tempo <select id="reino-duration"><option value="60">1 minuto</option><option value="120" selected>2 minutos</option><option value="180">3 minutos</option></select></label>
         <label>Tema <select id="reino-tema"><option value="turma">Atividade da turma (${player.bimestre}º bimestre)</option><option value="lugar">Lugar atual (${PLACES[place].name})</option></select></label>
         <button type="button" class="primary" id="reino-start">Iniciar rodada local ▶</button>
-        <button type="button" class="ghost" id="reino-change">Trocar de reino</button>
-      </div>`);
+        <button type="button" class="ghost" id="reino-change">Trocar de equipe</button>
+        <button type="button" class="ghost" id="reino-how">📖 Como jogar</button>
+      </div>
+      ${lastR?reinoFooterHTML(myTeam,lastR):''}`);
     $('#reino-start').onclick=()=>{
       reinoSession=null;
       reinoStartRound({duration:+$('#reino-duration').value,tema:$('#reino-tema').value,bimestre:+player.bimestre||1,place,turma:player.turma});
@@ -1473,67 +1627,133 @@ function reinoPanel(){
       reinoPanel();
     };
     $('#reino-change').onclick=()=>{player.reinoTeam=null;savePlayer();reinoPanel()};
+    $('#reino-how').onclick=()=>{reinoTutorialStep=0;reinoPanel()};
     return;
   }
-  // rodada rodando: tabuleiro + placar + pergunta
+  /* Rodada rodando — fluxo do aluno:
+     responder no quiz → ganhar bandeiras → tela de preparação →
+     fincar no tabuleiro tocando na fronteira → voltar ao quiz. */
   if(!reinoSession||reinoSession.roundId!==state.roundId)
-    reinoSession={roundId:state.roundId,q:reinoDrawQuestion(state),answered:false,feedback:''};
+    reinoSession={roundId:state.roundId,stage:'quiz',placed:false,q:reinoDrawQuestion(state),
+      answered:false,picked:null,feedback:'',earned:0,bonus:false};
+  const nextQuestion=()=>{
+    const st=reinoLoad();
+    if(!st||st.status!=='running'||$('#panel-wrap').hidden)return;
+    reinoSession.stage='quiz';reinoSession.q=reinoDrawQuestion(st);
+    reinoSession.answered=false;reinoSession.picked=null;
+    reinoSession.feedback='';reinoSession.earned=0;reinoSession.bonus=false;reinoSession.placed=false;
+    render();
+  };
   const render=()=>{
     let st=reinoLoad();if(!st)return;
     st=reinoTick(st);
     if(st.status==='finished'){reinoStopTimer();reinoSession=null;reinoPanel();if(view==='board')renderBoard();return}
     const left=Math.max(0,Math.ceil((st.endsAt-Date.now())/1000));
     const mm=String(Math.floor(left/60)),ss=String(left%60).padStart(2,'0');
-    const r=st.results[player.matricula]||{correct:0,total:0,tiles:0};
-    const q=reinoSession.q;
-    openPanel('👑 Reino das Cores · '+myTeam.name,`
-      <div class="reino-live-head">
+    const r=st.results[player.matricula]||{correct:0,total:0,tiles:0,flags:0,flagsEarned:0};
+    const head=`<div class="reino-live-head">
         <span class="reino-clock ${left<=15?'urgent':''}">⏱ ${mm}:${ss}</span>
-        <span class="pill">${myTeam.icon} ${r.correct}/${r.total} acertos · ${r.tiles} pintados por você</span>
+        <span class="pill">${myTeam.mascot} ${r.correct}/${r.total} acertos · ${r.tiles} conquistados por você</span>
+        <span class="pill">🚩 ${r.flags||0} bandeira${(r.flags||0)===1?'':'s'} na mochila</span>
         <span class="pill">Nota sugerida até agora: ${reinoGrade(r).toFixed(1).replace('.',',')} / 8</span>
-      </div>
-      ${reinoHexHTML(st)}
-      ${reinoScoreHTML(st)}
-      <p class="note reino-log">${(st.log||[])[0]||''}</p>
-      <p class="quiz-q">${q.t}</p>
-      <div class="options">${q.o.map((o,j)=>`<button type="button" data-reino-opt="${j}" ${reinoSession.answered?'disabled':''} class="${reinoSession.answered&&j===q.a?'right':''} ${reinoSession.answered&&reinoSession.picked===j&&j!==q.a?'wrong':''}">${o}</button>`).join('')}</div>
-      ${reinoSession.feedback?`<p class="feedback">${reinoSession.feedback}</p>`:''}
-      <p class="note">Perguntas sem repetir para você. Acerto pinta um hexágono do ${myTeam.name} e vale XP e moedas ao fim da rodada.</p>`);
+      </div>`;
+    let body='';
+    if(reinoSession.stage==='prepare'){
+      body=head+reinoPrepareHTML(myTeam,r,reinoSession);
+    }else if(reinoSession.stage==='place'){
+      body=head+`
+        <p class="quiz-q">🚩 Finque sua bandeira, ${myTeam.mascot} ${myTeam.name}!
+          <span class="reino-flag-counter" aria-label="${r.flags||0} bandeiras disponíveis">🚩 × ${r.flags||0}</span></p>
+        <p class="note">Toque num hexágono brilhando da fronteira para conquistar aquele território e espalhar a cor da equipe. Fechar um cerco reivindica a área cercada; a torre rival não cai.</p>
+        ${reinoHexHTML(st,{placingTeam:player.reinoTeam})}
+        ${reinoScoreHTML(st)}
+        <p class="note reino-log">${(st.log||[])[0]||''}</p>
+        ${reinoSession.feedback?`<p class="feedback">${reinoSession.feedback}</p>`:''}
+        <div class="reino-place-actions">
+          ${reinoSession.placed?'<button type="button" class="primary reino-next-big" id="reino-place-next">Próximo: voltar ao quiz →</button>':''}
+          <button type="button" class="ghost" id="reino-place-save">Guardar bandeiras e voltar ao quiz</button>
+        </div>`;
+    }else{
+      body=head+`
+        ${reinoHexHTML(st)}
+        ${reinoScoreHTML(st)}
+        <p class="note reino-log">${(st.log||[])[0]||''}</p>
+        ${reinoQuestionHTML(reinoSession.q,st,reinoSession)}
+        ${reinoSession.feedback?`<p class="feedback">${reinoSession.feedback}</p>`:''}
+        ${(r.flags||0)>0&&!reinoSession.answered?`<p><button type="button" class="primary small" id="reino-use-flag">🚩 Fincar bandeira agora (${r.flags} na mochila)</button></p>`:''}
+        <p class="note">Perguntas sem repetir para você. Cada acerto rende 🚩 1 bandeira (3 seguidos rendem 1 extra) para conquistar território no tabuleiro.</p>`;
+    }
+    openPanel('👑 Reino das Cores · '+myTeam.name,body+reinoFooterHTML(myTeam,r));
+    // --- quiz: responder ---
     $$('#panel-body [data-reino-opt]').forEach(btn=>btn.onclick=()=>{
-      if(reinoSession.answered)return;
+      if(reinoSession.answered||reinoSession.stage!=='quiz')return;
       reinoSession.answered=true;reinoSession.picked=+btn.dataset.reinoOpt;
       let st2=reinoLoad();st2=reinoTick(st2);
       if(st2.status!=='running'){reinoSession=null;reinoPanel();return}
-      const right=reinoSession.picked===q.a;
-      const res=st2.results[player.matricula]||(st2.results[player.matricula]={name:player.name,team:player.reinoTeam,correct:0,total:0,tiles:0,rewarded:false});
+      const q=reinoSession.q,right=reinoSession.picked===q.a;
+      const res=st2.results[player.matricula]||(st2.results[player.matricula]=
+        {name:player.name,team:player.reinoTeam,correct:0,total:0,tiles:0,flags:0,flagsEarned:0,streak:0,rewarded:false});
+      res.flags=res.flags||0;res.flagsEarned=res.flagsEarned||0;res.streak=res.streak||0;
       res.total++;
       if(right){
-        res.correct++;
-        const painted=reinoPaint(st2,player.reinoTeam);
-        if(painted)res.tiles++;
-        st2.points[player.reinoTeam]=(st2.points[player.reinoTeam]||0)+10;
-        st2.log.unshift(myTeam.icon+' Você pintou um território para o '+myTeam.name+(painted&&painted.stolen?' roubando de outro reino!':'!'));
+        res.correct++;res.streak++;
+        reinoSession.bonus=res.streak%3===0;
+        reinoSession.earned=reinoSession.bonus?2:1;
+        res.flags+=reinoSession.earned;res.flagsEarned+=reinoSession.earned;
+        st2.log.unshift(myTeam.mascot+' Você acertou e ganhou '+reinoSession.earned+' bandeira'+(reinoSession.earned>1?'s':'')+' para a '+myTeam.name+'!');
         reinoSession.feedback='✅ Acertou! '+q.why;
         sfx('win');
       }else{
+        res.streak=0;reinoSession.earned=0;reinoSession.bonus=false;
         reinoSession.feedback='💡 Ainda não. '+q.why;
         sfx('bad');
       }
       st2.log=st2.log.slice(0,8);reinoSave(st2);
       render();
       setTimeout(()=>{
-        const st3=reinoLoad();
-        if(!st3||st3.status!=='running'||$('#panel-wrap').hidden)return;
-        reinoSession.q=reinoDrawQuestion(st3);reinoSession.answered=false;reinoSession.picked=null;reinoSession.feedback='';
-        render();
+        if($('#panel-wrap').hidden||!reinoSession)return;
+        if(right){reinoSession.stage='prepare';render()}
+        else nextQuestion();
       },1600);
+    });
+    // --- preparação: seguinte / guardar ---
+    const prepNext=$('#reino-prepare-next');
+    if(prepNext)prepNext.onclick=()=>{reinoSession.stage='place';reinoSession.placed=false;reinoSession.feedback='';render()};
+    const prepSave=$('#reino-prepare-save');
+    if(prepSave)prepSave.onclick=nextQuestion;
+    const useFlag=$('#reino-use-flag');
+    if(useFlag)useFlag.onclick=()=>{reinoSession.stage='place';reinoSession.placed=false;reinoSession.feedback='';render()};
+    const placeSave=$('#reino-place-save');
+    if(placeSave)placeSave.onclick=nextQuestion;
+    const placeNext=$('#reino-place-next');
+    if(placeNext)placeNext.onclick=nextQuestion;
+    // --- tabuleiro: fincar tocando na fronteira ---
+    $$('#panel-body [data-reino-cell]').forEach(btn=>btn.onclick=()=>{
+      let st2=reinoLoad();st2=reinoTick(st2);
+      if(st2.status!=='running'){reinoSession=null;reinoPanel();return}
+      const res=st2.results[player.matricula];
+      if(!res||!(res.flags>0)){reinoSession.feedback='🚩 Sem bandeiras na mochila: acerte uma pergunta para ganhar.';render();return}
+      const painted=reinoPaint(st2,player.reinoTeam,btn.dataset.reinoCell);
+      if(!painted){reinoSession.feedback='Esse hexágono não está na fronteira da sua equipe. Toque num brilhando.';render();return}
+      res.flags--;
+      const ganhou=1+painted.claimed.length;
+      res.tiles+=ganhou;
+      st2.points[player.reinoTeam]=(st2.points[player.reinoTeam]||0)+10*ganhou;
+      st2.log.unshift(myTeam.mascot+' Você fincou uma bandeira e conquistou '+ganhou+' território'+(ganhou>1?'s':'')+
+        (painted.claimed.length?' — cerco fechado, área cercada reivindicada!':painted.stolen?' roubado de outra equipe!':' para a '+myTeam.name+'!'));
+      st2.log=st2.log.slice(0,8);reinoSave(st2);
+      sfx('win');burst();
+      reinoSession.feedback='🚩 Território conquistado!'+(painted.claimed.length?' O cerco rendeu +'+painted.claimed.length+' de uma vez!':'')+
+        (res.flags>0?' Ainda tem '+res.flags+' bandeira'+(res.flags>1?'s':'')+': finque outra nos hexágonos com bandeirinha ou toque em Próximo para voltar ao quiz.':' Mochila vazia: toque em Próximo para voltar ao quiz.');
+      reinoSession.placed=true;
+      render();
     });
   };
   render();
   reinoStopTimer();
   reinoTimer=setInterval(()=>{
     if($('#panel-wrap').hidden){reinoStopTimer();return}
-    if(reinoSession&&reinoSession.answered)return; // não redesenha no meio do feedback
+    if(reinoSession&&(reinoSession.answered||reinoSession.stage!=='quiz'))return; // não redesenha no meio do fluxo
     render();
   },1000);
 }
@@ -1547,7 +1767,7 @@ function renderTeacherReino(body){
   const results=state&&state.results?Object.entries(state.results):[];
   const left=state&&state.status==='running'?Math.max(0,Math.ceil((state.endsAt-Date.now())/1000)):0;
   body.innerHTML=`<h3>👑 Reino das Cores · painel do professor</h3>
-   <p class="note">Para o aluno aparece o jogo: reino, tabuleiro hexagonal, tempo, placar e perguntas. Aqui você comanda a rodada e lança a nota. Nesta versão a rodada é <b>local/simulada neste aparelho</b> (equipes deste aparelho + guardiões simulados); com o Supabase Realtime, a turma inteira entra ao vivo, cada um no seu aparelho, e este painel mostra todo mundo em tempo real.</p>
+   <p class="note">Para o aluno aparece o jogo: pergunta com imagem e 4 alternativas grandes, tela de preparação com as bandeiras ganhas, tabuleiro para fincar tocando na fronteira e rodapé com aluno/equipe. Aqui você vê o comando da rodada. Aqui você comanda a rodada e lança a nota. Nesta versão a rodada é <b>local/simulada neste aparelho</b> (equipes deste aparelho + guardiões simulados); com o Supabase Realtime, a turma inteira entra ao vivo, cada um no seu aparelho, e este painel mostra todo mundo em tempo real.</p>
    <div class="reino-controls">
      <label>Tempo <select id="t-reino-duration"><option value="60">1 minuto</option><option value="120" selected>2 minutos</option><option value="180">3 minutos</option><option value="300">5 minutos</option></select></label>
      <label>Tema <select id="t-reino-tema"><option value="turma">Atividade da turma (bimestre)</option><option value="lugar">Lugar do tabuleiro</option></select></label>
@@ -1562,18 +1782,18 @@ function renderTeacherReino(body){
      <h4>Equipes neste aparelho</h4>
      <div class="reino-teams-teacher">${REINO_TEAMS.map(t=>{
        const ms=members.filter(([,m])=>m.team===t.id);
-       return `<div class="reino-team" style="--team:${t.color};--team-dark:${t.dark}"><span>${t.icon}</span>
-         <div><b>${t.name}</b><small>${ms.length?ms.map(([mat,m])=>m.name+' ('+mat+')').join(', '):'nenhum aluno neste aparelho · guardião simulado joga'}</small></div></div>`}).join('')}</div>
+       return `<div class="reino-team" style="--team:${t.color};--team-dark:${t.dark}"><span>${t.mascot}</span>
+         <div><b>${t.name}</b><small>🏰 ${t.capital} · 🚩 ${reinoFlagsAvailable(state,t.id)} bandeiras disponíveis</small><small>${ms.length?ms.map(([mat,m])=>m.name+' ('+mat+')').join(', '):'nenhum aluno neste aparelho · guardião simulado joga'}</small></div></div>`}).join('')}</div>
      <h4>Resultados e nota da atividade (0 a 8)</h4>
-     ${results.length?`<table><tr><th>Matrícula</th><th>Aluno</th><th>Reino</th><th>Acertos</th><th>Territórios</th><th>Nota</th><th></th></tr>
+     ${results.length?`<table><tr><th>Matrícula</th><th>Aluno</th><th>Reino</th><th>Acertos</th><th>Bandeiras ganhas/na mochila</th><th>Territórios</th><th>Nota</th><th></th></tr>
        ${results.map(([mat,r])=>{const t=REINO_TEAMS.find(x=>x.id===r.team);
          const launched=state.gradeLaunched&&state.gradeLaunched[mat];
          return `<tr><td>${mat}</td><td>${r.name||mat}</td><td>${t?t.icon+' '+t.name:r.team}</td>
-         <td>${r.correct}/${r.total}</td><td>${r.tiles}</td>
+         <td>${r.correct}/${r.total}</td><td>🚩 ${r.flagsEarned||0} / ${r.flags||0}</td><td>${r.tiles}</td>
          <td><input class="reino-grade" data-mat="${mat}" type="number" min="0" max="8" step="0.5" value="${reinoGrade(r)}" ${launched?'disabled':''}></td>
          <td>${launched?'✅ lançada':'<button type="button" class="primary small" data-reino-launch="'+mat+'">Lançar nota</button>'}</td></tr>`}).join('')}</table>
        <p><button type="button" class="ghost" id="t-reino-launch-all">Lançar todas as notas sugeridas</button></p>`
-       :'<p class="note">Nenhum aluno respondeu ainda nesta rodada. O aluno entra em Minijogos → Reino das Cores, escolhe o reino e responde.</p>'}
+       :'<p class="note">Nenhum aluno respondeu ainda nesta rodada. O aluno entra em Minijogos → Reino das Cores, escolhe a equipe, responde, ganha bandeiras e finca no tabuleiro.</p>'}
      <h4>Perguntas usadas nesta rodada (${(state.questions||[]).length})</h4>
      ${(state.questions||[]).length?`<ol class="reino-questions">${state.questions.map(q=>{const t=REINO_TEAMS.find(x=>x.id===q.team);return `<li>${q.t} <small>(${t?t.icon+' '+t.name:''} · matrícula ${q.by})</small></li>`}).join('')}</ol>`:'<p class="note">Nenhuma pergunta ainda.</p>'}
      <p class="note">${(state.log||[]).join('<br>')}</p>`
