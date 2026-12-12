@@ -290,3 +290,11 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 @media (max-width:640px) and (orientation:portrait){
   #nav-cluster{top:76px}
 }
+
+/* Controle por teclado: página do mundo não rola; dica só em tela com teclado */
+html,body{overscroll-behavior:none}
+#world{height:100dvh}
+#controls-hint{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:6;
+ background:#06202bd9;border:1px solid #ffffff2b;border-radius:999px;padding:6px 12px;
+ font-size:12px;font-weight:700;color:#fff;pointer-events:none;white-space:nowrap}
+@media (pointer:coarse),(max-width:640px){#controls-hint{display:none}}

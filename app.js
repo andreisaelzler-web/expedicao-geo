@@ -1659,15 +1659,32 @@ function stepWorld(now=performance.now()){
   const btn=$('#interact');
   const interactRange=nearObj&&nearObj.kind==='treasure'?175:205;
   if(nearObj&&nearObj.d<interactRange){btn.hidden=false;btn.textContent=nearObj.label}else btn.hidden=true;
+ }else{
+  // Painel aberto ou fora do mundo: para sem guardar velocidade/tecla presa.
+  heroPos.vx=0;heroPos.vy=0;heroPos.speed=0;heroPos.moving=false;
  }
  if(++huntTick%12===0)updateHuntHud();
  drawWorld();drawMinimap();requestAnimationFrame(stepWorld);
 }
 function startWorld(){
  if(worldStarted){renderStoryChip();updateHuntHud();return} worldStarted=true;renderStoryChip();updateHuntHud();
- addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();keys[e.key.toLowerCase()]=true;
-  if((e.key==='e'||e.key==='E'||e.key==='Enter')&&nearObj&&!$('#interact').hidden)doInteract(nearObj)});
- addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ // Teclado: setas e WASD (por posição física da tecla, funciona com Caps Lock
+ // e layouts diferentes), diagonal normalizada em stepWorld, sem rolar a página.
+ const KEYMAP={ArrowLeft:'arrowleft',ArrowRight:'arrowright',ArrowUp:'arrowup',ArrowDown:'arrowdown',
+  KeyA:'a',KeyD:'d',KeyW:'w',KeyS:'s'};
+ const typing=()=>{const t=document.activeElement;
+  return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)};
+ const inWorld=()=>$('#world').classList.contains('active')&&$('#panel-wrap').hidden;
+ addEventListener('keydown',e=>{
+  const k=KEYMAP[e.code]||KEYMAP[e.key];
+  if(k&&inWorld()&&!typing()){e.preventDefault();keys[k]=true;return}
+  if(e.key===' '&&inWorld()&&!typing())e.preventDefault();
+  if((e.code==='KeyE'||e.key==='Enter')&&inWorld()&&!typing()&&nearObj&&!$('#interact').hidden){
+   e.preventDefault();doInteract(nearObj)}});
+ addEventListener('keyup',e=>{const k=KEYMAP[e.code]||KEYMAP[e.key];if(k)keys[k]=false});
+ const clearKeys=()=>{for(const k in keys)keys[k]=false};
+ addEventListener('blur',clearKeys);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
  $('#interact').onclick=()=>doInteract(nearObj);
  const joy=$('#joy'),knob=joy.querySelector('i');let joyId=null;
  const setJoy=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
