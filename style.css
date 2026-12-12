@@ -137,3 +137,38 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
 #joy i{width:54px;height:54px;z-index:1;box-shadow:0 5px 14px #0008;will-change:transform}
 #joy.active{border-color:#ffc53d;background:radial-gradient(circle,#ffc53d22,#06202b88 72%)}
 @media(max-width:640px){#compass{width:96px;height:96px;top:84px}#compass .cdir{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-35px) rotate(calc(-1 * var(--a)))}}
+
+/* Baú: cena com referência + rosa dos ventos interativa */
+.chest-play{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;margin-top:12px}
+.chest-scene{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid #ffffff2b;
+ background:radial-gradient(circle at 20% 15%,#3f9e57,#1e6b3a 55%,#144d2c)}
+.scene-river{position:absolute;left:-10%;right:-10%;top:58%;height:17%;background:linear-gradient(180deg,#6fd3e7,#2b8fc7);
+ transform:rotate(-7deg);border-radius:50%;opacity:.9}
+.scene-north{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#06202bcc;color:#ffc53d;
+ font-weight:900;border-radius:999px;padding:3px 10px;z-index:3}
+.scene-tree{position:absolute;font-size:26px;opacity:.85;transform:translate(-50%,-50%)}
+.scene-point{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;z-index:2;text-align:center;width:96px}
+.scene-point i{font-style:normal;font-size:38px;filter:drop-shadow(0 4px 6px #0009)}
+.scene-point small{background:#06202bd9;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;line-height:1.25}
+.scene-point.ref i{outline:3px solid #ffc53d;border-radius:50%;background:#ffc53d33}
+.scene-point.target i{animation:bob 1.8s ease-in-out infinite}
+.rose-wrap{display:grid;justify-items:center;gap:10px;text-align:center}
+.rose{position:relative;width:min(230px,62vw);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;
+ background:radial-gradient(circle at 50% 42%,#14506b,#06202b 72%);border:3px solid #ffc53d88;
+ box-shadow:0 10px 26px #0008,inset 0 0 0 4px #ffffff14;outline-offset:4px}
+.rose:active{cursor:grabbing}
+.rose:before{content:"";position:absolute;inset:9%;border-radius:50%;
+ background:repeating-conic-gradient(from -1deg,#ffc53d55 0 2deg,transparent 2deg 45deg),
+ radial-gradient(circle,transparent 0 62%,#ffc53d33 63% 65%,transparent 66%)}
+.rose-dir{position:absolute;left:50%;top:50%;font-size:14px;font-weight:900;color:#d9f1f8;text-shadow:0 1px 3px #000;
+ transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(min(230px,62vw)/-2 + 24px)) rotate(calc(-1 * var(--a)))}
+.rose-needle{position:absolute;left:50%;top:50%;width:0;height:0;z-index:2;transition:transform .18s ease}
+.rose-needle i{position:absolute;left:-11px;bottom:0;width:22px;height:calc(min(230px,62vw)/2 - 34px);
+ background:linear-gradient(90deg,#ff7a45 50%,#ffc53d 50%);clip-path:polygon(50% 0,100% 100%,50% 86%,0 100%);
+ filter:drop-shadow(0 3px 5px #000a)}
+.rose-center{position:absolute;left:50%;top:50%;width:18px;height:18px;border-radius:50%;
+ background:#ffc53d;border:3px solid #06202b;transform:translate(-50%,-50%);z-index:3}
+.rose.right{border-color:#7be495;box-shadow:0 0 24px #7be49588}
+.rose.wrong{border-color:#ff9a9a;box-shadow:0 0 24px #ff9a9a66}
+.rose-read{margin:0;min-height:44px}
+@media(max-width:640px){.chest-play{grid-template-columns:1fr}.chest-scene{max-width:340px;width:100%;margin:auto}}

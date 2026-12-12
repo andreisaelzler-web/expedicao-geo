@@ -313,7 +313,7 @@ const PANELS={
   minijogos(){
     openPanel('Minijogos',`<div class="grid">
       <div class="card"><img src="assets/amazonia.jpg" alt=""><h3>Escape Room</h3><p>Ache o objeto escondido, responda e abra a porta.</p><button data-act="escape">Jogar</button></div>
-      <div class="card"><img src="assets/rosa-dos-ventos.webp" class="item" alt=""><h3>Rosa dos Ventos</h3><p>Aponte a direção certa para abrir o baú.</p><button data-act="chest">Jogar</button></div>
+      <div class="card"><img src="assets/rosa-dos-ventos.webp" class="item" alt=""><h3>Rosa dos Ventos</h3><p>Ouça a pista da Dona Iara, gire a agulha no mapa da floresta e abra o baú.</p><button data-act="chest">Jogar</button></div>
       <div class="card"><img src="assets/brasil.jpg" alt=""><h3>Verdadeiro ou Falso</h3><p>Desafio rápido do lugar onde você está.</p><button data-act="quiz" data-place="${place}">Jogar</button></div>
       <div class="card soon"><img src="assets/oceania.jpg" alt=""><h3>Corrida do Rio</h3><p>Em breve.</p><button disabled>Em breve</button></div>
     </div>`);
@@ -420,35 +420,144 @@ function tribunal(session=null){
   });
 }
 
-function chestChallenge(chestId=null){
+/* Baú com sentido: pista da história + referência do cenário.
+   O aluno gira a agulha da rosa dos ventos até apontar da referência
+   (samaúma, ponte, rio...) para o lugar da pista. Nada de botão com a
+   resposta escrita do lado. Alterna com pergunta de Geografia da
+   Amazônia sorteada sem repetir para aquele aluno. */
+const CHEST_DIRS=[
+  {name:'norte',short:'N',angle:0},{name:'nordeste',short:'NE',angle:45},
+  {name:'leste',short:'L',angle:90},{name:'sudeste',short:'SE',angle:135},
+  {name:'sul',short:'S',angle:180},{name:'sudoeste',short:'SO',angle:225},
+  {name:'oeste',short:'O',angle:270},{name:'noroeste',short:'NO',angle:315}];
+const CHEST_REFS=[
+  {name:'samaúma gigante',icon:'🌳'},{name:'ponte de madeira',icon:'🌉'},
+  {name:'pedra grande do rio',icon:'🪨'},{name:'placa antiga da trilha',icon:'🪧'},
+  {name:'acampamento da margem',icon:'⛺'},{name:'porto da canoa',icon:'🛶'}];
+const CHEST_TARGETS=[
+  {name:'cachoeira escondida',icon:'💦'},{name:'ninho da arara',icon:'🦜'},
+  {name:'vitória-régia do lago',icon:'🪷'},{name:'pedra do boto',icon:'🐬'},
+  {name:'açaizeiro carregado',icon:'🌴'},{name:'curva do rio que canta',icon:'🌊'}];
+function chestSnapAngle(deg){return ((Math.round(deg/45)*45)%360+360)%360}
+function chestDirFromAngle(deg){return CHEST_DIRS[chestSnapAngle(deg)/45]}
+function chestVector(angle){const r=angle*Math.PI/180;return {x:Math.sin(r),y:-Math.cos(r)}}
+function pickChestOrientation(){
   ensureProgress();
-  const dirs=[['Norte','⬆️'],['Sul','⬇️'],['Leste','➡️'],['Oeste','⬅️'],['Nordeste','↗️'],['Sudeste','↘️'],['Sudoeste','↙️'],['Noroeste','↖️']];
-  const pool=dirs.filter(d=>!player||d[0]!==player.lastChestDir);
-  const target=pool[Math.floor(Math.random()*pool.length)];
-  if(player){player.lastChestDir=target[0];savePlayer()}
+  if(player){player.seenChestChallenges=player.seenChestChallenges||[]}
+  const seen=new Set(player?player.seenChestChallenges:[]);
+  const combos=[];
+  CHEST_REFS.forEach((ref,ri)=>CHEST_TARGETS.forEach((target,ti)=>CHEST_DIRS.forEach((dir,di)=>{
+    const id=`orient:${ri}:${ti}:${di}`;
+    if(!seen.has(id))combos.push({id,ref,target,dir});
+  })));
+  const picked=combos.length?combos[Math.floor(Math.random()*combos.length)]
+    :{id:'orient:extra:'+Date.now(),ref:CHEST_REFS[0],target:CHEST_TARGETS[0],dir:CHEST_DIRS[Math.floor(Math.random()*8)]};
+  if(player){player.seenChestChallenges.push(picked.id);savePlayer()}
+  return picked;
+}
+function chestChallenge(chestId=null,attempt=0){
+  ensureProgress();
   const chestPhase=1+Math.floor(foundChests().length/6);
-  const lore=chestId!==null?`Baú perdido ${chestId+1} da Amazônia. Dona Iara sussurra: “Quem se orienta na floresta devolve a voz ao rio.” `:'' ;
-  openPanel('Baú · Rosa dos Ventos',`<img src="assets/rosa-dos-ventos.webp" alt="" style="height:150px;object-fit:contain;display:block;margin:auto">
-    <p class="note">${lore}</p>
-    <p class="quiz-q">Para abrir o baú em ${PLACES[place].name}, aponte para o <b>${target[0]}</b>.</p>
-    <div class="options" style="grid-template-columns:1fr 1fr;display:grid">${dirs.map(d=>`<button data-dir="${d[0]}">${d[1]} ${d[0]}</button>`).join('')}</div>
-    <p class="feedback" hidden></p>
-    <p><button type="button" class="primary" data-next hidden>Caçar próximo baú 🧭</button> <button type="button" class="ghost" data-close hidden>Voltar ao mundo</button></p>`);
-  let answered=false;
-  $$('#panel-body [data-dir]').forEach(b=>b.onclick=()=>{
-    if(answered)return;answered=true;
-    const right=b.dataset.dir===target[0];
-    $$('#panel-body [data-dir]').forEach(x=>{x.disabled=true;if(x.dataset.dir===target[0])x.classList.add('right')});
-    if(!right)b.classList.add('wrong');
-    const f=$('#panel-body .feedback');f.hidden=false;
-    f.textContent=right?'🎉 O baú se abriu!':'🧭 Direção errada. Rosa dos ventos: norte para cima, sul para baixo, leste à direita, oeste à esquerda; nordeste fica entre norte e leste.'; if(!right)sfx('bad');
-    if(right){reward(phaseReward(40,chestPhase),phaseReward(50,chestPhase),'Tesouro encontrado!');
-      if(chestId!==null&&player){player.chestsFound=player.chestsFound||[];if(!player.chestsFound.includes(chestId))player.chestsFound.push(chestId);savePlayer();advanceStory(4);updateHuntHud()}}
-    const next=$('#panel-body [data-next]'),close=$('#panel-body [data-close]');
-    next.hidden=false;close.hidden=false;next.focus();
-    next.onclick=()=>{closePanel();toast('🧭 Siga a bússola para o próximo baú perdido!')};
+  const title=chestId!==null?`Baú perdido ${chestId+1} da Amazônia`:'Baú da Amazônia';
+  const finish=right=>{
+    const next=$('#panel-body [data-next]'),close=$('#panel-body [data-close]'),retry=$('#panel-body [data-retry]');
+    if(right){
+      reward(phaseReward(40,chestPhase),phaseReward(50,chestPhase),'Tesouro encontrado!');
+      if(chestId!==null&&player){player.chestsFound=player.chestsFound||[];
+        if(!player.chestsFound.includes(chestId))player.chestsFound.push(chestId);
+        savePlayer();advanceStory(4);updateHuntHud()}
+      next.hidden=false;close.hidden=false;next.focus();
+      next.onclick=()=>{closePanel();toast('🧭 Siga a bússola para o próximo baú perdido!')};
+    }else{
+      sfx('bad');retry.hidden=false;close.hidden=false;retry.focus();
+      retry.onclick=()=>chestChallenge(chestId,attempt+1);
+    }
     close.onclick=()=>closePanel();
+  };
+  const buttons=`<p><button type="button" class="primary" data-next hidden>Caçar próximo baú 🧭</button>
+    <button type="button" class="primary" data-retry hidden>Ouvir outra pista da Dona Iara 🌿</button>
+    <button type="button" class="ghost" data-close hidden>Voltar ao mundo</button></p>`;
+  // Alterna: orientação no cenário / pergunta da Amazônia sem repetir.
+  const orientation=((chestId===null?Math.floor(Math.random()*2):chestId)+attempt)%2===0;
+  if(!orientation){
+    const q=drawQuestions('amazonia',1)[0];
+    const intros=[
+      'Dona Iara guarda a chave deste baú e só entrega para quem conhece a floresta:',
+      'Na tampa do baú, a Dona Iara gravou uma pergunta sobre a Amazônia:',
+      'O rio sussurra uma pergunta. Acertando, a fechadura do baú se abre:'];
+    openPanel(title,`<p class="note">${intros[attempt%intros.length]}</p>
+      <p class="quiz-q">${q.t}</p>
+      <div class="options">${q.o.map((o,i)=>`<button data-opt="${i}">${o}</button>`).join('')}</div>
+      <p class="feedback" hidden></p>${buttons}`);
+    let answered=false;
+    $$('#panel-body [data-opt]').forEach(b=>b.onclick=()=>{
+      if(answered)return;answered=true;
+      const right=+b.dataset.opt===q.a;
+      $$('#panel-body [data-opt]').forEach(x=>{x.disabled=true;if(+x.dataset.opt===q.a)x.classList.add('right')});
+      if(!right)b.classList.add('wrong');
+      const f=$('#panel-body .feedback');f.hidden=false;
+      f.textContent=(right?'🎉 O baú se abriu! ':'🌿 A fechadura não cedeu. ')+q.why;
+      finish(right);
+    });
+    return;
+  }
+  const {ref,target,dir}=pickChestOrientation();
+  const v=chestVector(dir.angle);
+  const tx=50+v.x*36,ty=50+v.y*36;
+  let needle=chestSnapAngle(dir.angle+[90,135,180,225,270][Math.floor(Math.random()*5)]);
+  openPanel(title,`
+    <p class="note">Dona Iara sussurra: “Você está junto da <b>${ref.name}</b>. Ouça o canto que vem da <b>${target.name}</b> e aponte a agulha da rosa dos ventos para lá. O <b>N</b> do mapa marca o norte.”</p>
+    <div class="chest-play">
+      <div class="chest-scene" aria-label="Mapa da cena: ${ref.name} no centro e ${target.name} ao redor">
+        <span class="scene-north">N ↑</span><span class="scene-river"></span>
+        <span class="scene-tree" style="left:12%;top:18%">🌿</span>
+        <span class="scene-tree" style="left:82%;top:74%">🌿</span>
+        <span class="scene-tree" style="left:16%;top:80%">🍃</span>
+        <span class="scene-point ref" style="left:50%;top:50%"><i>${ref.icon}</i><small>${ref.name}</small></span>
+        <span class="scene-point target" style="left:${tx}%;top:${ty}%"><i>${target.icon}</i><small>${target.name}</small></span>
+      </div>
+      <div class="rose-wrap">
+        <div class="rose" id="chest-rose" role="slider" tabindex="0" aria-label="Rosa dos ventos: arraste a agulha ou use as setas do teclado">
+          ${CHEST_DIRS.map(d=>`<span class="rose-dir" style="--a:${d.angle}deg">${d.short}</span>`).join('')}
+          <span class="rose-needle" id="chest-needle"><i></i></span>
+          <span class="rose-center"></span>
+        </div>
+        <p class="note rose-read">Arraste a agulha até apontar da ${ref.name} para a ${target.name}.</p>
+        <button type="button" class="primary" id="chest-confirm">Abrir o baú com essa direção 🔓</button>
+      </div>
+    </div>
+    <p class="feedback" hidden></p>${buttons}`);
+  const rose=$('#chest-rose'),needleEl=$('#chest-needle'),read=$('#panel-body .rose-read');
+  const drawNeedle=()=>{needleEl.style.transform=`rotate(${needle}deg)`;
+    read.textContent=`Agulha apontando para ${chestDirFromAngle(needle).name}. Confira no mapa: da ${ref.name} até a ${target.name}.`};
+  drawNeedle();
+  let dragging=false,answered=false;
+  const setFromEvent=e=>{
+    const r=rose.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    if(Math.hypot(dx,dy)<8)return;
+    needle=chestSnapAngle(Math.atan2(dx,-dy)*180/Math.PI);drawNeedle();
+  };
+  rose.addEventListener('pointerdown',e=>{if(answered)return;dragging=true;rose.setPointerCapture(e.pointerId);setFromEvent(e)});
+  rose.addEventListener('pointermove',e=>{if(dragging&&!answered)setFromEvent(e)});
+  ['pointerup','pointercancel'].forEach(ev=>rose.addEventListener(ev,()=>dragging=false));
+  rose.addEventListener('keydown',e=>{
+    if(answered)return;
+    if(e.key==='ArrowRight'||e.key==='ArrowUp'){needle=chestSnapAngle(needle+45);drawNeedle();e.preventDefault()}
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown'){needle=chestSnapAngle(needle-45);drawNeedle();e.preventDefault()}
   });
+  $('#chest-confirm').onclick=()=>{
+    if(answered)return;answered=true;
+    const right=needle===dir.angle;
+    $('#chest-confirm').disabled=true;rose.classList.toggle('right',right);rose.classList.toggle('wrong',!right);
+    const f=$('#panel-body .feedback');f.hidden=false;
+    const vertical=dir.angle===0||dir.angle===180?'':(v.y<0?'para cima no mapa':'para baixo no mapa');
+    const horizontal=dir.angle===90||dir.angle===270?'':(v.x>0?'à direita':'à esquerda');
+    const where=[vertical,horizontal].filter(Boolean).join(' e ');
+    f.textContent=right
+      ?`🎉 O baú se abriu! A ${target.name} fica a ${dir.name} da ${ref.name}${where?` (${where})`:''}, e a voz do rio voltou um pouco mais.`
+      :`🧭 A fechadura não cedeu. Olhe o mapa de novo: a ${target.name} fica a ${dir.name} da ${ref.name}${where?` (${where})`:''}. Norte é para cima, leste à direita, sul para baixo e oeste à esquerda.`;
+    finish(right);
+  };
 }
 function escapeRoom(){
   const rooms=['amazonia','egito','japao','europa','brasil'];
