@@ -225,3 +225,36 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
   #compass{top:74px;width:88px;height:88px}
   #hunt-label{max-width:72vw}
 }
+
+/* Minimapa + bussola 3D com a rosa dos ventos dele */
+#minimap{position:absolute;right:8px;top:176px;z-index:6;width:132px;height:81px;border-radius:14px;
+ border:2px solid #ffc53d77;box-shadow:0 8px 20px #0008,inset 0 0 0 2px #ffffff18;opacity:.94;pointer-events:none}
+#compass{perspective:420px;transform-style:preserve-3d;
+ background:radial-gradient(circle at 36% 28%,#2a7ea6,#0d4258 46%,#041a26 78%);
+ border:3px solid #c9962e;
+ box-shadow:0 14px 26px #000a,0 4px 0 #6e4d10,inset 0 3px 8px #ffffff55,inset 0 -10px 16px #000a,inset 0 0 0 4px #ffc53d33}
+#compass .rose{inset:3px;transform:rotateX(14deg);transform-style:preserve-3d;
+ background:radial-gradient(circle at 38% 30%,#ffffff22,transparent 46%)}
+#compass-art{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;border-radius:50%;
+ filter:drop-shadow(0 5px 6px #000b) saturate(1.08);transform:translateZ(6px);pointer-events:none}
+.compass-glass{position:absolute;inset:4%;border-radius:50%;z-index:4;pointer-events:none;
+ background:linear-gradient(128deg,#ffffff4d 0 18%,#ffffff12 34%,transparent 52%);
+ box-shadow:inset 0 2px 5px #ffffff88,inset 0 -7px 12px #0007}
+#compass .cdir{z-index:5;transform:translate(-50%,-50%) rotate(var(--a)) translateY(-33px) rotate(calc(-1 * var(--a))) translateZ(14px);
+ text-shadow:0 2px 3px #000,0 0 7px #0009}
+#compass-arrow{z-index:6;font-size:31px;color:#ffd95e;
+ text-shadow:2px 3px 2px #7a2d00,4px 6px 7px #000c,-1px -1px 0 #fff3;
+ filter:drop-shadow(3px 5px 3px #000a);
+ transition:transform .45s cubic-bezier(.22,1.45,.36,1)}
+.compass-center{z-index:7;width:15px;height:15px;
+ background:radial-gradient(circle at 34% 28%,#fff3b0,#ffc53d 48%,#9a6500);
+ box-shadow:0 3px 6px #000b,inset 0 -2px 4px #7a4a00}
+#compass.hot{animation:hotPulse3d .7s infinite alternate}
+@keyframes hotPulse3d{from{transform:scale(1)}to{transform:scale(1.06) rotate(-1.2deg)}}
+@media (orientation:landscape) and (max-height:520px){
+  #minimap{top:148px;width:112px;height:69px}
+  #compass .cdir{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-26px) rotate(calc(-1 * var(--a))) translateZ(12px)}
+}
+@media (max-width:640px) and (orientation:portrait){
+  #minimap{top:198px;width:116px;height:71px}
+}

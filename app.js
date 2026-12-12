@@ -654,10 +654,14 @@ function renderTeacher(tab){
    Cenário = acampamento na floresta tropical que ele mandou (mundo_rpg),
    personagem/NPC = spritesheets de movimento dele, placas/porta/baú/rosa
    dos ventos = assets RPG dele. Nada de personagem genérico desenhado. */
-const WORLD={w:2600,h:1463};
-const heroPos={x:1050,y:1010,vx:0,vy:0,dir:1,moving:false,walkPhase:0,speed:0,face:'sul',dustT:0};
+/* Mundo ampliado: 1,8x mais espaço para andar (4680x2633). Todas as
+   posicoes abaixo foram escritas para 2600x1463 e sao escaladas juntas,
+   mantendo o alinhamento com a pintura dele. */
+const WORLD_SCALE=1.8;
+const WORLD={w:2600*WORLD_SCALE,h:1463*WORLD_SCALE};
+const heroPos={x:1050*WORLD_SCALE,y:1010*WORLD_SCALE,vx:0,vy:0,dir:1,moving:false,walkPhase:0,speed:0,face:'sul',dustT:0};
 let lastFrame=0;
-const cam={x:0,y:0}; const keys={}; let joyVec={x:0,y:0}, worldStarted=false, nearObj=null;
+const cam={x:0,y:0}; let viewZoom=.65; const keys={}; let joyVec={x:0,y:0}, worldStarted=false, nearObj=null;
 const STORY=[
  '🌿 Capítulo 1 · O rio que parou de cantar. Dona Iara chamou você: os rios da Amazônia perderam a voz.',
  '🧭 Mestre Atlas: “Siga as placas e os animais da floresta. Cada um guarda um pedaço do caminho até a Dona Iara.”',
@@ -736,19 +740,22 @@ function animalPos(a,t=Date.now()){
  if(a.id==='preguica')return{x:a.home.x+Math.sin(s)*a.rx,y:a.home.y+Math.sin(s*2)*10,dir:Math.cos(s)>=0?1:-1};
  return{x:a.home.x+Math.cos(s)*a.rx,y:a.home.y+Math.sin(s*1.3)*a.ry,dir:Math.cos(s+1.57)>=0?1:-1,step:Math.sin(t/160)};
 }
+[PORTALS,SIGNS,NPCS].forEach(list=>list.forEach(o=>{o.x*=WORLD_SCALE;o.y*=WORLD_SCALE;
+ if(o.w){o.w*=1.35;o.h*=1.35}}));
+ANIMALS.forEach(a=>{a.home.x*=WORLD_SCALE;a.home.y*=WORLD_SCALE;a.rx*=WORLD_SCALE;a.ry*=WORLD_SCALE});
 const TREASURE_CHESTS=Array.from({length:24},(_,i)=>{
   const col=i%6,row=Math.floor(i/6);
-  return {id:i,x:240+col*300+seeded(i+701)*170,y:260+row*330+seeded(i+801)*170,label:'Abrir baú perdido '+(i+1)};
+  return {id:i,x:(240+col*300+seeded(i+701)*170)*WORLD_SCALE,y:(260+row*330+seeded(i+801)*170)*WORLD_SCALE,label:'Abrir baú perdido '+(i+1)};
 });
 function foundChests(){return player?(player.chestsFound||[]):[]}
 /* Baú escondido de verdade: invisível de longe, só o mais perto aparece
    brilhando quando o aluno já está bem perto (bússola + quente/frio). */
-const CHEST_REVEAL_RADIUS=170;
+const CHEST_REVEAL_RADIUS=170*WORLD_SCALE;
 function chestReveal(chest,found,nearestId){
  if(found||!chest||chest.id!==nearestId)return 0;
  const d=chest.d??Math.hypot(chest.x-heroPos.x,chest.y-heroPos.y);
  if(d>CHEST_REVEAL_RADIUS)return 0;
- return Math.max(.25,Math.min(1,(CHEST_REVEAL_RADIUS-d)/70));
+ return Math.max(.25,Math.min(1,(CHEST_REVEAL_RADIUS-d)/(70*WORLD_SCALE)));
 }
 function nearestChest(){
   const open=TREASURE_CHESTS.filter(c=>!foundChests().includes(c.id));
@@ -763,16 +770,18 @@ function directionName(dx,dy){
 function huntInfo(){
   const c=nearestChest(); if(!c)return null;
   const dx=c.x-heroPos.x,dy=c.y-heroPos.y;
-  const temp=c.d<180?'🔥 Muito quente!':c.d<380?'♨️ Quente':c.d<700?'🌤️ Morno':c.d<1100?'❄️ Frio':'🧊 Muito frio';
+  const temp=c.d<180*WORLD_SCALE?'🔥 Muito quente!':c.d<380*WORLD_SCALE?'♨️ Quente':c.d<700*WORLD_SCALE?'🌤️ Morno':c.d<1100*WORLD_SCALE?'❄️ Frio':'🧊 Muito frio';
   return {chest:c,dx,dy,dir:directionName(dx,dy),temp,steps:Math.max(1,Math.round(c.d/28))};
 }
 let huntTick=0;
 function updateHuntHud(){
+  const art=$('#compass-art');
+  if(art&&!art.src)art.src=artSrc('rosa-dos-ventos');
   const el=$('#hunt-label'),arrow=$('#compass-arrow'); if(!el||!arrow)return;
   const info=huntInfo(),found=foundChests().length;
   if(!info){el.textContent='🏆 Todos os baús achados!';arrow.textContent='★';document.querySelectorAll('#compass .cdir').forEach(e=>e.classList.remove('active'));return}
   el.textContent=`${info.temp} · ande para ${info.dir} · ${found}/${TREASURE_CHESTS.length} baús`;
-  const comp=$('#compass');if(comp)comp.classList.toggle('hot',info.chest.d<380);
+  const comp=$('#compass');if(comp)comp.classList.toggle('hot',info.chest.d<380*WORLD_SCALE);
   const deg=Math.atan2(info.dy,info.dx)*180/Math.PI;
   arrow.style.transform=`rotate(${deg}deg)`;
   const abbr={norte:'N',nordeste:'NE',leste:'L',sudeste:'SE',sul:'S',sudoeste:'SO',oeste:'O',noroeste:'NO'}[info.dir];
@@ -781,11 +790,12 @@ function updateHuntHud(){
 function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
 /* Colisão nos elementos do cenário dele: barraca, mesa do acampamento,
    fogueira, cachoeira e rio (o píer continua andável). */
-const OBSTACLES=[
+const OBSTACLES_RAW=[
  {x:470,y:760,rx:330,ry:190},{x:1330,y:760,rx:250,ry:130},{x:820,y:1080,rx:130,ry:80},
  {x:2320,y:520,rx:300,ry:330},{x:2280,y:1080,rx:340,ry:300},{x:120,y:120,rx:180,ry:220},
  {x:2480,y:120,rx:180,ry:220},{x:900,y:430,rx:90,ry:190}
 ];
+const OBSTACLES=OBSTACLES_RAW.map(o=>({x:o.x*WORLD_SCALE,y:o.y*WORLD_SCALE,rx:o.rx*WORLD_SCALE,ry:o.ry*WORLD_SCALE}));
 const imgs={};
 ['mundo-amazonia','heroi-m','heroi-f','mestre-m','mestre-f','sprite-heroi-m','sprite-heroi-f',
  'sprite-mestre-m','sprite-mestre-f','sprite-npc-professor','sprite-explorador-antigo',
@@ -803,7 +813,7 @@ function storyIntro(){
  renderStoryChip();
  if(storyStage()===0)openPanel('🌿 O rio que parou de cantar',`<p class="quiz-q">Dona Iara chamou você para a Amazônia. Os rios perderam a voz, e só um explorador que conhece a floresta pode devolver o canto ao Amazonas.</p><p class="note">Ande com o joystick ou WASD/setas. Fale com o Mestre Atlas, leia as placas, conheça os animais, ache os baús e entre nos portais.</p><p><button class="primary" onclick="document.querySelector('#panel-wrap').hidden=true">Começar a explorar ➜</button></p>`);
 }
-function setWorldPlace(k){fadeAlpha=.92;heroPos.x=1050;heroPos.y=1010;cam.init=false;toast('✨ Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k)+'!')}
+function setWorldPlace(k){fadeAlpha=.92;heroPos.x=1050*WORLD_SCALE;heroPos.y=1010*WORLD_SCALE;cam.init=false;toast('✨ Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k)+'!')}
 function interactables(){
  return [...PORTALS.map(p=>({...p,kind:'portal',label:'Entrar em '+p.label})),
   ...SIGNS.map((s,i)=>({...s,kind:'sign',signIdx:i})),
@@ -1130,8 +1140,8 @@ function drawAnimal(ctx,a,x,y,pos){
  }
  ctx.restore();
  // nome quando perto
- const d=Math.hypot(x-(heroPos.x-cam.x),y-(heroPos.y-cam.y));
- if(d<210){
+ const d=Math.hypot((x+cam.x)-heroPos.x,(y+cam.y)-heroPos.y);
+ if(d<210*WORLD_SCALE){
   ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';
   const label=(QUESTS[questStage()].target===a.id?'📜 ':'')+a.name;
   const w=ctx.measureText(label).width+22;
@@ -1161,34 +1171,39 @@ function drawWorld(){
  if(c.width!==innerWidth*dpr){c.width=innerWidth*dpr;c.height=innerHeight*dpr}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const vw=innerWidth,vh=innerHeight;
+ /* Visao aberta: camera afastada, personagem menor em relacao ao mundo.
+    Celular em pe ve ~1,7x mais cenario; paisagem/desktop ainda mais. */
+ viewZoom=vw<vh?.58:(vw<900?.68:.78);
+ const viewW=vw/viewZoom,viewH=vh/viewZoom;
+ ctx.setTransform(dpr*viewZoom,0,0,dpr*viewZoom,0,0);
  const lookX=heroPos.vx*.28,lookY=heroPos.vy*.28;
- const tx=Math.max(0,Math.min(Math.max(0,WORLD.w-vw),heroPos.x+lookX-vw/2)),
-       ty=Math.max(0,Math.min(Math.max(0,WORLD.h-vh),heroPos.y+lookY-vh/2));
+ const tx=Math.max(0,Math.min(Math.max(0,WORLD.w-viewW),heroPos.x+lookX-viewW/2)),
+       ty=Math.max(0,Math.min(Math.max(0,WORLD.h-viewH),heroPos.y+lookY-viewH/2));
  if(!cam.init){cam.x=tx;cam.y=ty;cam.init=true}
  const camK=1-Math.exp(-(heroPos.frameDt||.016)*7);
  cam.x+=(tx-cam.x)*camK;cam.y+=(ty-cam.y)*camK;
- if(WORLD.w<vw)cam.x=(WORLD.w-vw)/2; if(WORLD.h<vh)cam.y=(WORLD.h-vh)/2;
+ if(WORLD.w<viewW)cam.x=(WORLD.w-viewW)/2; if(WORLD.h<viewH)cam.y=(WORLD.h-viewH)/2;
  const X=x=>x-cam.x,Y=y=>y-cam.y;
  /* Cenário dele: acampamento na floresta tropical (mundo RPG explorável)
     como base inteira do mundo — árvores, rio, cachoeira, barraca, píer. */
  const bg=imgs['mundo-amazonia'];
- ctx.fillStyle='#174d28';ctx.fillRect(0,0,vw,vh);
+ ctx.fillStyle='#174d28';ctx.fillRect(0,0,viewW,viewH);
  if(bg&&bg.complete&&bg.naturalWidth){
-  const sx=cam.x/WORLD.w*bg.naturalWidth,sy=cam.y/WORLD.h*bg.naturalHeight;
-  const sw=vw/WORLD.w*bg.naturalWidth,sh=vh/WORLD.h*bg.naturalHeight;
-  ctx.drawImage(bg,sx,sy,sw,sh,0,0,vw,vh);
+  const sx=Math.max(0,cam.x)/WORLD.w*bg.naturalWidth,sy=Math.max(0,cam.y)/WORLD.h*bg.naturalHeight;
+  const sw=Math.min(viewW,WORLD.w)/WORLD.w*bg.naturalWidth,sh=Math.min(viewH,WORLD.h)/WORLD.h*bg.naturalHeight;
+  ctx.drawImage(bg,sx,sy,sw,sh,Math.max(0,-cam.x),Math.max(0,-cam.y),Math.min(viewW,WORLD.w),Math.min(viewH,WORLD.h));
  }
  const now=Date.now();
  const entities=[];
  PORTALS.forEach(p=>entities.push({y:p.y,draw:()=>{
   const x=X(p.x),y=Y(p.y),pulse=1+Math.sin(now/380+p.x)*.02,im=imgs[p.art],sc=.62;
-  if(x<-140||y<-180||x>vw+140||y>vh+80)return;
+  if(x<-220||y<-280||x>viewW+220||y>viewH+120)return;
   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,p.w*sc*.42,9,0,0,7);ctx.fill();
   if(im&&im.complete&&im.naturalWidth){
    ctx.save();ctx.translate(x,y);ctx.scale(pulse*sc,pulse*sc);
    ctx.drawImage(im,-p.w/2,-p.h,p.w,p.h);ctx.restore();
   }
-  if(Math.hypot(p.x-heroPos.x,p.y-heroPos.y)<330)drawLabel(ctx,x,y+10,p.label,false);
+  if(Math.hypot(p.x-heroPos.x,p.y-heroPos.y)<330*WORLD_SCALE)drawLabel(ctx,x,y+10,p.label,false);
  }}));
  SIGNS.forEach(s=>entities.push({y:s.y,draw:()=>{
   const x=X(s.x),y=Y(s.y),im=imgs[s.art];
@@ -1215,7 +1230,7 @@ function drawWorld(){
    for(let i=0;i<8;i++){const a=now/900+i*2.4;
     ctx.beginPath();ctx.arc(x+Math.cos(a)*58,y-80+bob+Math.sin(a)*44,3,0,7);ctx.fill()}
   }
-  if(Math.hypot(n.x-heroPos.x,n.y-heroPos.y)<360)drawLabel(ctx,x,y+14,n.name,quest);
+  if(Math.hypot(n.x-heroPos.x,n.y-heroPos.y)<360*WORLD_SCALE)drawLabel(ctx,x,y+14,n.name,quest);
  }}));
  ANIMALS.forEach(a=>{const pos=animalPos(a,now);
   entities.push({y:pos.y,draw:()=>drawAnimal(ctx,a,X(pos.x),Y(pos.y),pos)})});
@@ -1226,7 +1241,7 @@ function drawWorld(){
   if(reveal<=0)return; // escondido: nada de baú visível de longe nem vários na tela
   entities.push({y:ch.y,draw:()=>{
    const x=X(ch.x),y=Y(ch.y),im=imgs['bau'];
-   if(x<-100||y<-100||x>vw+100||y>vh+100)return;
+   if(x<-160||y<-160||x>viewW+160||y>viewH+160)return;
    const glow=ctx.createRadialGradient(x,y-36,6,x,y-36,86);
    glow.addColorStop(0,`rgba(255,213,94,${.55*reveal})`);glow.addColorStop(1,'rgba(255,213,94,0)');
    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y-36,86,0,7);ctx.fill();
@@ -1252,17 +1267,17 @@ function drawWorld(){
  // vaga-lumes e folhas sobre o cenário dele
  for(let i=0;i<14;i++){const px=(seeded(i+901)*WORLD.w+now*.012*(1+seeded(i)))%WORLD.w,
    py=(seeded(i+1001)*WORLD.h+Math.sin(now/900+i)*26+now*.006)%WORLD.h,x=X(px),y=Y(py);
-   if(x<-10||y<-10||x>vw+10||y>vh+10)continue;
+   if(x<-10||y<-10||x>viewW+10||y>viewH+10)continue;
    ctx.fillStyle=i%3?'#ffe9ad88':'#bfffc988';ctx.beginPath();ctx.arc(x,y,2+seeded(i+5)*2.4,0,7);ctx.fill()}
  for(let i=0;i<5;i++){const lx=(seeded(i+1101)*WORLD.w+Math.sin(now/700+i*2)*60+now*.02)%WORLD.w,
    ly=(seeded(i+1201)*WORLD.h+now*.03)%WORLD.h,x=X(lx),y=Y(ly);
-   if(x<-20||y<-20||x>vw+20||y>vh+20)continue;
+   if(x<-20||y<-20||x>viewW+20||y>viewH+20)continue;
    ctx.save();ctx.translate(x,y);ctx.rotate(now/600+i);ctx.fillStyle='#69b84dcc';
    ctx.beginPath();ctx.ellipse(0,0,7,3.4,0,0,7);ctx.fill();ctx.restore()}
  const day=.5+.5*Math.sin(now/24000);
- const lg=ctx.createRadialGradient(vw*.78,vh*.08,60,vw*.78,vh*.08,vw*.95);
+ const lg=ctx.createRadialGradient(viewW*.78,viewH*.08,60,viewW*.78,viewH*.08,viewW*.95);
  lg.addColorStop(0,`rgba(255,214,120,${.06+day*.07})`);lg.addColorStop(1,'rgba(255,214,120,0)');
- ctx.fillStyle=lg;ctx.fillRect(0,0,vw,vh);
+ ctx.fillStyle=lg;ctx.fillRect(0,0,viewW,viewH);
  for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.x+=b.vx;b.y+=b.vy;b.vy+=.12;b.life-=.022;
    if(b.life<=0){bursts.splice(i,1);continue}
    ctx.globalAlpha=Math.max(0,b.life);ctx.fillStyle=b.c;
@@ -1273,7 +1288,45 @@ function drawWorld(){
    ctx.globalAlpha=Math.max(0,f.life);ctx.font='900 21px system-ui';
    ctx.strokeStyle='#06202b';ctx.lineWidth=4;ctx.strokeText(f.text,X(f.x),Y(f.y));
    ctx.fillStyle=f.color;ctx.fillText(f.text,X(f.x),Y(f.y));ctx.globalAlpha=1}
- if(fadeAlpha>0){ctx.fillStyle=`rgba(3,20,27,${fadeAlpha})`;ctx.fillRect(0,0,vw,vh);fadeAlpha=Math.max(0,fadeAlpha-.035)}
+ if(fadeAlpha>0){ctx.fillStyle=`rgba(3,20,27,${fadeAlpha})`;ctx.fillRect(0,0,viewW,viewH);fadeAlpha=Math.max(0,fadeAlpha-.035)}
+}
+
+/* Minimapa: personagem, NPCs, animais, rio (pintura dele), portais e
+   objetivo da missao. Bau escondido NAO aparece aqui de proposito:
+   cacar bau e so pela bussola 3D e pelo quente/frio. */
+function minimapPoint(x,y,w,h){return {x:x/WORLD.w*w,y:y/WORLD.h*h}}
+function drawMinimap(){
+ const mm=$('#minimap'); if(!mm)return;
+ const mctx=mm.getContext('2d'),w=mm.width,h=mm.height,now=Date.now();
+ mctx.clearRect(0,0,w,h);
+ const bg=imgs['mundo-amazonia'];
+ if(bg&&bg.complete&&bg.naturalWidth){mctx.globalAlpha=.92;mctx.drawImage(bg,0,0,w,h);mctx.globalAlpha=1}
+ else{mctx.fillStyle='#1e6b3a';mctx.fillRect(0,0,w,h);
+  mctx.strokeStyle='#4db6d9';mctx.lineWidth=9;mctx.beginPath();
+  mctx.moveTo(w*.55,h);mctx.quadraticCurveTo(w*.78,h*.45,w*.92,h*.1);mctx.stroke()}
+ mctx.fillStyle='rgba(3,24,32,.28)';mctx.fillRect(0,0,w,h);
+ const dot=(x,y,r,fill,ring)=>{const p=minimapPoint(x,y,w,h);
+  mctx.beginPath();mctx.arc(p.x,p.y,r,0,7);mctx.fillStyle=fill;mctx.fill();
+  if(ring){mctx.lineWidth=1.6;mctx.strokeStyle=ring;mctx.stroke()}return p};
+ PORTALS.forEach(p=>{const q=minimapPoint(p.x,p.y,w,h);
+  mctx.fillStyle='#ffc53d';mctx.fillRect(q.x-2.6,q.y-2.6,5.2,5.2);
+  mctx.strokeStyle='#06202b';mctx.lineWidth=1;mctx.strokeRect(q.x-2.6,q.y-2.6,5.2,5.2)});
+ ANIMALS.forEach(a=>{const pos=animalPos(a,now);dot(pos.x,pos.y,2.6,'#7be495','#06202b')});
+ NPCS.forEach(n=>dot(n.x,n.y,3.2,'#5fc6e8','#fff'));
+ const qp=questTargetPos();
+ if(qp){const p=minimapPoint(qp.x,qp.y,w,h),pulse=5+Math.sin(now/280)*1.8;
+  mctx.beginPath();mctx.arc(p.x,p.y,pulse,0,7);mctx.lineWidth=2.2;mctx.strokeStyle='#ff7a45';mctx.stroke();
+  mctx.font='900 9px system-ui';mctx.textAlign='center';mctx.fillStyle='#fff';
+  mctx.strokeStyle='#06202b';mctx.lineWidth=3;mctx.strokeText('!',p.x,p.y+3);mctx.fillText('!',p.x,p.y+3)}
+ const viewW=innerWidth/viewZoom,viewH=innerHeight/viewZoom;
+ const v1=minimapPoint(cam.x,cam.y,w,h),v2=minimapPoint(cam.x+viewW,cam.y+viewH,w,h);
+ mctx.strokeStyle='rgba(255,255,255,.55)';mctx.lineWidth=1;
+ mctx.strokeRect(v1.x,v1.y,Math.max(4,v2.x-v1.x),Math.max(4,v2.y-v1.y));
+ const hp=dot(heroPos.x,heroPos.y,4,'#fff','#ffc53d');
+ mctx.beginPath();mctx.moveTo(hp.x,hp.y);
+ mctx.lineTo(hp.x+heroPos.dir*7,hp.y-2);mctx.lineWidth=2;mctx.strokeStyle='#ffc53d';mctx.stroke();
+ mctx.font='900 10px system-ui';mctx.textAlign='left';mctx.fillStyle='#ffc53d';
+ mctx.strokeStyle='#06202b';mctx.lineWidth=3;mctx.strokeText('N',4,12);mctx.fillText('N',4,12);
 }
 function stepWorld(now=performance.now()){
  const dt=Math.min(.05,Math.max(.001,(now-(lastFrame||now))/1000));lastFrame=now;heroPos.frameDt=dt;
@@ -1282,7 +1335,7 @@ function stepWorld(now=performance.now()){
   if(keys.a||keys.arrowleft)dx-=1; if(keys.d||keys.arrowright)dx+=1;
   if(keys.w||keys.arrowup)dy-=1; if(keys.s||keys.arrowdown)dy+=1;
   const len=Math.hypot(dx,dy);
-  const MAX_SPEED=350; // px/s: anda de verdade, igual em qualquer FPS
+  const MAX_SPEED=350*WORLD_SCALE; // px/s: anda de verdade, igual em qualquer FPS
   let tx=0,ty=0;
   if(len>.08){const mag=Math.min(1,len);tx=dx/len*MAX_SPEED*mag;ty=dy/len*MAX_SPEED*mag;
    heroPos.face=directionName(dx,dy);
@@ -1303,11 +1356,11 @@ function stepWorld(now=performance.now()){
   }
   nearObj=interactables().map(o=>({...o,d:Math.hypot(o.x-heroPos.x,o.y-heroPos.y)})).sort((a,b)=>a.d-b.d)[0];
   const btn=$('#interact');
-  const interactRange=nearObj&&nearObj.kind==='treasure'?130:150;
+  const interactRange=(nearObj&&nearObj.kind==='treasure'?130:150)*WORLD_SCALE;
   if(nearObj&&nearObj.d<interactRange){btn.hidden=false;btn.textContent=nearObj.label}else btn.hidden=true;
  }
  if(++huntTick%12===0)updateHuntHud();
- drawWorld();requestAnimationFrame(stepWorld);
+ drawWorld();drawMinimap();requestAnimationFrame(stepWorld);
 }
 function startWorld(){
  if(worldStarted){renderStoryChip();updateHuntHud();return} worldStarted=true;renderStoryChip();updateHuntHud();
@@ -1330,9 +1383,9 @@ function startWorld(){
  joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
  addEventListener('pointerup',endJoy);addEventListener('blur',()=>endJoy());
  $('#game').addEventListener('pointerdown',e=>{
-  const wx=e.clientX+cam.x,wy=e.clientY+cam.y;
+  const wx=e.clientX/viewZoom+cam.x,wy=e.clientY/viewZoom+cam.y;
   const o=interactables().map(o=>({...o,d:Math.hypot(o.x-wx,o.y-wy)})).sort((a,b)=>a.d-b.d)[0];
-  if(o&&o.d<130){ if(Math.hypot(o.x-heroPos.x,o.y-heroPos.y)<230)doInteract(o); else toast('Chegue mais perto: '+o.label) }
+  if(o&&o.d<130*WORLD_SCALE){ if(Math.hypot(o.x-heroPos.x,o.y-heroPos.y)<230*WORLD_SCALE)doInteract(o); else toast('Chegue mais perto: '+o.label) }
  });
  requestAnimationFrame(stepWorld);
 }
