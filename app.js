@@ -17,6 +17,47 @@ const PLACES={
   everest:{name:'Everest, Ásia',img:'assets/everest.jpg',q:{t:'O vento corta a montanha mais alta do mundo. Em que cordilheira fica o Everest?',o:['Andes','Alpes','Himalaia','Atlas'],a:2,why:'O Everest fica no Himalaia, na Ásia, entre Nepal e China.'}},
   oceania:{name:'Oceania',img:'assets/oceania.jpg',q:{t:'O vulcão da ilha solta fumaça sobre o mar. Qual é o maior país da Oceania?',o:['Nova Zelândia','Austrália','Fiji','Papua-Nova Guiné'],a:1,why:'A Austrália é o maior país da Oceania em território.'}}
 };
+
+/* Perguntas seguintes de cada lugar: o desafio avança pergunta a pergunta, sem travar na primeira. */
+const EXTRA={
+  porto:[
+    {t:'O Capitão Rota gira a bússola. A agulha da bússola aponta, em geral, para qual direção?',o:['Sul','Norte','Leste','Oeste'],a:1,why:'A agulha da bússola aponta para o norte magnético, e é a partir dele que achamos as outras direções.'},
+    {t:'Um navio sai do porto rumo ao pôr do sol. Para qual direção ele está navegando?',o:['Leste','Norte','Oeste','Sul'],a:2,why:'O Sol se põe no oeste, direção oposta à do nascimento, o leste.'}
+  ],
+  brasil:[
+    {t:'Dona Iara mostra o mapa das regiões. Quantas regiões tem o Brasil?',o:['4','5','6','7'],a:1,why:'O Brasil tem 5 regiões: Norte, Nordeste, Centro-Oeste, Sudeste e Sul.'},
+    {t:'Qual é a capital do Brasil?',o:['São Paulo','Rio de Janeiro','Brasília','Salvador'],a:2,why:'Brasília, no Distrito Federal, é a capital do Brasil desde 1960.'}
+  ],
+  amazonia:[
+    {t:'Na floresta, chove quase todo dia. Como é o clima predominante da Amazônia?',o:['Árido','Equatorial, quente e úmido','Polar','Temperado frio'],a:1,why:'Perto da linha do Equador, o clima é quente e chuvoso o ano todo.'},
+    {t:'Qual rio atravessa a floresta amazônica e deságua no Oceano Atlântico?',o:['Rio Amazonas','Rio Paraná','Rio São Francisco','Rio Uruguai'],a:0,why:'O Amazonas nasce nos Andes e deságua no Atlântico, cortando a floresta.'}
+  ],
+  egito:[
+    {t:'O escriba desenha o deserto ao redor do rio. Qual é o maior deserto quente do mundo, onde fica o Egito?',o:['Atacama','Gobi','Saara','Kalahari'],a:2,why:'O Saara, no norte da África, é o maior deserto quente do planeta.'},
+    {t:'Em qual continente fica o Egito?',o:['Ásia','Europa','África','Oceania'],a:2,why:'O Egito fica no nordeste da África, banhado pelo Mar Mediterrâneo e pelo Mar Vermelho.'}
+  ],
+  japao:[
+    {t:'O templo fica perto do mar. Qual oceano banha o Japão?',o:['Atlântico','Índico','Pacífico','Ártico'],a:2,why:'O Japão é banhado pelo Oceano Pacífico, o maior do mundo.'},
+    {t:'Qual é a capital do Japão?',o:['Pequim','Tóquio','Seul','Bangkok'],a:1,why:'Tóquio é a capital e a maior cidade do Japão.'}
+  ],
+  europa:[
+    {t:'Do castelo se vê o mar a oeste de Portugal. Qual oceano é esse?',o:['Pacífico','Atlântico','Índico','Ártico'],a:1,why:'Portugal é banhado pelo Oceano Atlântico, caminho das grandes navegações.'},
+    {t:'Qual cordilheira separa a Espanha da França?',o:['Alpes','Andes','Pireneus','Atlas'],a:2,why:'Os Pireneus formam a fronteira natural entre Espanha e França.'}
+  ],
+  polo:[
+    {t:'O gelo do Polo Norte flutua sobre qual oceano?',o:['Atlântico','Pacífico','Ártico','Índico'],a:2,why:'O Polo Norte fica sobre o Oceano Ártico, coberto por gelo marinho.'},
+    {t:'Por que no Polo Norte faz tanto frio?',o:['Porque fica longe do Equador e recebe pouca luz do Sol','Porque fica no fundo do mar','Porque chove muito','Porque fica perto do deserto'],a:0,why:'Longe do Equador, os raios do Sol chegam inclinados e aquecem pouco.'}
+  ],
+  everest:[
+    {t:'O Everest é a montanha mais alta do mundo. Ele fica em qual continente?',o:['América do Sul','África','Europa','Ásia'],a:3,why:'O Everest fica na Ásia, na cordilheira do Himalaia.'},
+    {t:'Qual é a segunda maior cordilheira citada pelos guias, na América do Sul?',o:['Andes','Alpes','Atlas','Pireneus'],a:0,why:'Os Andes cortam a América do Sul de norte a sul, junto ao Pacífico.'}
+  ],
+  oceania:[
+    {t:'A ilha do vulcão fica cercada de mar. Qual oceano banha a Oceania?',o:['Atlântico','Pacífico','Ártico','Mediterrâneo'],a:1,why:'A Oceania fica no Oceano Pacífico, cheia de ilhas.'},
+    {t:'Qual é a capital da Austrália?',o:['Sydney','Melbourne','Camberra','Perth'],a:2,why:'Camberra é a capital da Austrália; Sydney é a maior cidade.'}
+  ]
+};
+
 const SHOP=[
   {id:'armadura-couro',name:'Armadura de couro',price:80,img:'assets/armadura-couro.webp'},
   {id:'espada-madeira',name:'Espada de madeira',price:50,img:'assets/espada-madeira.webp'},
@@ -51,18 +92,29 @@ function closePanel(){$('#panel-wrap').hidden=true}
 $('#panel-close').onclick=closePanel;
 $('#panel-wrap').addEventListener('click',e=>{if(e.target.id==='panel-wrap')closePanel()});
 
-function quiz(placeKey,rewardCoins=30,rewardXp=40){
-  const p=PLACES[placeKey],q=p.q;
-  openPanel('Desafio · '+p.name,`<p class="quiz-q">${q.t}</p><div class="options">${q.o.map((o,i)=>`<button type="button" data-i="${i}">${o}</button>`).join('')}</div><p class="feedback" hidden></p>`);
+function quiz(placeKey,rewardCoins=30,rewardXp=40,index=0){
+  const p=PLACES[placeKey]||PLACES[place];
+  const questions=[p.q,...(EXTRA[placeKey]||[])];
+  const i=Math.min(Math.max(index,0),questions.length-1),q=questions[i],last=i===questions.length-1;
+  openPanel('Desafio · '+p.name,`<p class="note">Pergunta ${i+1} de ${questions.length}</p><p class="quiz-q">${q.t}</p><div class="options">${q.o.map((o,j)=>`<button type="button" data-i="${j}">${o}</button>`).join('')}</div><p class="feedback" hidden></p><p><button type="button" class="primary" data-next hidden>${last?'Concluir desafio ✓':'Próxima pergunta ➜'}</button></p>`);
+  let answered=false;
   $$('#panel-body .options button').forEach(btn=>btn.onclick=()=>{
+    if(answered)return;answered=true;
     const right=+btn.dataset.i===q.a;
     $$('#panel-body .options button').forEach(b=>{b.disabled=true;if(+b.dataset.i===q.a)b.classList.add('right')});
     if(!right)btn.classList.add('wrong');
     const f=$('#panel-body .feedback');f.hidden=false;
     f.textContent=(right?'✅ Você acertou! ':'💡 Ainda não. ')+q.why;
-    if(right&&!player.done.includes(placeKey+':desafio')){
-      player.done.push(placeKey+':desafio');reward(rewardCoins,rewardXp,'Desafio cumprido!');
+    const doneKey=placeKey+':desafio:'+i;
+    if(right&&player&&!player.done.includes(doneKey)){
+      player.done.push(doneKey);
+      reward(Math.max(1,Math.round(rewardCoins/questions.length)),Math.max(1,Math.round(rewardXp/questions.length)),'Pergunta '+(i+1)+' cumprida!');
     }
+    const next=$('#panel-body [data-next]');next.hidden=false;next.focus();
+    next.onclick=()=>{
+      if(!last)quiz(placeKey,rewardCoins,rewardXp,i+1);
+      else{closePanel();toast('🎉 Desafio de '+p.name+' concluído! Viaje para outro lugar ou jogue um minijogo.')}
+    };
   });
 }
 
@@ -122,35 +174,68 @@ $('#panel-body').addEventListener('click',e=>{
   if(act==='quiz')quiz(b.dataset.place||place);
   if(act==='chest')chestChallenge();
   if(act==='escape')escapeRoom();
-  if(act==='tribunal'){
-    openPanel('Missão #1 · Tribunal das Imagens',`<img src="assets/npc-vilao.webp" alt="Lorde Gravura" style="height:190px;object-fit:contain;display:block;margin:auto">
-      <p class="quiz-q">Lorde Gravura ri: “Theodore de Bry desenhou a América sem nunca ter pisado nela!” Verdadeiro ou falso?</p>
-      <div class="options"><button data-t="1">Verdadeiro</button><button data-t="0">Falso</button></div><p class="feedback" hidden></p>`);
-    $$('#panel-body [data-t]').forEach(x=>x.onclick=()=>{
-      const right=x.dataset.t==='1';x.classList.add(right?'right':'wrong');
-      const f=$('#panel-body .feedback');f.hidden=false;
-      f.textContent=right?'✅ Verdadeiro! De Bry gravou imagens da América a partir de relatos, sem viajar para cá. Eram as “Fake News do século XVI”.':'💡 É verdadeiro: De Bry nunca pisou na América; ele desenhava a partir de relatos de viajantes.';
-      if(right&&!player.done.includes('tribunal')){player.done.push('tribunal');reward(50,70,'Missão #1 cumprida!')}
-    });
-  }
+  if(act==='tribunal')tribunal();
   if(act==='buy'){
     const item=SHOP.find(i=>i.id===b.dataset.id);
     if(player.coins<item.price){toast('Faltam moedas. Cumpra missões e minijogos para ganhar mais!');return}
     player.coins-=item.price;player.items.push(item.id);savePlayer();renderHud();toast(item.name+' agora é seu!');PANELS.loja();
   }
 });
+
+const TRIBUNAL=[
+  {t:'Lorde Gravura ri: “Theodore de Bry desenhou a América sem nunca ter pisado nela!” Verdadeiro ou falso?',a:true,why:'De Bry gravou imagens da América a partir de relatos, sem viajar para cá. Eram as “Fake News do século XVI”.'},
+  {t:'Nos mapas antigos, os desenhistas colocavam monstros marinhos nos oceanos desconhecidos. Verdadeiro ou falso?',a:true,why:'Sem câmeras nem viagens para todo lugar, a imaginação preenchia os vazios dos mapas com monstros e criaturas inventadas.'},
+  {t:'No século XVI, os europeus já tinham câmeras fotográficas para registrar a América. Verdadeiro ou falso?',a:false,why:'Não havia fotografia: o registro era desenho e gravura, feitos a partir de relatos, e muita coisa era inventada.'}
+];
+function tribunal(index=0){
+  const i=Math.min(Math.max(index,0),TRIBUNAL.length-1),q=TRIBUNAL[i],last=i===TRIBUNAL.length-1;
+  openPanel('Missão #1 · Tribunal das Imagens',`<img src="assets/npc-vilao.webp" alt="Lorde Gravura" style="height:190px;object-fit:contain;display:block;margin:auto">
+    <p class="note">Pergunta ${i+1} de ${TRIBUNAL.length}</p>
+    <p class="quiz-q">${q.t}</p>
+    <div class="options"><button data-t="1">Verdadeiro</button><button data-t="0">Falso</button></div><p class="feedback" hidden></p>
+    <p><button type="button" class="primary" data-next hidden>${last?'Concluir missão ✓':'Próxima pergunta ➜'}</button></p>`);
+  let answered=false;
+  $$('#panel-body [data-t]').forEach(x=>x.onclick=()=>{
+    if(answered)return;answered=true;
+    const right=(x.dataset.t==='1')===q.a;
+    $$('#panel-body [data-t]').forEach(b=>{b.disabled=true;if((b.dataset.t==='1')===q.a)b.classList.add('right')});
+    if(!right)x.classList.add('wrong');
+    const f=$('#panel-body .feedback');f.hidden=false;
+    f.textContent=(right?'✅ Você acertou! ':'💡 Ainda não. ')+q.why;
+    const doneKey='tribunal:'+i;
+    if(right&&player&&!player.done.includes(doneKey)){
+      player.done.push(doneKey);
+      reward(Math.max(1,Math.round(50/TRIBUNAL.length)),Math.max(1,Math.round(70/TRIBUNAL.length)),'Tribunal, pergunta '+(i+1)+'!');
+    }
+    const next=$('#panel-body [data-next]');next.hidden=false;next.focus();
+    next.onclick=()=>{
+      if(!last)tribunal(i+1);
+      else{closePanel();toast('🎉 Missão #1 · Tribunal das Imagens concluída!')}
+    };
+  });
+}
+
 function chestChallenge(){
   const dirs=[['Norte','⬆️'],['Sul','⬇️'],['Leste','➡️'],['Oeste','⬅️']];
   const target=dirs[Math.floor(Math.random()*4)];
   openPanel('Baú · Rosa dos Ventos',`<img src="assets/rosa-dos-ventos.webp" alt="" style="height:170px;object-fit:contain;display:block;margin:auto">
     <p class="quiz-q">Para abrir o baú em ${PLACES[place].name}, aponte para o <b>${target[0]}</b>.</p>
     <div class="options" style="grid-template-columns:1fr 1fr;display:grid">${dirs.map(d=>`<button data-dir="${d[0]}">${d[1]} ${d[0]}</button>`).join('')}</div>
-    <p class="feedback" hidden></p>`);
+    <p class="feedback" hidden></p>
+    <p><button type="button" class="primary" data-next hidden>Próximo baú ➜</button> <button type="button" class="ghost" data-close hidden>Voltar ao mundo</button></p>`);
+  let answered=false;
   $$('#panel-body [data-dir]').forEach(b=>b.onclick=()=>{
-    const right=b.dataset.dir===target[0];b.classList.add(right?'right':'wrong');
+    if(answered)return;answered=true;
+    const right=b.dataset.dir===target[0];
+    $$('#panel-body [data-dir]').forEach(x=>{x.disabled=true;if(x.dataset.dir===target[0])x.classList.add('right')});
+    if(!right)b.classList.add('wrong');
     const f=$('#panel-body .feedback');f.hidden=false;
     f.textContent=right?'🎉 O baú se abriu!':'🧭 Direção errada. Olhe a rosa dos ventos: norte para cima, sul para baixo, leste à direita, oeste à esquerda.';
     if(right)reward(40,50,'Tesouro encontrado!');
+    const next=$('#panel-body [data-next]'),close=$('#panel-body [data-close]');
+    next.hidden=false;close.hidden=false;next.focus();
+    next.onclick=()=>chestChallenge();
+    close.onclick=()=>closePanel();
   });
 }
 $('#chest').onclick=chestChallenge;
