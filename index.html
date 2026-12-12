@@ -49,7 +49,7 @@
 
   <!-- Mundo do aluno -->
   <section id="world" class="screen">
-    <div id="scene"></div>
+    <canvas id="game" aria-label="Mundo explorável da Amazônia"></canvas>
     <div class="vignette"></div>
     <header class="hud">
       <div class="profile-chip">
@@ -65,11 +65,11 @@
     </header>
     <div class="xpbar"><i id="xpfill"></i></div>
 
-    <img id="hero" src="assets/heroi-m.webp" alt="Seu personagem">
-    <img id="npc" src="assets/npc-professor.webp" alt="Mestre Atlas" title="Falar com o Mestre Atlas">
-    <button id="chest" type="button" title="Baú do tesouro"><img src="assets/bau.webp" alt="Baú do tesouro"></button>
+    <img id="hero" src="assets/heroi-m.webp" alt="" hidden>
+    
+    <div id="joy"><i></i></div><button id="interact" type="button" hidden></button><div id="story-chip"></div><div id="compass" title="Bússola: N é o norte, a seta aponta o baú mais perto"><b class="cn">N</b><i id="compass-arrow">➤</i><span id="hunt-label">Caça ao tesouro</span></div>
     <div id="toast" aria-live="polite"></div>
-    <div id="place-label">Porto dos Navegadores</div>
+    <div id="place-label">Amazônia · O rio que parou de cantar</div>
 
     <nav class="dock" aria-label="Lugares do jogo">
       <button type="button" data-open="missoes"><span>🗺️</span>Missões</button>

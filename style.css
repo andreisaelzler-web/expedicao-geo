@@ -80,3 +80,23 @@ table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px s
   #hero{height:58dvh;bottom:78px}#npc{height:42dvh;bottom:84px}#chest{width:82px;bottom:84px}
   .dock button{padding:6px 10px}.dock button span{font-size:19px}
 }
+
+/* Mundo explorável */
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#scene{display:none}.vignette{pointer-events:none;background:linear-gradient(180deg,#0004,transparent 18%,transparent 82%,#0005)}
+.hud{padding:8px}.profile-chip{padding:3px 10px 3px 3px}.profile-chip img{width:30px;height:30px}.profile-chip strong{font-size:12px}
+.pill{font-size:12px;padding:5px 8px}.pill.xp{font-size:11px}.icon-btn{width:32px;height:32px}
+.xpbar{top:46px;width:110px;height:4px}
+#place-label{top:52px;font-size:13px;padding:5px 12px}
+#toast{top:88px;font-size:14px}
+.dock{bottom:8px;gap:5px}.dock button{min-width:52px;padding:6px 4px;font-size:10px;border-radius:13px}.dock button span{font-size:19px}
+#joy{position:absolute;left:18px;bottom:84px;width:112px;height:112px;border-radius:50%;background:#06202b55;border:2px solid #ffffff55;z-index:7;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;background:#ffc53dcc;transform:translate(-50%,-50%)}
+#interact{position:absolute;right:18px;bottom:96px;z-index:8;border:0;border-radius:999px;padding:14px 20px;background:#ffc53d;color:#2a1c00;font-weight:900;box-shadow:0 6px 18px #0008}
+#story-chip{position:absolute;left:12px;top:88px;z-index:4;background:#06202b99;border:1px solid #ffc53d66;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800}
+@media(min-width:900px){#joy{opacity:.55}}
+
+#compass{position:absolute;right:12px;top:88px;z-index:6;width:86px;height:86px;border-radius:50%;background:#06202bcc;border:2px solid #ffc53d88;display:grid;place-items:center;color:#fff}
+#compass .cn{position:absolute;top:3px;color:#ffc53d;font-size:15px}
+#compass-arrow{font-style:normal;font-size:30px;color:#ffdf6b;transition:transform .15s linear;text-shadow:0 2px 6px #000}
+#hunt-label{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#06202bd9;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800}
