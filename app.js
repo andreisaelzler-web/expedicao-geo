@@ -669,15 +669,15 @@ function renderTeacher(tab){
    evoluindo, XP, moedas, missões em cadeia, minijogos, quizzes sem repetir. */
 const PLACE_ORDER=['porto','brasil','amazonia','egito','japao','europa','polo','everest','oceania'];
 const PLACE_INFO={
- porto:{npc:'Capitão Rota',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do porto: o Sol nasce no leste e se põe no oeste. A agulha da bússola aponta para o norte.',animal:'Gaivota do porto',animalFact:'Gaivotas usam o vento e a costa para se orientar, como os navegadores usavam as estrelas.',tip:'Aprenda a rosa dos ventos aqui: N, NE, L, SE, S, SO, O e NO.'},
- brasil:{npc:'Dona Iara',npcImg:'assets/rosa-dos-ventos.webp',sign:'Plaquinha das Terras do Brasil: 5 regiões, 26 estados e o Distrito Federal. Cuiabá é a capital de Mato Grosso.',animal:'Tucano',animalFact:'O tucano espalha sementes pela floresta e ajuda novas árvores a nascer.',tip:'Rios, regiões, capitais e biomas do Brasil.'},
- amazonia:{npc:'Mestre Atlas',npcImg:'assets/npc-professor.webp',sign:'Plaquinha da floresta: “O rio que parou de cantar”. A samaúma é a rainha da floresta.',animal:'Arara-azul',animalFact:'A arara come frutos e espalha sementes voando longe pela floresta.',tip:'Clima equatorial, rios voadores, várzea e Encontro das Águas.'},
- egito:{npc:'Escriba do Nilo',npcImg:'assets/npc-professor.webp',sign:'Plaquinha do deserto: sem o rio Nilo, quase não haveria cidades no Egito.',animal:'Camelo',animalFact:'O camelo guarda gordura na corcova e aguenta dias sem beber água no deserto.',tip:'Saara, delta, oásis e o Canal de Suez.'},
- japao:{npc:'Guardiã do Templo',npcImg:'assets/npc-professor.webp',sign:'Plaquinha do templo: o Japão é um arquipélago no Anel de Fogo do Pacífico.',animal:'Macaco-da-neve',animalFact:'Macacos japoneses tomam banho em águas termais para fugir do frio.',tip:'Ilhas, vulcões, terremotos e tsunamis.'},
- europa:{npc:'Cavaleira do Castelo',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do castelo: Portugal e Espanha ficam na Península Ibérica, de frente para o Atlântico.',animal:'Lobo-europeu',animalFact:'Lobos voltaram a viver em várias florestas da Europa depois de quase sumirem.',tip:'Alpes, Danúbio, Mediterrâneo e clima temperado.'},
- polo:{npc:'Guardião do Gelo',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do gelo: no Polo Norte, qualquer caminho leva para o sul.',animal:'Urso-polar',animalFact:'O urso-polar vive no Ártico. Pinguim é do hemisfério Sul, não daqui!',tip:'Aurora boreal, noite polar e sol da meia-noite.'},
- everest:{npc:'Guia Sherpa',npcImg:'assets/npc-professor.webp',sign:'Plaquinha da montanha: o Everest tem cerca de 8.849 m, no Himalaia.',animal:'Panda-vermelho',animalFact:'O panda-vermelho vive nas florestas frias das montanhas da Ásia.',tip:'Altitude, geleiras, monções e placas tectônicas.'},
- oceania:{npc:'Navegadora do Pacífico',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha da ilha: a Austrália é o maior país da Oceania; a capital é Camberra.',animal:'Canguru',animalFact:'O canguru carrega o filhote na bolsa e é símbolo da Austrália.',tip:'Ilhas do Pacífico, corais e vulcões.'}
+ porto:{sheet:'explorador',npc:'Capitão Rota',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do porto: o Sol nasce no leste e se põe no oeste. A agulha da bússola aponta para o norte.',animal:'Gaivota do porto',animalFact:'Gaivotas usam o vento e a costa para se orientar, como os navegadores usavam as estrelas.',tip:'Aprenda a rosa dos ventos aqui: N, NE, L, SE, S, SO, O e NO.'},
+ brasil:{sheet:'professor',npc:'Dona Iara',npcImg:'assets/rosa-dos-ventos.webp',sign:'Plaquinha das Terras do Brasil: 5 regiões, 26 estados e o Distrito Federal. Cuiabá é a capital de Mato Grosso.',animal:'Tucano',animalFact:'O tucano espalha sementes pela floresta e ajuda novas árvores a nascer.',tip:'Rios, regiões, capitais e biomas do Brasil.'},
+ amazonia:{sheet:'professor',npc:'Mestre Atlas',npcImg:'assets/npc-professor.webp',sign:'Plaquinha da floresta: “O rio que parou de cantar”. A samaúma é a rainha da floresta.',animal:'Arara-azul',animalFact:'A arara come frutos e espalha sementes voando longe pela floresta.',tip:'Clima equatorial, rios voadores, várzea e Encontro das Águas.'},
+ egito:{sheet:'professor',npc:'Escriba do Nilo',npcImg:'assets/npc-professor.webp',sign:'Plaquinha do deserto: sem o rio Nilo, quase não haveria cidades no Egito.',animal:'Camelo',animalFact:'O camelo guarda gordura na corcova e aguenta dias sem beber água no deserto.',tip:'Saara, delta, oásis e o Canal de Suez.'},
+ japao:{sheet:'professor',npc:'Guardiã do Templo',npcImg:'assets/npc-professor.webp',sign:'Plaquinha do templo: o Japão é um arquipélago no Anel de Fogo do Pacífico.',animal:'Macaco-da-neve',animalFact:'Macacos japoneses tomam banho em águas termais para fugir do frio.',tip:'Ilhas, vulcões, terremotos e tsunamis.'},
+ europa:{sheet:'explorador',npc:'Cavaleira do Castelo',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do castelo: Portugal e Espanha ficam na Península Ibérica, de frente para o Atlântico.',animal:'Lobo-europeu',animalFact:'Lobos voltaram a viver em várias florestas da Europa depois de quase sumirem.',tip:'Alpes, Danúbio, Mediterrâneo e clima temperado.'},
+ polo:{sheet:'explorador',npc:'Guardião do Gelo',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha do gelo: no Polo Norte, qualquer caminho leva para o sul.',animal:'Urso-polar',animalFact:'O urso-polar vive no Ártico. Pinguim é do hemisfério Sul, não daqui!',tip:'Aurora boreal, noite polar e sol da meia-noite.'},
+ everest:{sheet:'professor',npc:'Guia Sherpa',npcImg:'assets/npc-professor.webp',sign:'Plaquinha da montanha: o Everest tem cerca de 8.849 m, no Himalaia.',animal:'Panda-vermelho',animalFact:'O panda-vermelho vive nas florestas frias das montanhas da Ásia.',tip:'Altitude, geleiras, monções e placas tectônicas.'},
+ oceania:{sheet:'explorador',npc:'Navegadora do Pacífico',npcImg:'assets/npc-explorador-antigo.webp',sign:'Plaquinha da ilha: a Austrália é o maior país da Oceania; a capital é Camberra.',animal:'Canguru',animalFact:'O canguru carrega o filhote na bolsa e é símbolo da Austrália.',tip:'Ilhas do Pacífico, corais e vulcões.'}
 };
 /* Atividade da turma por bimestre (conteúdo de Geografia, sem repetir) */
 const CURRICULUM={
@@ -709,6 +709,11 @@ function evolutionStage(xp){
   return{key:'iniciante',name:'Explorador Iniciante'};
 }
 function heroImg(){const s=evolutionStage(player?player.xp:0);return artSrc(s.key+'-'+(player&&player.gender==='f'?'f':'m'))}
+/* Kit RPG top-down do Andrei: folhas 4x4 (linhas: frente, costas, esquerda, direita) */
+function heroSheet(){const s=evolutionStage(player?player.xp:0);return artSrc('kit-'+s.key+'-'+(player&&player.gender==='f'?'f':'m'))}
+function sheetStyle(src,row=0,col=0){return `background-image:url(${src});background-size:400% 400%;background-position:${col*100/3}% ${row*100/3}%;background-repeat:no-repeat`}
+const NPC_SHEET={professor:'kit-npc-professor',vilao:'kit-npc-vilao',explorador:'kit-npc-explorador'};
+function npcSheet(info){return artSrc(NPC_SHEET[info.sheet]||'kit-npc-professor')}
 function gradeSummary(){
   if(!player)return{count:0,avg:null};
   const mine=store.get('launches',[]).filter(l=>String(l.matricula)===String(player.matricula));
@@ -737,7 +742,7 @@ function claimMission(id){
   renderBoard();
 }
 let view='board'; // board | place
-let heroSpot={x:50,y:72,face:1};
+let heroSpot={x:50,y:72,face:1,dir:0,frame:0,moving:false};
 const SPOTS=[
  {id:'sign',x:16,y:66,icon:'🪧',label:'Plaquinha'},
  {id:'npc',x:36,y:62,icon:'💬',label:'NPC'},
@@ -754,7 +759,7 @@ function enterGame(){
 function showBoard(){view='board';renderBoard();window.scrollTo({top:0,behavior:'smooth'})}
 function goPlace(k){
   place=k;if(player){player.place=k;savePlayer()}
-  view='place';heroSpot={x:50,y:74,face:1};renderPlace();
+  view='place';heroSpot={x:50,y:74,face:1,dir:0,frame:0,moving:false};renderPlace();
   window.scrollTo({top:0,behavior:'smooth'});
   toast('Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k));
 }
@@ -768,7 +773,7 @@ function renderBoard(){
   $('#board').innerHTML=`
    <div class="board-top">
      <div class="hero-card">
-       <img class="hero-big" src="${heroImg()}" alt="Seu explorador">
+       <div class="hero-big sheet-hero" style="${sheetStyle(heroSheet(),0,0)}" role="img" aria-label="Seu explorador"></div>
        <div>
          <h2>${stage.name}</h2>
          <p class="note">Nível ${level(player.xp)} · ⭐ ${player.xp} XP · 🪙 ${player.coins} moedas</p>
@@ -793,6 +798,10 @@ function renderBoard(){
          return `<span class="${done?'done':ready?'ready':''}">${done?'✅':ready?'🎁':'⬜'} ${x.title}</span>`}).join('')}</div>
      </div>
    </div>
+   <div class="kit-map" role="group" aria-label="Mapa da Expedição">
+     <img src="${artSrc('kit-mapa')}" alt="Mapa RPG da Expedição Geo">
+     ${[['porto',86,78],['brasil',47,52],['amazonia',58,24],['egito',18,42],['japao',90,30],['europa',14,76],['polo',42,10],['everest',10,14],['oceania',74,62]].map(([k,x,y],i)=>`<button type="button" class="map-pin ${k===place?'current':''}" data-place="${k}" style="left:${x}%;top:${y}%" title="${PLACES[k].name}"><b>${i+1}</b><small>${PLACES[k].name}</small></button>`).join('')}
+   </div>
    <h2 class="board-title">🗺️ Tabuleiro da Expedição</h2>
    <p class="note board-sub">Toque num lugar para entrar. Dentro dele, ande com <b>setas/WASD</b> ou toque nos pontos: plaquinha, NPC, animal, baú e desafio. Perguntas sempre novas, sem repetir para você.</p>
    <div class="trail">${PLACE_ORDER.map((k,i)=>{
@@ -806,7 +815,7 @@ function renderBoard(){
        <small>${info.tip}</small>
      </button>`}).join('')}
    </div>`;
-  $$('#board .node').forEach(b=>b.onclick=()=>goPlace(b.dataset.place));
+  $$('#board .node,#board .map-pin').forEach(b=>b.onclick=()=>goPlace(b.dataset.place));
   const claim=$('#board [data-claim]');if(claim)claim.onclick=()=>claimMission(claim.dataset.claim);
   $('#sel-turma').onchange=e=>{player.turma=e.target.value;savePlayer();toast('Turma: '+player.turma)};
   $('#sel-bim').onchange=e=>{player.bimestre=+e.target.value;savePlayer();toast(player.bimestre+'º bimestre selecionado')};
@@ -825,10 +834,11 @@ function renderPlace(){
    </div>
    <div class="scene" id="scene" style="background-image:url(${p.img})" aria-label="Cenário de ${p.name}">
      <div class="scene-shade"></div>
+     ${[['kit-arvore',6,58,150],['kit-casa',24,56,120],['kit-barraca',47,55,110],['kit-fogueira',63,58,74],['kit-globo',84,55,76],['kit-arbusto',96,60,84],['kit-pedra',2,88,72],['kit-telescopio',97,86,82]].map(([n,x,y,h])=>`<img class="scene-decor" src="${artSrc(n)}" alt="" style="left:${x}%;top:${y}%;height:${h}px;z-index:${Math.round(y)}">`).join('')}
      ${SPOTS.map(s=>`<button type="button" class="spot" data-spot="${s.id}" style="left:${s.x}%;top:${s.y}%">
-        <span class="spot-icon">${s.id==='npc'?`<img src="${info.npcImg}" alt="">`:s.id==='chest'?`<img src="${artSrc('bau')}" alt="">`:s.icon}</span>
+        <span class="spot-icon kit">${s.id==='npc'?`<i class="sheet-npc" style="${sheetStyle(npcSheet(info),0,0)}"></i>`:s.id==='chest'?`<img src="${artSrc('kit-bau')}" alt="">`:s.id==='sign'?`<img src="${artSrc('kit-placa')}" alt="">`:s.id==='quiz'?`<img src="${artSrc('kit-portal')}" alt="">`:s.icon}</span>
         <small>${s.id==='npc'?info.npc:s.id==='animal'?info.animal:s.label}</small></button>`).join('')}
-     <img id="scene-hero" src="${heroImg()}" alt="Seu explorador">
+     <div id="scene-hero" style="${sheetStyle(heroSheet(),0,0)}" role="img" aria-label="Seu explorador"></div>
      <div id="scene-prompt" hidden></div>
    </div>
    <p class="note scene-hint">⌨️ Setas ou WASD para andar · <b>E</b> para interagir · no celular, toque no ponto para ir até ele.</p>
@@ -849,8 +859,9 @@ function positionHero(){
   const h=$('#scene-hero');if(!h)return;
   h.style.left=heroSpot.x+'%';h.style.top=heroSpot.y+'%';
   const scale=.78+(heroSpot.y-52)/40*.45;
-  h.style.height=Math.round(118*scale)+'px';
-  h.style.transform=`translate(-50%,-100%) scaleX(${heroSpot.face})`;
+  const hh=Math.round(132*scale);h.style.height=hh+'px';h.style.width=Math.round(hh*.72)+'px';
+  h.style.backgroundPosition=`${(heroSpot.moving?heroSpot.frame:0)*100/3}% ${heroSpot.dir*100/3}%`;
+  h.style.transform='translate(-50%,-100%)';
   h.style.zIndex=String(10+Math.round(heroSpot.y));
 }
 function nearestSpot(){
@@ -873,8 +884,8 @@ function walkToSpot(id,interact=false){
   clearInterval(walkTimer);
   walkTimer=setInterval(()=>{
     const dx=s.x-heroSpot.x,dy=(s.y+7)-heroSpot.y;
-    if(Math.abs(dx)<1.2&&Math.abs(dy)<1.2){clearInterval(walkTimer);positionHero();updatePrompt();if(interact)interactSpot(id);return}
-    heroSpot.face=dx<0?-1:1;
+    if(Math.abs(dx)<1.2&&Math.abs(dy)<1.2){clearInterval(walkTimer);heroSpot.moving=false;heroSpot.dir=0;positionHero();updatePrompt();if(interact)interactSpot(id);return}
+    heroSpot.face=dx<0?-1:1;heroSpot.dir=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);heroSpot.moving=true;heroSpot.frame=(heroSpot.frame+1)%4;
     heroSpot.x+=Math.max(-1.6,Math.min(1.6,dx*.18));
     heroSpot.y+=Math.max(-1.1,Math.min(1.1,dy*.18));
     heroSpot.x=Math.max(5,Math.min(95,heroSpot.x));
@@ -889,7 +900,7 @@ function interactSpot(id){
   if(id==='turma'){curriculumQuiz();return}
   if(id==='sign'){
     if(!player.signsRead.includes(place)){player.signsRead.push(place);savePlayer();reward(10,15,'Plaquinha lida!')}
-    openPanel('🪧 Plaquinha · '+p.name,`<img src="${artSrc('placa-missao')}" alt="" style="height:120px;object-fit:contain;display:block;margin:auto">
+    openPanel('🪧 Plaquinha · '+p.name,`<img src="${artSrc('kit-placa')}" alt="" style="height:120px;object-fit:contain;display:block;margin:auto">
       <p class="quiz-q">${info.sign}</p><p class="note">${info.tip}</p>
       <p><button class="primary" onclick="closePanel();quiz('${place}')">Fazer o desafio do lugar ➜</button></p>`);
     return;
@@ -913,7 +924,7 @@ function npcPanel(){
     lugar:`Estamos em ${p.name}, fase ${phaseOf(place)}. Cada fase tem perguntas novas, sem repetir, e vale mais XP e moedas.`
   };
   openPanel('💬 '+info.npc+' · '+p.name,`
-    <img src="${info.npcImg}" alt="${info.npc}" style="height:150px;object-fit:contain;display:block;margin:auto">
+    <div class="sheet-npc-big" style="${sheetStyle(npcSheet(info),0,0)}" role="img" aria-label="${info.npc}"></div>
     <div class="npc-log"><p class="npc-msg npc" id="npc-text">Olá, ${evolutionStage(player.xp).name}! Eu sou ${info.npc}. Pergunte o que quiser sobre ${p.name}, a missão ou a nota.</p></div>
     <div class="npc-chips">
       <button data-npc="dica">💡 Dica do lugar</button>
@@ -978,8 +989,10 @@ setInterval(()=>{
   if(!dx&&!dy)return;
   clearInterval(walkTimer);
   if(dx)heroSpot.face=dx<0?-1:1;
-  heroSpot.x=Math.max(5,Math.min(95,heroSpot.x+dx*1.15));
-  heroSpot.y=Math.max(54,Math.min(90,heroSpot.y+dy*.8));
+  heroSpot.dir=dx?(dx<0?2:3):(dy<0?1:0);heroSpot.moving=true;heroSpot.frame=(heroSpot.frame+1)%4;
+  let nx=Math.max(5,Math.min(95,heroSpot.x+dx*1.15)),ny=Math.max(56,Math.min(90,heroSpot.y+dy*.8));
+  const blocked=[[6,58],[24,56],[47,55],[63,58],[84,55]].some(([bx,by])=>Math.hypot(nx-bx,(ny-by)*1.7)<6);
+  if(!blocked){heroSpot.x=nx;heroSpot.y=ny}
   positionHero();updatePrompt();
 },30);
 /* Compatibilidade com painéis antigos */
