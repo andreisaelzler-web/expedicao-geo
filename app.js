@@ -654,12 +654,28 @@ function renderTeacher(tab){
    Cenário = acampamento na floresta tropical que ele mandou (mundo_rpg),
    personagem/NPC = spritesheets de movimento dele, placas/porta/baú/rosa
    dos ventos = assets RPG dele. Nada de personagem genérico desenhado. */
-/* Mundo ampliado: 1,8x mais espaço para andar (4680x2633). Todas as
-   posicoes abaixo foram escritas para 2600x1463 e sao escaladas juntas,
-   mantendo o alinhamento com a pintura dele. */
-const WORLD_SCALE=1.8;
-const WORLD={w:2600*WORLD_SCALE,h:1463*WORLD_SCALE};
-const heroPos={x:1050*WORLD_SCALE,y:1085*WORLD_SCALE,vx:0,vy:0,dir:1,moving:false,walkPhase:0,speed:0,face:'sul',dustT:0};
+/* Mundo RPG expansivo de verdade: 7600x4300, camera seguindo o aluno e
+   o cenario revelando conforme ele anda. A pintura dele vira o
+   acampamento central (2600x1463, sem esticar), cercado de floresta,
+   trilhas largas, rio e pontes para explorar em todas as direcoes.
+   Escala unica: personagem 250 de altura, barraca ~305, mesa ~150,
+   porta de missoes 310: tudo proporcional, nada gigante. */
+const WORLD={w:7600,h:4300};
+const CAMP={x:2500,y:1400,w:2600,h:1463};
+const SPAWN={x:CAMP.x+830,y:CAMP.y+1020};
+const heroPos={x:SPAWN.x,y:SPAWN.y,vx:0,vy:0,dir:1,moving:false,walkPhase:0,speed:0,face:'sul',dustT:0};
+/* Trilhas largas (corredores livres de ~300) ligando acampamento,
+   portais e pontes; arvores/pedras geradas nunca nascem nelas. */
+const PATHS=[
+ [[250,2550],[2350,2550],[3550,2525],[5100,2550],[6100,2620],[7350,2550]],
+ [[3550,2525],[3550,1500],[3550,900],[3550,300]],
+ [[3550,2525],[3800,3400],[4600,3600],[7350,3600]],
+ [[2350,2550],[1900,3600],[900,3850]],
+ [[5100,2550],[5850,2550]]
+];
+/* Rio a leste do acampamento: bloqueia, menos nas duas pontes. */
+const RIVER=[[6250,-60],[6700,-60],[6580,1400],[6780,2600],[6520,4360],[6080,4360],[6240,2800],[6040,1500]];
+const BRIDGES=[{x1:5980,y1:2560,x2:6980,y2:2540,r:150},{x1:5900,y1:3600,x2:6980,y2:3600,r:140}];
 let lastFrame=0;
 const cam={x:0,y:0}; let viewZoom=.65; const keys={}; let joyVec={x:0,y:0}, worldStarted=false, nearObj=null;
 const STORY=[
@@ -691,48 +707,48 @@ function advanceQuest(target){
  }
 }
 /* Portais no cenário, com os objetos RPG dele (porta, pin, globo, telescópio...) */
-/* Tamanhos finais em unidades do mundo, na mesma escala do personagem
-   (192 de altura): porta mais alta que ele, globo/telescopio na altura
-   do peito/cabeca, obelisco um pouco acima, pin menor. */
+/* Portais espalhados pelo mundo expansivo, na mesma escala do
+   personagem (250 de altura): porta mais alta que ele, globo e
+   telescopio na altura do peito/cabeca, obelisco um pouco abaixo. */
 const PORTALS=[
- {id:'missoes',label:'Missões',art:'porta-madeira',x:300,y:1120,w:154,h:252},
- {id:'minijogos',label:'Minijogos',art:'pin-missao',x:760,y:470,w:118,h:118},
- {id:'viajar',label:'Viajar',art:'globo',x:1700,y:1075,w:146,h:146},
- {id:'loja',label:'Loja',art:'telescopio',x:1360,y:720,w:146,h:146},
- {id:'construir',label:'Construir',art:'acampamento-icone',x:760,y:1330,w:152,h:152},
- {id:'ranking',label:'Ranking',art:'obelisco',x:1560,y:1210,w:124,h:192}
+ {id:'missoes',label:'Missões',art:'porta-madeira',x:2350,y:2550,w:190,h:310},
+ {id:'minijogos',label:'Minijogos',art:'pin-missao',x:3550,y:900,w:150,h:150},
+ {id:'viajar',label:'Viajar',art:'globo',x:5850,y:2550,w:185,h:185},
+ {id:'loja',label:'Loja',art:'telescopio',x:4300,y:2550,w:180,h:180},
+ {id:'construir',label:'Construir',art:'acampamento-icone',x:1900,y:3600,w:190,h:190},
+ {id:'ranking',label:'Ranking',art:'obelisco',x:4600,y:3600,w:155,h:240}
 ];
 const SIGNS=[
- {x:980,y:990,story:2,label:'Ler placa do rio',art:'placa-missao'},
- {x:1680,y:985,story:3,label:'Ler placa da samaúma',art:'placa-desafio'}
+ {x:CAMP.x+980,y:CAMP.y+990,story:2,label:'Ler placa do rio',art:'placa-missao'},
+ {x:CAMP.x+1680,y:CAMP.y+985,story:3,label:'Ler placa da samaúma',art:'placa-desafio'}
 ];
 /* NPCs do material dele: Mestre Atlas (professor guia), Capitão Rota
    (explorador antigo com mapa) e Dona Iara junto à cachoeira. */
 const NPCS=[
- {id:'atlas',name:'Mestre Atlas',x:1330,y:1045,sprite:'sprite-npc-professor',portrait:'assets/npc-professor.webp',label:'Conversar com Mestre Atlas'},
- {id:'rota',name:'Capitão Rota',x:1740,y:1165,sprite:'sprite-explorador-antigo',portrait:'assets/npc-explorador-antigo.webp',label:'Conversar com Capitão Rota'},
- {id:'iara',name:'Dona Iara',x:2020,y:705,sprite:null,portrait:null,label:'Conversar com Dona Iara'}
+ {id:'atlas',name:'Mestre Atlas',x:CAMP.x+1330,y:CAMP.y+1045,sprite:'sprite-npc-professor',portrait:'assets/npc-professor.webp',label:'Conversar com Mestre Atlas'},
+ {id:'rota',name:'Capitão Rota',x:5980,y:2820,sprite:'sprite-explorador-antigo',portrait:'assets/npc-explorador-antigo.webp',label:'Conversar com Capitão Rota'},
+ {id:'iara',name:'Dona Iara',x:CAMP.x+2020,y:CAMP.y+705,sprite:null,portrait:null,label:'Conversar com Dona Iara'}
 ];
 const NPC=NPCS[0];
 /* Animais RPG da Amazônia: andam/voam/nadam pelo mundo, cada um com
    curiosidade de Geografia e missão ligada à história. */
 const ANIMALS=[
- {id:'arara',name:'Arara-vermelha',home:{x:620,y:330},rx:340,ry:90,speed:.16,size:1.15,
+ {id:'arara',name:'Arara-vermelha',home:{x:1500,y:900},rx:520,ry:150,speed:.16,size:1.15,
   curiosity:'A arara-vermelha espalha sementes pela floresta voando quilômetros por dia. Sem ela, muitas árvores da Amazônia não nascem longe da árvore-mãe.',
   q:{t:'A arara voa da copa para o rio, rumo ao nascer do sol. Para que direção ela voa?',o:['Oeste','Leste','Sul','Norte'],a:1,why:'O sol nasce no leste. Na rosa dos ventos, leste fica à direita de quem olha para o norte.'}},
- {id:'tucano',name:'Tucano',home:{x:1180,y:300},rx:260,ry:70,speed:.22,size:1,
+ {id:'tucano',name:'Tucano',home:{x:4500,y:760},rx:460,ry:130,speed:.22,size:1,
   curiosity:'O bico enorme do tucano é leve, feito de queratina com espaços de ar. Ele alcança frutas nos galhos finos sem quebrar o galho.',
   q:{t:'O tucano mora na copa das árvores da Amazônia. Como se chama a camada mais alta da floresta?',o:['Sub-bosque','Dossel','Solo','Raiz'],a:1,why:'O dossel é o teto da floresta, formado pelas copas das árvores mais altas.'}},
- {id:'boto',name:'Boto-cor-de-rosa',home:{x:2180,y:860},rx:230,ry:120,speed:.2,size:1.25,
+ {id:'boto',name:'Boto-cor-de-rosa',home:{x:6420,y:1750},rx:150,ry:520,speed:.2,size:1.25,
   curiosity:'O boto-cor-de-rosa é o maior golfinho de rio do mundo e só existe nos rios da Amazônia. Na cheia, ele nada entre as árvores da floresta inundada.',
   q:{t:'O boto vive no rio Amazonas. Esse rio deságua em qual oceano?',o:['Pacífico','Atlântico','Índico','Ártico'],a:1,why:'O Amazonas atravessa o Norte do Brasil e deságua no Oceano Atlântico.'}},
- {id:'preguica',name:'Preguiça',home:{x:900,y:520},rx:120,ry:40,speed:.05,size:1.05,
+ {id:'preguica',name:'Preguiça',home:{x:1650,y:2050},rx:180,ry:60,speed:.05,size:1.05,
   curiosity:'A preguiça desce da árvore só uma vez por semana e se move tão devagar que algas crescem no pelo dela, deixando-a verde e camuflada.',
   q:{t:'A preguiça vive na floresta equatorial. Como é o clima da Amazônia?',o:['Frio e seco','Quente e úmido','Desértico','Polar'],a:1,why:'Perto da linha do Equador faz calor e chove muito: clima equatorial, quente e úmido.'}},
- {id:'onca',name:'Onça-pintada',home:{x:380,y:1050},rx:300,ry:150,speed:.13,size:1.3,
+ {id:'onca',name:'Onça-pintada',home:{x:1450,y:3350},rx:430,ry:220,speed:.13,size:1.3,
   curiosity:'A onça-pintada é o maior felino das Américas e adora nadar. As pintas de cada onça formam um desenho único, como uma impressão digital.',
   q:{t:'A onça precisa de muita floresta para caçar. O que acontece quando a floresta é desmatada?',o:['Ela ganha mais presas','Ela perde habitat e alimento','Nada muda','O rio cresce'],a:1,why:'Sem floresta, a onça perde abrigo e presas. Proteger o habitat protege o animal.'}},
- {id:'jacare',name:'Jacaré-açu',home:{x:1980,y:1260},rx:260,ry:60,speed:.1,size:1.35,
+ {id:'jacare',name:'Jacaré-açu',home:{x:6400,y:3300},rx:150,ry:260,speed:.1,size:1.35,
   curiosity:'O jacaré-açu é o maior jacaré das Américas, podendo passar de 4 metros. Ele regula os peixes do rio e abre caminho nas margens.',
   q:{t:'O jacaré vive na margem do rio. Na cheia, o rio Amazonas pode subir quantos metros?',o:['1 metro','5 metros','Mais de 10 metros','Não sobe'],a:2,why:'Na época das chuvas, o Amazonas pode subir mais de 10 metros e inundar a floresta.'}}
 ];
@@ -743,21 +759,20 @@ function animalPos(a,t=Date.now()){
  if(a.id==='preguica')return{x:a.home.x+Math.sin(s)*a.rx,y:a.home.y+Math.sin(s*2)*10,dir:Math.cos(s)>=0?1:-1};
  return{x:a.home.x+Math.cos(s)*a.rx,y:a.home.y+Math.sin(s*1.3)*a.ry,dir:Math.cos(s+1.57)>=0?1:-1,step:Math.sin(t/160)};
 }
-[PORTALS,SIGNS,NPCS].forEach(list=>list.forEach(o=>{o.x*=WORLD_SCALE;o.y*=WORLD_SCALE}));
-ANIMALS.forEach(a=>{a.home.x*=WORLD_SCALE;a.home.y*=WORLD_SCALE;a.rx*=WORLD_SCALE;a.ry*=WORLD_SCALE});
+/* Baus espalhados pelo mundo inteiro: explorar longe vale a pena. */
 const TREASURE_CHESTS=Array.from({length:24},(_,i)=>{
   const col=i%6,row=Math.floor(i/6);
-  return {id:i,x:(240+col*300+seeded(i+701)*170)*WORLD_SCALE,y:(260+row*330+seeded(i+801)*170)*WORLD_SCALE,label:'Abrir baú perdido '+(i+1)};
+  return {id:i,x:520+col*1220+seeded(i+701)*620,y:520+row*980+seeded(i+801)*480,label:'Abrir baú perdido '+(i+1)};
 });
 function foundChests(){return player?(player.chestsFound||[]):[]}
 /* Baú escondido de verdade: invisível de longe, só o mais perto aparece
    brilhando quando o aluno já está bem perto (bússola + quente/frio). */
-const CHEST_REVEAL_RADIUS=170*WORLD_SCALE;
+const CHEST_REVEAL_RADIUS=260;
 function chestReveal(chest,found,nearestId){
  if(found||!chest||chest.id!==nearestId)return 0;
  const d=chest.d??Math.hypot(chest.x-heroPos.x,chest.y-heroPos.y);
  if(d>CHEST_REVEAL_RADIUS)return 0;
- return Math.max(.25,Math.min(1,(CHEST_REVEAL_RADIUS-d)/(70*WORLD_SCALE)));
+ return Math.max(.25,Math.min(1,(CHEST_REVEAL_RADIUS-d)/95));
 }
 function nearestChest(){
   const open=TREASURE_CHESTS.filter(c=>!foundChests().includes(c.id));
@@ -772,8 +787,8 @@ function directionName(dx,dy){
 function huntInfo(){
   const c=nearestChest(); if(!c)return null;
   const dx=c.x-heroPos.x,dy=c.y-heroPos.y;
-  const temp=c.d<180*WORLD_SCALE?'🔥 Muito quente!':c.d<380*WORLD_SCALE?'♨️ Quente':c.d<700*WORLD_SCALE?'🌤️ Morno':c.d<1100*WORLD_SCALE?'❄️ Frio':'🧊 Muito frio';
-  return {chest:c,dx,dy,dir:directionName(dx,dy),temp,steps:Math.max(1,Math.round(c.d/28))};
+  const temp=c.d<280?'🔥 Muito quente!':c.d<560?'♨️ Quente':c.d<1050?'🌤️ Morno':c.d<1750?'❄️ Frio':'🧊 Muito frio';
+  return {chest:c,dx,dy,dir:directionName(dx,dy),temp,steps:Math.max(1,Math.round(c.d/38))};
 }
 let huntTick=0;
 function updateHuntHud(){
@@ -783,13 +798,40 @@ function updateHuntHud(){
   const info=huntInfo(),found=foundChests().length;
   if(!info){el.textContent='🏆 Todos os baús achados!';arrow.textContent='★';document.querySelectorAll('#compass .cdir').forEach(e=>e.classList.remove('active'));return}
   el.textContent=`${info.temp} · ande para ${info.dir} · ${found}/${TREASURE_CHESTS.length} baús`;
-  const comp=$('#compass');if(comp)comp.classList.toggle('hot',info.chest.d<380*WORLD_SCALE);
+  const comp=$('#compass');if(comp)comp.classList.toggle('hot',info.chest.d<560);
   const deg=Math.atan2(info.dy,info.dx)*180/Math.PI;
   arrow.style.transform=`rotate(${deg}deg)`;
   const abbr={norte:'N',nordeste:'NE',leste:'L',sudeste:'SE',sul:'S',sudoeste:'SO',oeste:'O',noroeste:'NO'}[info.dir];
   document.querySelectorAll('#compass .cdir').forEach(el=>el.classList.toggle('active',el.dataset.dir===abbr));
 }
 function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+/* ===== Floresta expansiva ao redor do acampamento =====
+   Arvores, pedras e arbustos gerados de forma deterministica pelo
+   mundo inteiro, sempre longe das trilhas, do rio, do acampamento e
+   dos pontos de interesse: caminho largo, sem prender o aluno. */
+function _distToPaths(x,y){
+ let d=Infinity;
+ for(const path of PATHS)for(let i=1;i<path.length;i++)
+  d=Math.min(d,_distSeg(x,y,path[i-1][0],path[i-1][1],path[i][0],path[i][1]));
+ return d;
+}
+const SCENERY=[];
+{
+ const keepOut=[...PORTALS,...NPCS,...SIGNS,SPAWN,
+  ...ANIMALS.map(a=>a.home)];
+ for(let gx=0;gx<23;gx++)for(let gy=0;gy<13;gy++){
+  const n=gx*31+gy*7;
+  const x=260+gx*330+seeded(n+11)*190,y=300+gy*330+seeded(n+23)*190;
+  if(x>CAMP.x-240&&x<CAMP.x+CAMP.w+240&&y>CAMP.y-240&&y<CAMP.y+CAMP.h+240)continue;
+  if(x>5920&&x<6920)continue; // rio e margens livres
+  if(_distToPaths(x,y)<330)continue;
+  if(keepOut.some(o=>Math.hypot(o.x-x,o.y-y)<400))continue;
+  const roll=seeded(n+37);
+  if(roll<.62)SCENERY.push({kind:'tree',x,y,s:.85+seeded(n+41)*.55,seed:n});
+  else if(roll<.78)SCENERY.push({kind:'rock',x,y,s:.8+seeded(n+43)*.7,seed:n});
+  else if(roll<.92)SCENERY.push({kind:'bush',x,y,s:.8+seeded(n+47)*.6,seed:n});
+ }
+}
 /* ===== Colisão sólida de verdade =====
    O personagem esbarra nas coisas: a colisão é nos pés dele (elipse),
    não num ponto, então ele não atravessa árvore, pedra, mesa, fogueira,
@@ -799,35 +841,44 @@ function seeded(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
    escaladas junto com o mundo. A ponte/píer e as pedras de travessia
    até a Dona Iara são andáveis; a água funda bloqueia. */
 // COLLISION_START
-const HERO_FOOT={rx:34,ry:16}; // pés do personagem de 192 de altura
-const _sc=v=>v*WORLD_SCALE;
-const _ellipse=(x,y,rx,ry)=>({type:'ellipse',x:_sc(x),y:_sc(y),rx:_sc(rx),ry:_sc(ry)});
-const _rect=(x,y,hw,hh,rot=0)=>({type:'rect',x:_sc(x),y:_sc(y),hw:_sc(hw),hh:_sc(hh),rot});
-const _capsule=(x1,y1,x2,y2,r)=>({type:'capsule',x1:_sc(x1),y1:_sc(y1),x2:_sc(x2),y2:_sc(y2),r:_sc(r)});
-const _poly=pts=>({type:'poly',pts:pts.map(([x,y])=>[_sc(x),_sc(y)])});
+const HERO_FOOT={rx:42,ry:19}; // pes do personagem de 250 de altura
+/* Formas do acampamento nas coordenadas da pintura (2600x1463),
+   deslocadas para onde a pintura fica no mundo. So a BASE de cada
+   objeto bloqueia (tronco, pe da barraca, mesa, fogueira): nada de
+   parede invisivel gigante prendendo o aluno. */
+const _ellipse=(x,y,rx,ry)=>({type:'ellipse',x:CAMP.x+x,y:CAMP.y+y,rx,ry});
+const _rect=(x,y,hw,hh,rot=0)=>({type:'rect',x:CAMP.x+x,y:CAMP.y+y,hw,hh,rot});
+const _capsule=(x1,y1,x2,y2,r)=>({type:'capsule',x1:CAMP.x+x1,y1:CAMP.y+y1,x2:CAMP.x+x2,y2:CAMP.y+y2,r});
+const _poly=pts=>({type:'poly',pts:pts.map(([x,y])=>[CAMP.x+x,CAMP.y+y])});
 const STATIC_SOLIDS=[
- // troncos das árvores (a copa fica por cima, o tronco bloqueia)
- _ellipse(55,760,88,430),_ellipse(955,805,102,112),_ellipse(1325,655,46,92),
- _ellipse(2385,825,92,155),_ellipse(2055,585,38,82),_ellipse(2225,665,42,88),
- // barraca, caixas, mochila e tronco caído
- _rect(620,790,335,138,-.03),_rect(255,945,185,92),_ellipse(930,900,56,46),
- _capsule(395,1175,765,1245,72),_ellipse(585,1215,92,78),
+ // bases dos troncos (a copa fica por cima, so o tronco esbarra)
+ _ellipse(90,1180,80,150),_ellipse(950,930,90,60),_ellipse(1330,700,34,55),
+ _ellipse(2385,960,70,110),_ellipse(2055,655,30,50),_ellipse(2225,735,36,58),
+ // barraca (base), caixas, mochila, tronco caido: corredores largos entre eles
+ _rect(620,880,245,48,-.03),_rect(260,985,115,48),_ellipse(930,920,40,32),
+ _capsule(470,1210,720,1255,38),_ellipse(585,1230,62,48),
  // fogueira com pedras e chaleira
- _ellipse(900,1125,125,68),
- // mesa do acampamento, banquinho e postes da cobertura
- _rect(1370,870,265,95),_ellipse(1210,975,72,46),
- // cachoeira e paredão de pedra
- _poly([[1530,430],[2240,430],[2260,720],[2075,775],[1890,705],[1665,775],[1505,560]]),
- // pedras soltas
- _ellipse(1045,1330,155,78),_ellipse(725,1250,92,46),_ellipse(1115,1165,72,36),
- _ellipse(2425,940,115,58),_ellipse(1855,905,58,32),
- // barco: o convés é andável (WALKWAYS); a água ao redor bloqueia
- // plantas e raízes dos cantos
- _ellipse(145,1370,230,115),_ellipse(2460,1370,230,115),
- // água funda do rio (margem bloqueia; píer e travessia liberam abaixo)
+ _ellipse(900,1145,78,42),
+ // mesa do acampamento e banquinho
+ _rect(1370,930,195,44),_ellipse(1210,995,46,28),
+ // cachoeira e paredao de pedra
+ _poly([[1650,520],[2140,520],[2155,665],[2075,695],[1890,650],[1720,695],[1620,600]]),
+ // pedras soltas e barco (casco solido; pier ao lado e andavel)
+ _ellipse(1045,1355,105,48),_ellipse(725,1270,62,32),_ellipse(1115,1185,48,24),
+ _ellipse(2425,965,78,38),_ellipse(1855,925,40,22),
+ _capsule(2140,990,2380,1035,38),
+ // plantas e raizes dos cantos da pintura
+ _ellipse(150,1400,160,68),_ellipse(2455,1400,160,68),
+ // agua funda da pintura (margem bloqueia; pier/travessia liberam)
  {type:'water',pts:[[1560,720],[1850,700],[2070,760],[2200,700],[2380,760],[2600,730],
    [2600,1463],[820,1463],[860,1280],[1120,1210],[1260,1160],[1450,1080],
-   [1560,930],[1510,800]].map(([x,y])=>[_sc(x),_sc(y)])},
+   [1560,930],[1510,800]].map(([x,y])=>[CAMP.x+x,CAMP.y+y])},
+ // rio expansivo a leste (pontes liberam a travessia)
+ {type:'water',pts:RIVER,bridges:true},
+ // floresta gerada: tronco de arvore, pedra e arbusto esbarram igual
+ ...SCENERY.map(o=>({type:'ellipse',x:o.x,y:o.y,
+   rx:o.kind==='tree'?36:o.kind==='rock'?58*o.s:52*o.s,
+   ry:o.kind==='tree'?17:o.kind==='rock'?26*o.s:21*o.s})),
 ];
 /* Áreas andáveis sobre a água: píer de madeira e pedras de travessia
    até a Dona Iara, na beira da cachoeira. Fora delas, é rio fundo. */
@@ -837,7 +888,7 @@ const WALKWAYS=[
  _capsule(2050,900,2020,712,52),
 ];
 const STEPPING_STONES=[[2050,900],[2035,805],[1985,725]]
- .map(([x,y])=>({x:_sc(x),y:_sc(y)}));
+ .map(([x,y])=>({x:CAMP.x+x,y:CAMP.y+y}));
 function _distSeg(px,py,x1,y1,x2,y2){
  const dx=x2-x1,dy=y2-y1,len2=dx*dx+dy*dy||1;
  const t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/len2));
@@ -878,9 +929,10 @@ function shapeDepth(shape,x,y){
   return Math.max(0,shape.r+hrx-d);
  }
  if(shape.type==='poly'||shape.type==='water'){
-  if(shape.type==='water'&&WALKWAYS.some(w=>w.type==='capsule'
+  if(shape.type==='water'&&(WALKWAYS.some(w=>w.type==='capsule'
       ?_distSeg(x,y,w.x1,w.y1,w.x2,w.y2)<=w.r
-      :_inPoly(x,y,w.pts)))return 0;
+      :_inPoly(x,y,w.pts))
+      ||(shape.bridges&&BRIDGES.some(b=>_distSeg(x,y,b.x1,b.y1,b.x2,b.y2)<=b.r))))return 0;
   const inside=_inPoly(x,y,shape.pts),d=_polyDist(x,y,shape.pts);
   return inside?d+hrx:Math.max(0,hrx-d);
  }
@@ -889,22 +941,22 @@ function shapeDepth(shape,x,y){
 function dynamicSolids(now=Date.now(),opts={}){
  const solids=[];
  // NPCs: corpo sólido, aluno conversa de perto sem atravessar
- NPCS.forEach(n=>solids.push({type:'ellipse',x:n.x,y:n.y,rx:30,ry:15}));
+ NPCS.forEach(n=>solids.push({type:'ellipse',x:n.x,y:n.y,rx:38,ry:18}));
  // animais grandes bloqueiam; arara/tucano voam e a preguiça fica no galho
  if(opts.animals!==false)ANIMALS.forEach(a=>{
   if(!['onca','jacare','boto'].includes(a.id))return;
   const pos=animalPos(a,now);
-  const r={onca:[82,30],jacare:[112,32],boto:[96,30]}[a.id];
+  const r={onca:[102,37],jacare:[138,39],boto:[118,37]}[a.id];
   solids.push({type:'ellipse',x:pos.x,y:pos.y,rx:r[0],ry:r[1]});
  });
  // base dos portais e das placas
- PORTALS.forEach(p=>solids.push({type:'ellipse',x:p.x,y:p.y,rx:p.w*.34,ry:17}));
- SIGNS.forEach(s=>solids.push({type:'ellipse',x:s.x,y:s.y,rx:36,ry:14}));
+ PORTALS.forEach(p=>solids.push({type:'ellipse',x:p.x,y:p.y,rx:p.w*.34,ry:20}));
+ SIGNS.forEach(s=>solids.push({type:'ellipse',x:s.x,y:s.y,rx:45,ry:17}));
  // baú revelado também é sólido; escondido, o aluno pode passar por cima
  const near=opts.chests===false?null:nearestChest();
  if(opts.chests!==false)TREASURE_CHESTS.forEach(c=>{
   if(chestReveal(c,foundChests().includes(c.id),near?near.id:null)>0)
-   solids.push({type:'ellipse',x:c.x,y:c.y,rx:42,ry:18});
+   solids.push({type:'ellipse',x:c.x,y:c.y,rx:52,ry:23});
  });
  return solids;
 }
@@ -922,7 +974,7 @@ function collides(x,y,now=Date.now()){return collisionDepth(x,y,now)>0}
 function placeChestsSafely(){
  TREASURE_CHESTS.forEach(c=>{
   if(!collides(c.x,c.y,Date.now(),{animals:false,chests:false}))return;
-  outer:for(let r=40;r<=720;r+=40){
+  outer:for(let r=50;r<=950;r+=50){
    for(let i=0;i<24;i++){
     const a=i/24*Math.PI*2,x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r*.7;
     if(!collides(x,y,Date.now(),{animals:false,chests:false})){c.x=x;c.y=y;break outer}
@@ -937,7 +989,7 @@ placeChestsSafely();
    aluno para dentro de algo, ele pode andar para fora (profundidade
    menor), nunca para mais fundo. */
 function moveHero(dx,dy,now=Date.now()){
- const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/7));
  for(let i=0;i<steps;i++){
   const sx=dx/steps,sy=dy/steps;
   const cur=collisionDepth(heroPos.x,heroPos.y,now);
@@ -983,7 +1035,7 @@ function storyIntro(){
  renderStoryChip();
  if(storyStage()===0)openPanel('🌿 O rio que parou de cantar',`<p class="quiz-q">Dona Iara chamou você para a Amazônia. Os rios perderam a voz, e só um explorador que conhece a floresta pode devolver o canto ao Amazonas.</p><p class="note">Ande com o joystick ou WASD/setas. Fale com o Mestre Atlas, leia as placas, conheça os animais, ache os baús e entre nos portais.</p><p><button class="primary" onclick="document.querySelector('#panel-wrap').hidden=true">Começar a explorar ➜</button></p>`);
 }
-function setWorldPlace(k){fadeAlpha=.92;heroPos.x=1050*WORLD_SCALE;heroPos.y=1085*WORLD_SCALE;cam.init=false;toast('✨ Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k)+'!')}
+function setWorldPlace(k){fadeAlpha=.92;heroPos.x=SPAWN.x;heroPos.y=SPAWN.y;heroPos.vx=0;heroPos.vy=0;cam.init=false;toast('✨ Você chegou a '+PLACES[k].name+' · Fase '+phaseOf(k)+'!')}
 function interactables(){
  return [...PORTALS.map(p=>({...p,kind:'portal',label:'Entrar em '+p.label})),
   ...SIGNS.map((s,i)=>({...s,kind:'sign',signIdx:i})),
@@ -1143,7 +1195,7 @@ function animalMission(animalId){
 }
 /* ===== Desenho dos animais RPG (elaborados, animados) ===== */
 function drawAnimal(ctx,a,x,y,pos){
- const s=a.size*.82,dir=pos.dir||1,t=Date.now();
+ const s=a.size*1.04,dir=pos.dir||1,t=Date.now();
  ctx.save();ctx.translate(x,y);ctx.scale(dir*s,s);ctx.lineCap='round';ctx.lineJoin='round';
  const shadow=(w)=>{ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(0,6,w,7,0,0,7);ctx.fill()};
  if(a.id==='arara'||a.id==='tucano'){
@@ -1297,7 +1349,7 @@ function drawAnimal(ctx,a,x,y,pos){
  ctx.restore();
  // nome quando perto
  const d=Math.hypot((x+cam.x)-heroPos.x,(y+cam.y)-heroPos.y);
- if(d<210*WORLD_SCALE){
+ if(d<330){
   ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';
   const label=(QUESTS[questStage()].target===a.id?'📜 ':'')+a.name;
   const w=ctx.measureText(label).width+22;
@@ -1327,9 +1379,9 @@ function drawWorld(){
  if(c.width!==innerWidth*dpr){c.width=innerWidth*dpr;c.height=innerHeight*dpr}
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const vw=innerWidth,vh=innerHeight;
- /* Visao aberta: camera afastada, personagem menor em relacao ao mundo.
-    Celular em pe ve ~1,7x mais cenario; paisagem/desktop ainda mais. */
- viewZoom=vw<vh?.58:(vw<900?.68:.78);
+ /* Camera RPG seguindo o aluno: personagem legivel (~145px no celular
+    em pe) e o cenario revelando conforme ele anda pelo mundo grande. */
+ viewZoom=vw<vh?.58:(vw<900?.66:.74);
  const viewW=vw/viewZoom,viewH=vh/viewZoom;
  ctx.setTransform(dpr*viewZoom,0,0,dpr*viewZoom,0,0);
  const lookX=heroPos.vx*.28,lookY=heroPos.vy*.28;
@@ -1340,14 +1392,60 @@ function drawWorld(){
  cam.x+=(tx-cam.x)*camK;cam.y+=(ty-cam.y)*camK;
  if(WORLD.w<viewW)cam.x=(WORLD.w-viewW)/2; if(WORLD.h<viewH)cam.y=(WORLD.h-viewH)/2;
  const X=x=>x-cam.x,Y=y=>y-cam.y;
- /* Cenário dele: acampamento na floresta tropical (mundo RPG explorável)
-    como base inteira do mundo — árvores, rio, cachoeira, barraca, píer. */
+ /* Chao da floresta expansiva: grama com manchas, trilhas largas de
+    terra, rio a leste com pontes e, no centro, o acampamento da
+    pintura dele sem esticar. So desenha o que a camera esta vendo. */
  const bg=imgs['mundo-amazonia'];
- ctx.fillStyle='#174d28';ctx.fillRect(0,0,viewW,viewH);
+ const gg=ctx.createLinearGradient(0,0,0,viewH);
+ gg.addColorStop(0,'#2c7a3e');gg.addColorStop(1,'#1d5c2e');
+ ctx.fillStyle=gg;ctx.fillRect(0,0,viewW,viewH);
+ for(let gx=Math.floor(cam.x/300);gx<=(cam.x+viewW)/300;gx++)
+  for(let gy=Math.floor(cam.y/300);gy<=(cam.y+viewH)/300;gy++){
+   const n=gx*131+gy*17,px=gx*300+seeded(n+3)*300,py=gy*300+seeded(n+5)*300;
+   ctx.fillStyle=seeded(n+7)>.5?'rgba(255,255,190,.05)':'rgba(0,60,20,.09)';
+   ctx.beginPath();ctx.ellipse(X(px),Y(py),120+seeded(n+9)*150,60+seeded(n+13)*80,seeded(n+15)*3,0,7);ctx.fill();
+   // tufos e florzinhas (decoracao baixa, pode passar por cima)
+   for(let i=0;i<4;i++){const fx=px+seeded(n+i*3+21)*260-130,fy=py+seeded(n+i*5+27)*260-130;
+    ctx.strokeStyle='#3f9e4d';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(X(fx),Y(fy));ctx.lineTo(X(fx)-6,Y(fy)-16);ctx.moveTo(X(fx),Y(fy));ctx.lineTo(X(fx)+6,Y(fy)-18);ctx.stroke();
+    if(seeded(n+i+33)>.72){ctx.fillStyle=['#ff7eb0','#ffd166','#fff'][i%3];
+     ctx.beginPath();ctx.arc(X(fx),Y(fy)-20,4.5,0,7);ctx.fill()}}
+  }
+ // trilhas de terra largas
+ for(const path of PATHS){
+  for(const [wdt,col] of [[300,'#8a6b42'],[262,'#b08c58'],[210,'#c2a06b']]){
+   ctx.strokeStyle=col;ctx.lineWidth=wdt;ctx.lineJoin='round';ctx.lineCap='round';
+   ctx.beginPath();path.forEach(([px,py],i)=>i?ctx.lineTo(X(px),Y(py)):ctx.moveTo(X(px),Y(py)));ctx.stroke();
+  }
+ }
+ // rio a leste
+ ctx.beginPath();RIVER.forEach(([px,py],i)=>i?ctx.lineTo(X(px),Y(py)):ctx.moveTo(X(px),Y(py)));ctx.closePath();
+ const rg=ctx.createLinearGradient(X(6050),0,X(6800),0);
+ rg.addColorStop(0,'#3fa8c9');rg.addColorStop(.5,'#57c2dc');rg.addColorStop(1,'#2f8fb4');
+ ctx.fillStyle=rg;ctx.fill();ctx.strokeStyle='#d9c08a';ctx.lineWidth=16;ctx.stroke();
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=4;
+ for(let i=0;i<26;i++){const ry2=((i*337+now*.03)%WORLD.h),rx2=6220+seeded(i+61)*380;
+  ctx.beginPath();ctx.moveTo(X(rx2),Y(ry2));ctx.quadraticCurveTo(X(rx2+34),Y(ry2+16),X(rx2+72),Y(ry2));ctx.stroke()}
+ // acampamento: pintura dele no tamanho certo, com sombra de clareira
+ ctx.fillStyle='rgba(0,40,15,.35)';
+ ctx.beginPath();ctx.ellipse(X(CAMP.x+CAMP.w/2),Y(CAMP.y+CAMP.h+26),CAMP.w*.52,64,0,0,7);ctx.fill();
  if(bg&&bg.complete&&bg.naturalWidth){
-  const sx=Math.max(0,cam.x)/WORLD.w*bg.naturalWidth,sy=Math.max(0,cam.y)/WORLD.h*bg.naturalHeight;
-  const sw=Math.min(viewW,WORLD.w)/WORLD.w*bg.naturalWidth,sh=Math.min(viewH,WORLD.h)/WORLD.h*bg.naturalHeight;
-  ctx.drawImage(bg,sx,sy,sw,sh,Math.max(0,-cam.x),Math.max(0,-cam.y),Math.min(viewW,WORLD.w),Math.min(viewH,WORLD.h));
+  const vx0=Math.max(cam.x,CAMP.x),vy0=Math.max(cam.y,CAMP.y);
+  const vx1=Math.min(cam.x+viewW,CAMP.x+CAMP.w),vy1=Math.min(cam.y+viewH,CAMP.y+CAMP.h);
+  if(vx1>vx0&&vy1>vy0)
+   ctx.drawImage(bg,(vx0-CAMP.x)/CAMP.w*bg.naturalWidth,(vy0-CAMP.y)/CAMP.h*bg.naturalHeight,
+    (vx1-vx0)/CAMP.w*bg.naturalWidth,(vy1-vy0)/CAMP.h*bg.naturalHeight,
+    X(vx0),Y(vy0),vx1-vx0,vy1-vy0);
+ }
+ // pontes de madeira sobre o rio
+ for(const b of BRIDGES){
+  const ang=Math.atan2(b.y2-b.y1,b.x2-b.x1),len=Math.hypot(b.x2-b.x1,b.y2-b.y1);
+  ctx.save();ctx.translate(X(b.x1),Y(b.y1));ctx.rotate(ang);
+  ctx.fillStyle='#8a5f36';ctx.fillRect(0,-118,len,236);
+  ctx.fillStyle='#a97643';
+  for(let px=8;px<len-40;px+=58)ctx.fillRect(px,-110,46,220);
+  ctx.fillStyle='#6d4826';ctx.fillRect(0,-128,len,16);ctx.fillRect(0,112,len,16);
+  ctx.restore();
  }
  const now=Date.now();
  STEPPING_STONES.forEach(st=>{const x=X(st.x),y=Y(st.y);
@@ -1355,6 +1453,44 @@ function drawWorld(){
   ctx.fillStyle='#8d99a0';ctx.beginPath();ctx.ellipse(x,y,52,20,0,0,7);ctx.fill();
   ctx.fillStyle='#aeb9bd';ctx.beginPath();ctx.ellipse(x-8,y-6,36,12,0,0,7);ctx.fill()});
  const entities=[];
+ SCENERY.forEach(o=>{
+  const x=X(o.x),y=Y(o.y);
+  if(x<-420||y<-520||x>viewW+420||y>viewH+160)return;
+  entities.push({y:o.y,draw:()=>{
+   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x,y+10,(o.kind==='tree'?86:66)*o.s,15*o.s,0,0,7);ctx.fill();
+   if(o.kind==='tree'){
+    const th=300*o.s;
+    ctx.fillStyle='#6b4423';ctx.beginPath();
+    ctx.moveTo(x-26*o.s,y);ctx.quadraticCurveTo(x-13*o.s,y-th*.52,x-8*o.s,y-th*.72);
+    ctx.lineTo(x+10*o.s,y-th*.72);ctx.quadraticCurveTo(x+15*o.s,y-th*.5,x+28*o.s,y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#54331a';ctx.lineWidth=5*o.s;
+    ctx.beginPath();ctx.moveTo(x,y-8);ctx.quadraticCurveTo(x-52*o.s,y+4,x-78*o.s,y+12);
+    ctx.moveTo(x,y-8);ctx.quadraticCurveTo(x+52*o.s,y+4,x+78*o.s,y+12);ctx.stroke();
+    const sway=Math.sin(now/1600+o.seed)*5;
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2+seeded(o.seed+i)*.8;
+     const cx2=x+Math.cos(a)*88*o.s+sway,cy2=y-th*.78+Math.sin(a)*44*o.s;
+     ctx.fillStyle=['#1e6b34','#2c8a44','#37a354','#256f3a'][i%4];
+     ctx.beginPath();ctx.arc(cx2,cy2,(74+seeded(o.seed+i+9)*36)*o.s,0,7);ctx.fill()}
+    ctx.fillStyle='#43b968';ctx.beginPath();ctx.arc(x-34*o.s+sway,y-th*.94,66*o.s,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,190,.16)';ctx.beginPath();ctx.arc(x-52*o.s+sway,y-th*1.0,40*o.s,0,7);ctx.fill();
+   }else if(o.kind==='rock'){
+    ctx.fillStyle='#7d8a90';ctx.beginPath();
+    ctx.moveTo(x-72*o.s,y+6);ctx.lineTo(x-46*o.s,y-52*o.s);ctx.lineTo(x+6*o.s,y-74*o.s);
+    ctx.lineTo(x+58*o.s,y-40*o.s);ctx.lineTo(x+74*o.s,y+6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#9fb0b6';ctx.beginPath();
+    ctx.moveTo(x-46*o.s,y-52*o.s);ctx.lineTo(x+6*o.s,y-74*o.s);ctx.lineTo(x+34*o.s,y-30*o.s);
+    ctx.lineTo(x-12*o.s,y-22*o.s);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#4c9a52';ctx.beginPath();ctx.ellipse(x+18*o.s,y-58*o.s,30*o.s,11*o.s,-.3,0,7);ctx.fill();
+   }else{
+    for(let i=0;i<5;i++){const bx=x+(i-2)*34*o.s,by=y-24*o.s-Math.abs(2-i)*-6;
+     ctx.fillStyle=['#2c8a44','#37a354','#1e6b34'][i%3];
+     ctx.beginPath();ctx.arc(bx,by,(38+seeded(o.seed+i)*16)*o.s,0,7);ctx.fill()}
+    ctx.fillStyle='#ff7eb0';
+    for(let i=0;i<5;i++){ctx.beginPath();
+     ctx.arc(x+(seeded(o.seed+i+4)*130-65)*o.s,y-(30+seeded(o.seed+i+8)*38)*o.s,5,0,7);ctx.fill()}
+   }
+  }});
+ });
  PORTALS.forEach(p=>entities.push({y:p.y,draw:()=>{
   const x=X(p.x),y=Y(p.y),pulse=1+Math.sin(now/380+p.x)*.02,im=imgs[p.art],sc=1;
   if(x<-220||y<-280||x>viewW+220||y>viewH+120)return;
@@ -1363,19 +1499,19 @@ function drawWorld(){
    ctx.save();ctx.translate(x,y);ctx.scale(pulse*sc,pulse*sc);
    ctx.drawImage(im,-p.w/2,-p.h,p.w,p.h);ctx.restore();
   }
-  if(Math.hypot(p.x-heroPos.x,p.y-heroPos.y)<330*WORLD_SCALE)drawLabel(ctx,x,y+10,p.label,false);
+  if(Math.hypot(p.x-heroPos.x,p.y-heroPos.y)<470)drawLabel(ctx,x,y+12,p.label,false);
  }}));
  SIGNS.forEach(s=>entities.push({y:s.y,draw:()=>{
   const x=X(s.x),y=Y(s.y),im=imgs[s.art];
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+6,30,7,0,0,7);ctx.fill();
-  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-56,y-88,112,84);
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+7,38,9,0,0,7);ctx.fill();
+  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-70,y-110,140,105);
  }}));
  NPCS.forEach(n=>entities.push({y:n.y,draw:()=>{
   const x=X(n.x),y=Y(n.y),quest=QUESTS[questStage()].target===n.id;
   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,42,12,0,0,7);ctx.fill();
   if(n.sprite){
    const talking=Math.floor(now/700)%4;
-   drawSprite(ctx,imgs[n.sprite],x,y+Math.sin(now/600+n.x)*2,184,2,true,heroPos.x<n.x?-1:1,talking*Math.PI/2);
+   drawSprite(ctx,imgs[n.sprite],x,y+Math.sin(now/600+n.x)*2,236,2,true,heroPos.x<n.x?-1:1,talking*Math.PI/2);
   }else{
    // Dona Iara: presença luminosa sobre o rio com a rosa dos ventos dele
    const im=imgs['rosa-dos-ventos'],bob=Math.sin(now/700)*8;
@@ -1390,7 +1526,7 @@ function drawWorld(){
    for(let i=0;i<8;i++){const a=now/900+i*2.4;
     ctx.beginPath();ctx.arc(x+Math.cos(a)*58,y-80+bob+Math.sin(a)*44,3,0,7);ctx.fill()}
   }
-  if(Math.hypot(n.x-heroPos.x,n.y-heroPos.y)<360*WORLD_SCALE)drawLabel(ctx,x,y+14,n.name,quest);
+  if(Math.hypot(n.x-heroPos.x,n.y-heroPos.y)<500)drawLabel(ctx,x,y+16,n.name,quest);
  }}));
  ANIMALS.forEach(a=>{const pos=animalPos(a,now);
   entities.push({y:pos.y,draw:()=>drawAnimal(ctx,a,X(pos.x),Y(pos.y),pos)})});
@@ -1407,7 +1543,7 @@ function drawWorld(){
    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y-36,86,0,7);ctx.fill();
    ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(x,y+8,34,9,0,0,7);ctx.fill();
    ctx.save();ctx.globalAlpha=reveal;
-   if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-46,y-78,92,92);
+   if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x-58,y-98,116,116);
    ctx.restore();
    ctx.save();ctx.globalAlpha=reveal;ctx.font='20px system-ui';ctx.textAlign='center';
    ctx.fillText('✨',x+34,y-64+Math.sin(now/300+ch.id)*5);ctx.restore();
@@ -1420,8 +1556,8 @@ function drawWorld(){
     :(player&&player.gender==='f'?'sprite-heroi-f':'sprite-heroi-m');
   const hx=X(heroPos.x),hy=Y(heroPos.y)-stepBob;
   const shadowScale=heroPos.moving?1-Math.abs(Math.sin(heroPos.walkPhase))*.18:1;
-  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(hx,Y(heroPos.y)+8,42*shadowScale,12*shadowScale,0,0,7);ctx.fill();
-  drawSprite(ctx,imgs[heroName],hx,hy,192,heroPos.moving?1:0,heroPos.moving,heroPos.dir,heroPos.walkPhase);
+  ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(hx,Y(heroPos.y)+9,54*shadowScale,15*shadowScale,0,0,7);ctx.fill();
+  drawSprite(ctx,imgs[heroName],hx,hy,250,heroPos.moving?1:0,heroPos.moving,heroPos.dir,heroPos.walkPhase);
  }});
  entities.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
  // vaga-lumes e folhas sobre o cenário dele
@@ -1460,10 +1596,15 @@ function drawMinimap(){
  const mctx=mm.getContext('2d'),w=mm.width,h=mm.height,now=Date.now();
  mctx.clearRect(0,0,w,h);
  const bg=imgs['mundo-amazonia'];
- if(bg&&bg.complete&&bg.naturalWidth){mctx.globalAlpha=.92;mctx.drawImage(bg,0,0,w,h);mctx.globalAlpha=1}
- else{mctx.fillStyle='#1e6b3a';mctx.fillRect(0,0,w,h);
-  mctx.strokeStyle='#4db6d9';mctx.lineWidth=9;mctx.beginPath();
-  mctx.moveTo(w*.55,h);mctx.quadraticCurveTo(w*.78,h*.45,w*.92,h*.1);mctx.stroke()}
+ mctx.fillStyle='#1e6b3a';mctx.fillRect(0,0,w,h);
+ mctx.strokeStyle='#c2a06b';mctx.lineWidth=2.4;mctx.lineJoin='round';
+ for(const path of PATHS){mctx.beginPath();
+  path.forEach(([px,py],i)=>{const q=minimapPoint(px,py,w,h);i?mctx.lineTo(q.x,q.y):mctx.moveTo(q.x,q.y)});mctx.stroke()}
+ mctx.beginPath();RIVER.forEach(([px,py],i)=>{const q=minimapPoint(px,py,w,h);i?mctx.lineTo(q.x,q.y):mctx.moveTo(q.x,q.y)});
+ mctx.closePath();mctx.fillStyle='#4db6d9';mctx.fill();
+ if(bg&&bg.complete&&bg.naturalWidth){
+  const c1=minimapPoint(CAMP.x,CAMP.y,w,h),c2=minimapPoint(CAMP.x+CAMP.w,CAMP.y+CAMP.h,w,h);
+  mctx.globalAlpha=.95;mctx.drawImage(bg,c1.x,c1.y,c2.x-c1.x,c2.y-c1.y);mctx.globalAlpha=1}
  mctx.fillStyle='rgba(3,24,32,.28)';mctx.fillRect(0,0,w,h);
  const dot=(x,y,r,fill,ring)=>{const p=minimapPoint(x,y,w,h);
   mctx.beginPath();mctx.arc(p.x,p.y,r,0,7);mctx.fillStyle=fill;mctx.fill();
@@ -1495,7 +1636,7 @@ function stepWorld(now=performance.now()){
   if(keys.a||keys.arrowleft)dx-=1; if(keys.d||keys.arrowright)dx+=1;
   if(keys.w||keys.arrowup)dy-=1; if(keys.s||keys.arrowdown)dy+=1;
   const len=Math.hypot(dx,dy);
-  const MAX_SPEED=350*WORLD_SCALE; // px/s: anda de verdade, igual em qualquer FPS
+  const MAX_SPEED=545; // px/s no mundo expansivo: atravessa a floresta sem arrastar
   let tx=0,ty=0;
   if(len>.08){const mag=Math.min(1,len);tx=dx/len*MAX_SPEED*mag;ty=dy/len*MAX_SPEED*mag;
    heroPos.face=directionName(dx,dy);
@@ -1516,7 +1657,7 @@ function stepWorld(now=performance.now()){
   }
   nearObj=interactables().map(o=>({...o,d:Math.hypot(o.x-heroPos.x,o.y-heroPos.y)})).sort((a,b)=>a.d-b.d)[0];
   const btn=$('#interact');
-  const interactRange=(nearObj&&nearObj.kind==='treasure'?130:150)*WORLD_SCALE;
+  const interactRange=nearObj&&nearObj.kind==='treasure'?175:205;
   if(nearObj&&nearObj.d<interactRange){btn.hidden=false;btn.textContent=nearObj.label}else btn.hidden=true;
  }
  if(++huntTick%12===0)updateHuntHud();
@@ -1545,7 +1686,7 @@ function startWorld(){
  $('#game').addEventListener('pointerdown',e=>{
   const wx=e.clientX/viewZoom+cam.x,wy=e.clientY/viewZoom+cam.y;
   const o=interactables().map(o=>({...o,d:Math.hypot(o.x-wx,o.y-wy)})).sort((a,b)=>a.d-b.d)[0];
-  if(o&&o.d<130*WORLD_SCALE){ if(Math.hypot(o.x-heroPos.x,o.y-heroPos.y)<230*WORLD_SCALE)doInteract(o); else toast('Chegue mais perto: '+o.label) }
+  if(o&&o.d<180){ if(Math.hypot(o.x-heroPos.x,o.y-heroPos.y)<300)doInteract(o); else toast('Chegue mais perto: '+o.label) }
  });
  requestAnimationFrame(stepWorld);
 }
