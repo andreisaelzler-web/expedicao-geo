@@ -55,7 +55,22 @@
     #btnCloseNpcDialog { width:44px; height:44px; min-width:44px; border-radius:999px; font-size:17px; font-weight:900;
       background:#7f1d1d; color:#fff; border:2px solid rgba(255,255,255,.35); flex:0 0 auto; cursor:pointer; }
     #npcDialogBox .npc-foot { flex:0 0 auto; }
+    /* Janelas/modais: nunca passam da tela; X grande sempre visivel no topo,
+       conteudo longo rola por dentro (computador e celular) */
+    [id^="modal"] { padding:12px; }
+    [id^="modal"] > div { max-height:min(92dvh, 940px) !important; }
+    .gq-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex:0 0 auto; }
+    .gq-modal-scroll { overflow-y:auto; -webkit-overflow-scrolling:touch; min-height:0; }
+    .gq-close { width:46px !important; height:46px !important; min-width:46px; min-height:46px;
+      border-radius:999px !important; font-size:19px !important; font-weight:900; line-height:1;
+      background:#b91c1c !important; color:#fff !important; border:2px solid rgba(255,255,255,.45) !important;
+      flex:0 0 auto; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 6px 18px rgba(0,0,0,.45); z-index:5; }
+    .gq-close:hover { background:#dc2626 !important; }
+    .gq-close-abs { position:absolute; top:10px; right:10px; }
     @media (max-width: 640px) {
+      [id^="modal"] { padding:14px 12px; }
+      [id^="modal"] > div { max-height:94dvh !important; }
       #npcDialogBox { width:96% !important; bottom:8px !important; max-height:60dvh; }
       #npcDialogBox .npc-shell { max-height:60dvh; padding:10px 12px; border-radius:20px; }
       #npcDialogBox .npc-portrait { width:42px; height:42px; border-radius:11px; }
@@ -212,7 +227,9 @@
 
   <!-- MODAL: Team Setup / Welcome -->
   <div id="modalSetup" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3">
-    <div class="glass rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto rpg-scroll">
+    <div class="glass rounded-3xl max-w-2xl w-full shadow-2xl relative" style="display:flex;flex-direction:column;overflow:hidden">
+      <button id="btnCloseSetup" class="gq-close gq-close-abs" aria-label="Fechar" title="Fechar (Esc)">✕</button>
+      <div class="gq-modal-scroll rpg-scroll p-5 sm:p-6">
       <div class="text-center mb-4">
         <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-2">RPG Educacional de Geografia</span>
         <h1 class="text-xl sm:text-2xl font-extrabold text-white">Bem-vindo ao GeoQuest: Ilha do Explorador!</h1>
@@ -232,20 +249,21 @@
       <button id="btnStartGame" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm shadow-lg active:scale-[0.99] transition">
         Começar Aventura na Ilha! 🚀
       </button>
+      </div>
     </div>
   </div>
 
   <!-- MODAL: Train Fast Travel -->
   <div id="modalTrain" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3">
-    <div class="glass rounded-3xl max-w-lg w-full p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
+    <div class="glass rounded-3xl max-w-lg w-full p-5 shadow-2xl" style="display:flex;flex-direction:column;overflow:hidden">
+      <div class="gq-modal-head mb-3">
         <div>
           <h2 class="text-lg font-extrabold text-amber-300">🚂 Expresso Geográfico</h2>
           <p class="text-xs text-slate-300">Escolha uma estação para viajar rapidamente pelo Continente.</p>
         </div>
-        <button id="btnCloseTrain" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-sm">✕</button>
+        <button id="btnCloseTrain" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
-      <div id="trainStations" class="space-y-2"></div>
+      <div id="trainStations" class="space-y-2 gq-modal-scroll rpg-scroll"></div>
     </div>
   </div>
 
@@ -255,7 +273,7 @@
       <div class="relative h-40 sm:h-52 w-full bg-slate-900 shrink-0">
         <img id="roomBgImg" src="" alt="Cenário" class="w-full h-full object-cover" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent"></div>
-        <button id="btnCloseRoom" class="absolute top-3 right-3 bg-slate-950/75 hover:bg-slate-900 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm border border-white/20">✕</button>
+        <button id="btnCloseRoom" class="gq-close gq-close-abs" aria-label="Fechar" title="Fechar (Esc)">✕</button>
         <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
           <div>
             <span id="roomThemeTag" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/30 text-amber-200 border border-amber-400/40"></span>
@@ -290,12 +308,12 @@
   <!-- MODAL: Island Builder -->
   <div id="modalBuild" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3">
     <div class="glass rounded-3xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
+      <div class="gq-modal-head mb-3">
         <div>
           <h2 class="text-lg font-extrabold text-white">🏗️ Construções da Sua Ilha</h2>
           <p class="text-xs text-slate-300">Evolua sua ilha usando as moedas ganhas nas missões de Geografia.</p>
         </div>
-        <button id="btnCloseBuild" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-sm">✕</button>
+        <button id="btnCloseBuild" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
       <div id="buildList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto rpg-scroll pr-1"></div>
     </div>
@@ -304,12 +322,12 @@
   <!-- MODAL: Equipment & Inventory -->
   <div id="modalEquip" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3">
     <div class="glass rounded-3xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
+      <div class="gq-modal-head mb-3">
         <div>
           <h2 class="text-lg font-extrabold text-white">🎒 Mochila, Loja e Equipamentos</h2>
           <p class="text-xs text-slate-300">Compre, pegue objetos na casa e equipe: espada, chapéu, capa e botas aparecem no seu personagem no mapa. Comprar já equipa (um item por parte do corpo).</p>
         </div>
-        <button id="btnCloseEquip" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-sm">✕</button>
+        <button id="btnCloseEquip" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
       <div id="equipList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto rpg-scroll pr-1"></div>
     </div>
@@ -318,12 +336,12 @@
   <!-- MODAL: Quests / Escape Rooms Directory -->
   <div id="modalQuests" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3">
     <div class="glass rounded-3xl max-w-2xl w-full p-5 shadow-2xl max-h-[88vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
+      <div class="gq-modal-head mb-3">
         <div>
           <h2 class="text-lg font-extrabold text-white">🧭 Salas de Escape Room (8 Biomas &amp; Regiões)</h2>
           <p class="text-xs text-slate-300">Vá até os portais no Continente ou clique em "Viajar" para iniciar o desafio.</p>
         </div>
-        <button id="btnCloseQuests" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-sm">✕</button>
+        <button id="btnCloseQuests" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
       <div id="questsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto rpg-scroll pr-1"></div>
     </div>
@@ -331,13 +349,13 @@
 
   <!-- MODAL: Help / Dialog -->
   <div id="modalInfo" class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3">
-    <div class="glass rounded-3xl max-w-md w-full p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-2">
-        <h2 id="infoTitle" class="text-base font-extrabold text-amber-300">Como Jogar</h2>
-        <button id="btnCloseInfo" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-xs">✕</button>
+    <div class="glass rounded-3xl w-full p-5 shadow-2xl" style="max-width:640px;display:flex;flex-direction:column;overflow:hidden">
+      <div class="gq-modal-head mb-2">
+        <h2 id="infoTitle" class="text-base sm:text-lg font-extrabold text-amber-300" style="padding-top:8px">Como Jogar</h2>
+        <button id="btnCloseInfo" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
-      <div id="infoBody" class="text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed"></div>
-      <div class="mt-4 flex items-center justify-between gap-2">
+      <div id="infoBody" class="text-xs sm:text-sm text-slate-200 space-y-2 leading-relaxed gq-modal-scroll rpg-scroll" style="padding-right:4px"></div>
+      <div class="mt-4 flex items-center justify-between gap-2" style="flex:0 0 auto">
         <button id="btnResetProgress" class="hidden text-xs px-3 py-1.5 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-500/30">Resetar Progresso</button>
         <button id="btnOkInfo" class="ml-auto text-xs px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Entendi!</button>
       </div>
@@ -1057,6 +1075,16 @@
     // ocupam este retângulo no centro do mundo, móveis proporcionais ao boneco.
     const ROOM = { x: WORLD_W/2 - 520, y: WORLD_H/2 - 390, w: 1040, h: 780 };
     const ROOM_CX = ROOM.x + ROOM.w/2, ROOM_CY = ROOM.y + ROOM.h/2;
+    // Sala de aula para ~35 alunos: 5 fileiras x 7 carteiras. A camera segue
+    // o explorador, entao no celular ve-se parte da sala e anda-se entre as
+    // fileiras; no computador a sala inteira cabe na tela.
+    const SCHOOL_DESK_COLS = [105, 243, 381, 519, 657, 795, 933];
+    const SCHOOL_DESK_ROWS = [318, 404, 490, 576, 662];
+    const SCHOOL_OWN_DESK = 17; // fileira do meio, carteira central
+    function schoolDeskPos(i) {
+      const row = Math.floor(i / 7), col = i % 7;
+      return { x: ROOM.x + SCHOOL_DESK_COLS[col], y: ROOM.y + SCHOOL_DESK_ROWS[row], row, col };
+    }
     const ANIMALS = [
       { id:'arara', name:'Arara Vermelha', img:GQ_IMG[0], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
         fact:'A arara-vermelha vive nas florestas e no Cerrado e espalha sementes voando — ela planta a floresta sem perceber!' },
@@ -1462,9 +1490,8 @@
         ny = Math.max(ROOM.y + 196, Math.min(ROOM.y + ROOM.h - 36, ny));
         // móveis/obstáculos sólidos: o boneco não atravessa cama, fogão, mesa...
         const solids = state.map === 'continent' ? [[ROOM_CX-70,ROOM.y+250,140,70]] : state.map === 'observatory' ? [[ROOM_CX-60,ROOM.y+392,120,70]] : state.map === 'npchouse' ? [[ROOM.x+72,ROOM.y+470,230,118]] : state.map === 'school' ? [
-          [ROOM_CX-180,ROOM.y+270,360,80],
-          [ROOM.x+98,ROOM.y+444,144,60],[ROOM.x+328,ROOM.y+444,144,60],[ROOM.x+568,ROOM.y+444,144,60],[ROOM.x+798,ROOM.y+444,144,60],
-          [ROOM.x+98,ROOM.y+574,144,60],[ROOM.x+328,ROOM.y+574,144,60],[ROOM.x+568,ROOM.y+574,144,60],[ROOM.x+798,ROOM.y+574,144,60]
+          [ROOM_CX-180,ROOM.y+184,360,62],
+          ...Array.from({length:35},(_,i)=>{ const d=schoolDeskPos(i); return [d.x-50,d.y-16,100,48]; })
         ] : state.map === 'house' ? [
           [ROOM.x+60,ROOM.y+286,276,134],[ROOM.x+434,ROOM.y+330,172,96],
           [ROOM.x+694,ROOM.y+320,300,114],[ROOM.x+72,ROOM.y+586,156,84],
@@ -2275,6 +2302,32 @@
       el.classList.add('hidden');
       el.classList.remove('flex');
     }
+    const MODAL_IDS = ['modalSetup','modalRoom','modalBuild','modalEquip','modalQuests','modalInfo','modalTrain'];
+    function closeAnyModal() {
+      // Fecha a janela aberta (a ultima da lista que estiver visivel) ou a conversa.
+      for (let i = MODAL_IDS.length - 1; i >= 0; i--) {
+        const el = document.getElementById(MODAL_IDS[i]);
+        if (el && !el.classList.contains('hidden')) {
+          if (MODAL_IDS[i] === 'modalSetup') document.getElementById('btnStartGame').click();
+          else closeModal(MODAL_IDS[i]);
+          return true;
+        }
+      }
+      if (activeNpc) { closeNpcDialog(); return true; }
+      return false;
+    }
+    function bindModalClose() {
+      MODAL_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', e => { if (e.target === el) closeAnyModal(); });
+      });
+      const setupX = document.getElementById('btnCloseSetup');
+      if (setupX) setupX.addEventListener('click', () => document.getElementById('btnStartGame').click());
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' || e.code === 'Escape') { if (closeAnyModal()) e.preventDefault(); }
+      });
+    }
 
     function renderSetupTeams() {
       const grid = document.getElementById('teamGrid');
@@ -2529,6 +2582,7 @@
 
     // --- Event Listeners ---
     function bindEvents() {
+      bindModalClose();
       window.addEventListener('resize', resizeCanvas);
       window.addEventListener('keydown', e => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -2905,7 +2959,7 @@
     function enterInterior(kind){
       closeNpcDialog();
       state.map=kind;
-      player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-92; player.target=null;
+      player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-(kind==='school'?50:92); player.target=null;
       SFX.open(); saveState(); updateHUD();
       showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore, colete cristais e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do Professor Andrei (E)':kind==='observatory'?'🔭 Observatório Astral — use o telescópio (E)':'🏠 Casa do Explorador — descanse na cama');
     }
@@ -3280,9 +3334,9 @@
         list.push({id:'cave_question',label:'Ler a pergunta gravada na pedra',x:ROOM_CX,y:ROOM.y+330,radius:105,
           onInteract:()=>openInfoModal('🪨 Pergunta da Caverna','<p><em>"Sou o desenho da Terra visto de cima, tenho escala, legenda e norte. Quem sou eu?"</em></p><p class="mt-2"><strong>Resposta: um mapa!</strong> Cavernas guardam a história da Terra nas rochas — estalactites crescem gota a gota, levando milhares de anos.</p>')});
       } else if(state.map==='school'){
-        list.push({id:'school_exit',label:'Sair da escola',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
-        list.push({id:'school_activities',label:'Ver atividades do Professor Andrei 📚',x:ROOM_CX,y:ROOM.y+360,radius:130,onInteract:openSchoolActivities});
-        list.push({id:'school_board',label:'Ler o quadro: atividade e entregas 🌎',x:ROOM_CX,y:ROOM.y+270,radius:150,
+        list.push({id:'school_exit',label:'Sair da escola',x:ROOM_CX,y:ROOM.y+ROOM.h-42,radius:95,onInteract:exitInterior});
+        list.push({id:'school_activities',label:'Ver atividades do Professor Andrei 📚',x:ROOM_CX,y:ROOM.y+222,radius:130,onInteract:openSchoolActivities});
+        list.push({id:'school_board',label:'Ler o quadro: atividade e entregas 🌎',x:ROOM_CX,y:ROOM.y+150,radius:190,
           onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
@@ -4157,6 +4211,25 @@
         try { localStorage.setItem('geoquest_deliveries', JSON.stringify(list)); } catch (e) {} }
       return !exists;
     }
+    // Alunos da turma da atividade atual: os cadastrados pelo Professor Andrei
+    // no painel (geoquest_teacher_students). Sem cadastro, a sala mostra uma
+    // turma de exemplo para nao ficar vazia; com cadastro, carteiras que
+    // sobrarem ficam vazias. Capacidade: 35 carteiras (34 colegas + a sua).
+    const GENERIC_CLASSMATES = ['Ana Clara','Miguel','Maria Eduarda','Arthur','Alice','Davi','Laura','Bernardo','Manuela','Heitor','Sophia','Theo','Isabella','Lorenzo','Helena','Gabriel','Valentina','Samuel','Eloá','Benício','Lorena','Joaquim','Cecília','Otávio','Antonella','Gael','Ayla','Ravi','Pietra','Noah','Maitê','Levi','Liz','Enzo'];
+    function classStudentsFor(activity) {
+      let registered = [];
+      try { registered = JSON.parse(localStorage.getItem('geoquest_teacher_students') || '[]'); } catch (e) {}
+      const seen = new Set(); const names = [];
+      (Array.isArray(registered) ? registered : []).forEach(st => {
+        const name = String(st && st.name || '').trim();
+        if (!name || String(st.turma || '') !== String(activity.turma || '')) return;
+        const key = name.toLowerCase();
+        if (seen.has(key) || key === String(state.heroName).trim().toLowerCase()) return;
+        seen.add(key); names.push(name);
+      });
+      if (names.length) return { names, generic: false, overflow: Math.max(0, names.length - 34) };
+      return { names: GENERIC_CLASSMATES.slice(), generic: true, overflow: 0 };
+    }
     function openSchoolBoard() {
       const act = currentActivity();
       const delivered = deliveriesFor(act.id);
@@ -4423,6 +4496,93 @@
       ctx.restore();
       drawBadge(x, y + 62, '🏫 Sala de Escola', 'rgba(146,64,14,.94)');
     }
+    // Aluno sentado na carteira, desenhado como estudante (nao morador adulto):
+    // cabeca, cabelo, tronco de uniforme/camiseta, bracos sobre o caderno.
+    // Aparencia varia de forma estavel pelo nome: pele, cabelo e roupa.
+    function drawSeatedStudent(dx, dy, name, index, timeSec) {
+      let hash = 0;
+      const seed = String(name) + '#' + index;
+      for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+      const pick = (arr, salt) => arr[(hash >>> salt) % arr.length];
+      const skin = pick(['#f6cfa5','#eebd93','#d99e6a','#b97a4a','#8a5a33','#6f4423'], 0);
+      const hairCol = pick(['#2b1a10','#4a2c14','#6b421f','#8a5a33','#1f2937','#a16207','#7c2d12'], 3);
+      const shirt = pick(['#2563eb','#16a34a','#dc2626','#f59e0b','#7c3aed','#0891b2','#db2777','#65a30d','#ea580c','#0f766e'], 6);
+      const hairStyle = (hash >>> 9) % 5; // 0 curto, 1 longo, 2 coque, 3 cacheado, 4 rabo de cavalo
+      const glasses = ((hash >>> 12) % 6) === 0;
+      const bob = Math.sin(timeSec * 1.9 + index * 1.37) * 1.3;
+      const headY = dy - 35 + bob;
+      ctx.save();
+      // cadeira atras do aluno
+      ctx.fillStyle = '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
+      ctx.fillStyle = '#8a5a33'; rr(dx - 27, dy - 29, 54, 10, 6); ctx.fill();
+      // cabelo longo atras dos ombros
+      if (hairStyle === 1) {
+        ctx.fillStyle = hairCol;
+        rr(dx - 21, headY - 8, 13, 42, 6); ctx.fill();
+        rr(dx + 8, headY - 8, 13, 42, 6); ctx.fill();
+      }
+      if (hairStyle === 4) {
+        ctx.fillStyle = hairCol;
+        ctx.beginPath(); ctx.ellipse(dx + 19, headY + 8, 7, 17, -0.25, 0, Math.PI * 2); ctx.fill();
+      }
+      // tronco sentado atras do tampo da carteira
+      const torso = ctx.createLinearGradient(dx, dy - 26, dx, dy + 8);
+      torso.addColorStop(0, shirt); torso.addColorStop(1, shirt);
+      ctx.fillStyle = torso;
+      ctx.beginPath();
+      ctx.moveTo(dx - 24, dy + 10);
+      ctx.quadraticCurveTo(dx - 25, dy - 18, dx - 12, dy - 24 + bob);
+      ctx.lineTo(dx + 12, dy - 24 + bob);
+      ctx.quadraticCurveTo(dx + 25, dy - 18, dx + 24, dy + 10);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2; ctx.stroke();
+      // gola
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.moveTo(dx - 8, dy - 23 + bob); ctx.lineTo(dx + 8, dy - 23 + bob); ctx.lineTo(dx, dy - 13 + bob); ctx.closePath(); ctx.fill();
+      // pescoco e cabeca
+      ctx.fillStyle = skin; rr(dx - 5, headY + 11, 10, 10, 4); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(dx, headY, 16.5, 17.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(dx - 16.5, headY + 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dx + 16.5, headY + 2, 4, 0, Math.PI * 2); ctx.fill();
+      // cabelo
+      ctx.fillStyle = hairCol;
+      if (hairStyle === 3) {
+        [[-12,-11],[0,-15],[12,-11],[-16,-3],[16,-3],[-6,-16],[7,-16]].forEach(o => {
+          ctx.beginPath(); ctx.arc(dx + o[0], headY + o[1], 8.5, 0, Math.PI * 2); ctx.fill();
+        });
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(dx, headY - 8, 17, 11.5, 0, Math.PI, Math.PI * 2);
+        ctx.quadraticCurveTo(dx + 17, headY - 1, dx + 13, headY - 5);
+        ctx.quadraticCurveTo(dx, headY - 13, dx - 13, headY - 5);
+        ctx.quadraticCurveTo(dx - 17, headY - 1, dx - 17, headY - 8);
+        ctx.closePath(); ctx.fill();
+        if (hairStyle === 2) { ctx.beginPath(); ctx.arc(dx, headY - 17, 7, 0, Math.PI * 2); ctx.fill(); }
+      }
+      // rosto: olhos (piscando), sorriso e bochechas
+      const blink = ((timeSec * 0.45 + index * 0.61) % 3.4) > 3.28;
+      ctx.strokeStyle = '#2b1a10'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      [-6, 6].forEach(o => {
+        ctx.beginPath();
+        if (blink) { ctx.moveTo(dx + o - 3, headY + 2); ctx.lineTo(dx + o + 3, headY + 2); }
+        else { ctx.moveTo(dx + o, headY); ctx.lineTo(dx + o, headY + 3.4); }
+        ctx.stroke();
+      });
+      ctx.beginPath(); ctx.arc(dx, headY + 6, 5.5, 0.25, Math.PI - 0.25); ctx.stroke();
+      ctx.fillStyle = 'rgba(244,114,182,.4)';
+      ctx.beginPath(); ctx.ellipse(dx - 10.5, headY + 7, 4, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(dx + 10.5, headY + 7, 4, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      if (glasses) {
+        ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(dx - 6.5, headY + 2, 5.6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(dx + 6.5, headY + 2, 5.6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(dx - 1, headY + 1); ctx.lineTo(dx + 1, headY + 1); ctx.stroke();
+      }
+      ctx.restore();
+      return { skin, shirt, bob };
+    }
     function drawSchoolInterior(timeSec) {
       const X = ROOM.x, Y = ROOM.y, W = ROOM.w, H = ROOM.h;
       ctx.save();
@@ -4430,82 +4590,80 @@
       ctx.fillStyle = '#8f6a42'; ctx.fillRect(X, Y, W, H);
       ctx.strokeStyle = 'rgba(120,72,20,.35)'; ctx.lineWidth = 3;
       for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.moveTo(X, Y + i * H / 10); ctx.lineTo(X + W, Y + i * H / 10); ctx.stroke(); }
-      const swall = ctx.createLinearGradient(0,Y,0,Y+240);
+      const swall = ctx.createLinearGradient(0,Y,0,Y+190);
       swall.addColorStop(0,'#e6d3ab'); swall.addColorStop(1,'#cdb287');
-      ctx.fillStyle = swall; ctx.fillRect(X, Y, W, 240);
+      ctx.fillStyle = swall; ctx.fillRect(X, Y, W, 190);
       ctx.strokeStyle='rgba(120,90,55,.35)'; ctx.lineWidth=2;
-      for(let xx=X+58;xx<X+W;xx+=58){ctx.beginPath();ctx.moveTo(xx,Y);ctx.lineTo(xx,Y+240);ctx.stroke();}
-      ctx.fillStyle='rgba(90,60,30,.18)'; ctx.fillRect(X,Y+196,W,44);
-      ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + 228, W, 14);
-      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(X + 230, Y + 42, 580, 168, 12); ctx.fill();
+      for(let xx=X+58;xx<X+W;xx+=58){ctx.beginPath();ctx.moveTo(xx,Y);ctx.lineTo(xx,Y+190);ctx.stroke();}
+      ctx.fillStyle='rgba(90,60,30,.18)'; ctx.fillRect(X,Y+150,W,40);
+      ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + 182, W, 12);
+      // quadro com titulo da atividade e quadrinhos de quem entregou
+      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(X + 230, Y + 24, 580, 150, 12); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 10; ctx.stroke();
       const boardAct = currentActivity();
       const boardDelivered = deliveriesFor(boardAct.id);
-      ctx.fillStyle = '#fef9c3'; ctx.font = '800 25px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🌎 GEOGRAFIA — Professor Andrei', X + W / 2, Y + 78);
-      ctx.font = '700 17px sans-serif'; ctx.fillStyle = '#93c5fd';
-      ctx.fillText(`📌 Atividade solicitada · ${boardAct.turma} · ${boardAct.bim}`, X + W / 2, Y + 104);
-      // titulo com quebra em ate 2 linhas
-      ctx.fillStyle = '#fef9c3'; ctx.font = '900 27px sans-serif';
-      const titleWords = String(boardAct.title).split(' '); const titleLines = [''];
-      titleWords.forEach(wd => { const last = titleLines[titleLines.length - 1];
-        if (ctx.measureText(last + ' ' + wd).width > 540 && titleLines.length < 2) titleLines.push(wd);
-        else titleLines[titleLines.length - 1] = (last + ' ' + wd).trim(); });
-      titleLines.forEach((line, i) => ctx.fillText(line, X + W / 2, Y + 136 + i * 30));
-      const namesY = Y + 136 + titleLines.length * 30 + 2;
-      ctx.font = '800 16px sans-serif'; ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef9c3'; ctx.font = '800 23px sans-serif';
+      ctx.fillText('🌎 GEOGRAFIA — Professor Andrei', X + W / 2, Y + 54);
+      ctx.font = '700 15.5px sans-serif'; ctx.fillStyle = '#93c5fd';
+      ctx.fillText(`📌 Atividade solicitada · ${boardAct.turma} · ${boardAct.bim}`, X + W / 2, Y + 76);
+      ctx.fillStyle = '#fef9c3'; ctx.font = '900 25px sans-serif';
+      let boardTitle = String(boardAct.title);
+      while (ctx.measureText(boardTitle).width > 545 && boardTitle.length > 8) boardTitle = boardTitle.slice(0, -2);
+      if (boardTitle !== String(boardAct.title)) boardTitle = boardTitle.trim() + '…';
+      ctx.fillText(boardTitle, X + W / 2, Y + 106);
       if (!boardDelivered.length) {
-        ctx.fillText('Entregaram: ninguém ainda — só o Professor Andrei marca!', X + W / 2, namesY + 16);
+        ctx.font = '800 15px sans-serif'; ctx.fillStyle = '#4ade80';
+        ctx.fillText('Entregaram: ninguém ainda — só o professor marca!', X + W / 2 - 30, Y + 140);
       } else {
-        // quadrinhos organizados com nome e marca de entregue
-        const cols = Math.min(4, boardDelivered.length);
-        const boxW = 132, boxH = 34, gap = 8;
-        const totalW = cols * boxW + (cols - 1) * gap;
-        boardDelivered.slice(0, 8).forEach((d, i) => {
-          const bx = X + W / 2 - totalW / 2 + (i % cols) * (boxW + gap);
-          const by = namesY + Math.floor(i / cols) * (boxH + 6);
+        const shown = boardDelivered.slice(0, 4);
+        const boxW = 132, boxH = 32, gap = 8;
+        const totalW = shown.length * boxW + (shown.length - 1) * gap;
+        shown.forEach((d, i) => {
+          const bx = X + W / 2 - totalW / 2 + i * (boxW + gap), by = Y + 120;
           ctx.fillStyle = 'rgba(20,83,45,.85)';
           ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 9); ctx.fill();
           ctx.strokeStyle = 'rgba(74,222,128,.85)'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = '#fef9c3'; ctx.font = '800 15px sans-serif';
+          ctx.fillStyle = '#fef9c3'; ctx.font = '800 14.5px sans-serif';
           let label = '✅ ' + d.student;
           while (ctx.measureText(label).width > boxW - 12 && label.length > 6) label = label.slice(0, -2);
           if (label !== '✅ ' + d.student) label = label.trim() + '…';
-          ctx.fillText(label, bx + boxW / 2, by + 22);
+          ctx.fillText(label, bx + boxW / 2, by + 21);
         });
-        if (boardDelivered.length > 8) {
-          ctx.fillStyle = '#bbf7d0'; ctx.font = '800 15px sans-serif';
-          ctx.fillText(`+${boardDelivered.length - 8} entregaram — abra o quadro (E) para ver todos`,
-            X + W / 2, namesY + 2 * (boxH + 6) + 16);
+        if (boardDelivered.length > shown.length) {
+          ctx.fillStyle = '#bbf7d0'; ctx.font = '800 13.5px sans-serif';
+          ctx.fillText(`+${boardDelivered.length - shown.length} entregaram — abra o quadro (E) para ver todos`, X + W / 2, Y + 168);
         }
       }
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X + 120, Y + 92, 40, 0, Math.PI * 2); ctx.fill();
+      // relogio e mapa na parede
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X + 120, Y + 84, 38, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
       ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; ctx.beginPath();
-      ctx.moveTo(X + 120, Y + 92); ctx.lineTo(X + 120, Y + 66); ctx.moveTo(X + 120, Y + 92); ctx.lineTo(X + 140, Y + 100); ctx.stroke();
-      ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(X + W - 196, Y + 44, 140, 120, 10); ctx.fill();
+      ctx.moveTo(X + 120, Y + 84); ctx.lineTo(X + 120, Y + 60); ctx.moveTo(X + 120, Y + 84); ctx.lineTo(X + 139, Y + 92); ctx.stroke();
+      ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(X + W - 196, Y + 36, 140, 112, 10); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W - 150, Y + 96, 34, 22, .4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(X + W - 96, Y + 122, 26, 17, -.3, 0, Math.PI * 2); ctx.fill();
-      shadow(X + W / 2, Y + 348, 190);
-      woodBox(X + W / 2 - 180, Y + 282, 360, 62, '#9a6a35', '#5b3a1e');
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + W / 2 - 120, Y + 252, 30, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W / 2 - 132, Y + 244, 14, 9, .5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(X + W / 2 - 104, Y + 262, 11, 7, -.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(X + W / 2 - 120, Y + 282); ctx.lineTo(X + W / 2 - 120, Y + 296); ctx.stroke();
-      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(X + W / 2 + 118, Y + 268, 15, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#166534'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 + 118, Y + 254); ctx.quadraticCurveTo(X + W / 2 + 128, Y + 244, X + W / 2 + 138, Y + 248); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 252, 104, 30, 5); ctx.fill();
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W - 150, Y + 86, 34, 22, .4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X + W - 96, Y + 112, 26, 17, -.3, 0, Math.PI * 2); ctx.fill();
+      // mesa do Professor Andrei
+      shadow(X + W / 2, Y + 244, 190);
+      woodBox(X + W / 2 - 180, Y + 190, 360, 52, '#9a6a35', '#5b3a1e');
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + W / 2 - 128, Y + 172, 21, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W / 2 - 136, Y + 166, 10, 6, .5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X + W / 2 - 115, Y + 179, 8, 5, -.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 - 128, Y + 193); ctx.lineTo(X + W / 2 - 128, Y + 202); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(X + W / 2 + 96, Y + 180, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#166534'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 + 96, Y + 168); ctx.quadraticCurveTo(X + W / 2 + 105, Y + 159, X + W / 2 + 114, Y + 163); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 168, 104, 26, 5); ctx.fill();
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
-      drawBadge(X + W / 2, Y + 382, '👨‍🏫 Mesa do Professor Andrei — ver atividades (E)', 'rgba(146,64,14,.94)');
-      // Professor Andrei (homem) só em horário de aula; fora dele, sala vazia com aviso
+      drawBadge(X + W / 2 - 196, Y + 222, '👨‍🏫 Mesa do Professor Andrei (E)', 'rgba(146,64,14,.94)');
+      // Professor Andrei (homem) só em horário de aula; fora dele, aviso de volta
       if (!professorPresent()) {
-        drawBadge(X + W / 2 + 214, Y + 250, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
+        drawBadge(X + W / 2 + 214, Y + 222, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
       }
       const profImg = professorPresent() ? imgs[GQ_IMG[48]] : null;
       if (profImg && profImg.complete && profImg.naturalWidth > 0) {
-        const ph = 212, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
-        const profX = X + W / 2 + 214, profFeet = Y + 356;
+        const ph = 184, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
+        const profX = X + W / 2 + 252, profFeet = Y + 246;
         const idleBob = Math.sin(timeSec * 2.1) * 1.8;
         ctx.save();
         ctx.fillStyle = 'rgba(0,0,0,.32)';
@@ -4515,87 +4673,102 @@
         ctx.scale(1, 1 + Math.sin(timeSec * 2.1) * 0.011);
         ctx.drawImage(profImg, -pw / 2, -ph, pw, ph);
         ctx.restore();
-        drawBadge(profX, profFeet - ph - 18, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
+        drawBadge(X + W / 2 + 214, Y + 222, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
       }
-      const deskCols = [X + 170, X + 400, X + 640, X + 870];
-      const classStudents = [
-        { img: 42, name: 'Iara' }, { img: 44, name: 'Lúcia' }, { img: 45, name: 'Caio' }, { img: 46, name: 'Marina' },
-        { img: 47, name: 'Zé' }, null, { img: 49, name: 'Clara' }, { img: 51, name: 'Theo' }
-      ];
-      [Y + 470, Y + 600].forEach((dy, row) => deskCols.forEach((dx, col) => {
-        const stu = classStudents[row * 4 + col];
-        shadow(dx, dy + 52, 86);
-        ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(dx - 34, dy + 26, 68, 34, 8); ctx.fill();
-        // aluno sentado na sua carteira (tronco/cabeça acima do tampo, pernas atrás da carteira)
-        if (stu) {
-          const simg = imgs[GQ_IMG[stu.img]];
-          if (simg && simg.complete && simg.naturalWidth > 0) {
-            const sh = 152, sw = sh * simg.naturalWidth / simg.naturalHeight;
-            ctx.save();
-            ctx.beginPath(); ctx.rect(dx - 72, dy - 158, 144, 144); ctx.clip();
-            ctx.drawImage(simg, dx - sw / 2, dy - 154, sw, sh + 54);
-            ctx.restore();
+      // 35 carteiras em 5 fileiras: alunos da turma sentados, vazias restantes
+      const turma = classStudentsFor(boardAct);
+      const classmates = turma.names.slice(0, 34);
+      const deliveredKeys = new Set(boardDelivered.map(d => String(d.student).trim().toLowerCase()));
+      let nextStudent = 0;
+      const deskPlaques = [];
+      for (let i = 0; i < 35; i++) {
+        const { x: dx, y: dy, row, col } = schoolDeskPos(i);
+        const own = i === SCHOOL_OWN_DESK;
+        const stuName = own ? null : (nextStudent < classmates.length ? classmates[nextStudent++] : null);
+        const delivered = own
+          ? deliveredKeys.has(String(state.heroName).trim().toLowerCase())
+          : !!(stuName && deliveredKeys.has(stuName.trim().toLowerCase()));
+        shadow(dx, dy + 40, 58);
+        let look = null;
+        if (stuName) look = drawSeatedStudent(dx, dy, stuName, i, timeSec);
+        else {
+          // cadeira vazia atras da carteira
+          ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
+          ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 27, dy - 29, 54, 10, 6); ctx.fill();
+          if (own) {
+            ctx.font = '19px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🎒', dx + 44, dy + 30);
           }
         }
-        woodBox(dx - 72, dy - 26, 144, 54, '#b07c42', '#6b421f');
-        // quadrinho/plaquinha com nome na carteira; verde com check se entregou
-        const deskDelivered = stu
-          ? boardDelivered.some(d => String(d.student).trim().toLowerCase() === stu.name.trim().toLowerCase())
-          : boardDelivered.some(d => String(d.student).trim().toLowerCase() === String(state.heroName).trim().toLowerCase());
-        ctx.fillStyle = deskDelivered ? 'rgba(20,83,45,.95)' : stu ? 'rgba(15,23,42,.88)' : 'rgba(146,64,14,.95)';
-        ctx.beginPath(); ctx.roundRect(dx - 56, dy + 30, 112, 26, 9); ctx.fill();
-        ctx.strokeStyle = deskDelivered ? 'rgba(74,222,128,.95)' : 'rgba(251,191,36,.65)';
-        ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#fef3c7'; ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText((deskDelivered ? '✅ ' : '') + (stu ? stu.name : '⭐ Sua carteira'), dx, dy + 48);
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(dx - 34, dy - 16, 68, 34, 4); ctx.fill();
-        ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2;
-        [-6, 2, 10].forEach(o => { ctx.beginPath(); ctx.moveTo(dx - 28, dy + o); ctx.lineTo(dx + 28, dy + o); ctx.stroke(); });
-        ctx.fillStyle = ['#ef4444','#3b82f6','#22c55e','#f59e0b'][(row + col) % 4];
-        ctx.beginPath(); ctx.roundRect(dx + 42, dy - 14, 20, 30, 4); ctx.fill();
-      }));
-      // Estante antiga de madeira com livros de lombada, globo e vela
-      ctx.save(); shadow(X + 112, Y + 518, 72);
-      ctx.fillStyle = '#4a2c14'; rr(X + 48, Y + 292, 128, 222, 9); ctx.fill();
-      ctx.fillStyle = '#6b421f'; rr(X + 58, Y + 302, 108, 202, 7); ctx.fill();
-      const spineCols = ['#7c2d12','#713f12','#365314','#1e3a5f','#581c87','#7f1d1d','#134e4a','#78350f'];
-      [318, 382, 446].forEach((sy, shelf) => {
-        ctx.fillStyle = '#3f2410'; ctx.fillRect(X + 58, Y + sy + 48, 108, 9);
-        let bx = X + 66;
-        for (let i = 0; i < 6; i++) {
-          const bw2 = 13 + ((i * 7 + shelf * 3) % 6), bh2 = 42 - ((i * 5 + shelf) % 9);
-          ctx.fillStyle = spineCols[(i + shelf * 3) % spineCols.length];
-          rr(bx, Y + sy + 48 - bh2, bw2, bh2, 3); ctx.fill();
-          ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.6; ctx.stroke();
-          ctx.strokeStyle = 'rgba(253,224,71,.75)'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(bx + 2, Y + sy + 56 - bh2); ctx.lineTo(bx + bw2 - 2, Y + sy + 56 - bh2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(bx + 2, Y + sy + 42); ctx.lineTo(bx + bw2 - 2, Y + sy + 42); ctx.stroke();
-          bx += bw2 + 3;
+        // tampo e frente da carteira
+        woodBox(dx - 62, dy - 18, 124, 30, own ? '#c08434' : '#b07c42', '#6b421f');
+        ctx.fillStyle = own ? '#9a6a35' : '#8a5a33'; rr(dx - 62, dy + 10, 124, 26, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(74,44,20,.65)'; ctx.lineWidth = 2; ctx.stroke();
+        if (own) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; rr(dx - 62, dy - 18, 124, 54, 8); ctx.stroke(); }
+        // caderno e livro sobre a carteira (vazia fica sem caderno aberto)
+        if (stuName || own) {
+          ctx.fillStyle = '#fff'; rr(dx - 27, dy - 14, 54, 24, 4); ctx.fill();
+          ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1.8;
+          [-7, 0, 7].forEach(o => { ctx.beginPath(); ctx.moveTo(dx - 21, dy + o); ctx.lineTo(dx + 21, dy + o); ctx.stroke(); });
+          if (delivered) {
+            ctx.fillStyle = '#16a34a'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✓', dx + 17, dy + 4);
+          }
+          ctx.fillStyle = ['#ef4444','#3b82f6','#22c55e','#f59e0b','#7c3aed','#0891b2','#db2777'][(row + col) % 7];
+          rr(dx + 36, dy - 13, 17, 24, 4); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(dx + 39, dy - 9, 11, 3);
         }
+        // bracos e maos do aluno sobre o caderno, lapis escrevendo
+        if (stuName && look) {
+          ctx.strokeStyle = look.shirt; ctx.lineWidth = 10; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(dx - 20, dy - 12 + look.bob); ctx.lineTo(dx - 24, dy + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx + 20, dy - 12 + look.bob); ctx.lineTo(dx + 15, dy + 1); ctx.stroke();
+          ctx.fillStyle = look.skin;
+          ctx.beginPath(); ctx.arc(dx - 24, dy + 3, 5.5, 0, Math.PI * 2); ctx.fill();
+          const writeX = dx + 15 + Math.sin(timeSec * 5.2 + i * 1.9) * 2.4;
+          ctx.beginPath(); ctx.arc(writeX, dy + 2, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.4;
+          ctx.beginPath(); ctx.moveTo(writeX, dy + 2); ctx.lineTo(writeX + 9, dy - 8); ctx.stroke();
+        }
+        deskPlaques.push({ dx, dy, own, stuName, delivered });
+      }
+      // plaquinhas com nome por ultimo, para o aluno da fileira da frente
+      // nao cobrir o nome da carteira de tras; verde com check se entregou
+      deskPlaques.forEach(({ dx, dy, own, stuName, delivered }) => {
+        ctx.fillStyle = delivered ? 'rgba(20,83,45,.96)' : own ? 'rgba(146,64,14,.96)' : stuName ? 'rgba(15,23,42,.92)' : 'rgba(71,52,32,.55)';
+        rr(dx - 56, dy + 12, 112, 22, 8); ctx.fill();
+        ctx.strokeStyle = delivered ? 'rgba(74,222,128,.95)' : own ? '#fde047' : 'rgba(251,191,36,.5)';
+        ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = stuName || own ? '#fef3c7' : 'rgba(254,243,199,.55)';
+        ctx.textAlign = 'center';
+        const full = own ? '⭐ Sua carteira' : stuName ? (delivered ? '✅ ' + stuName : stuName) : 'vazia';
+        let label = full;
+        ctx.font = '800 13px sans-serif';
+        while (ctx.measureText(label).width > 104 && label.length > 5) label = label.slice(0, -2);
+        if (label !== full) label = label.trim() + '…';
+        ctx.fillText(label, dx, dy + 27);
       });
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + 92, Y + 282, 17, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + 86, Y + 278, 8, 5, .5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(X + 92, Y + 298); ctx.lineTo(X + 92, Y + 308); ctx.stroke();
-      const candleGlow = ctx.createRadialGradient(X + 140, Y + 286, 3, X + 140, Y + 286, 44);
-      candleGlow.addColorStop(0, 'rgba(253,224,71,.55)'); candleGlow.addColorStop(1, 'rgba(253,224,71,0)');
-      ctx.fillStyle = candleGlow; ctx.beginPath(); ctx.arc(X + 140, Y + 286, 44, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fef3c7'; rr(X + 134, Y + 288, 12, 20, 3); ctx.fill();
-      ctx.fillStyle = '#f97316'; ctx.beginPath();
-      ctx.ellipse(X + 140, Y + 282 + Math.sin(timeSec * 10) * 1.4, 4.4, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      drawBadge(X + 112, Y + 540, '📚 Biblioteca', 'rgba(74,44,20,.92)');
-      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(ROOM_CX - 52, Y + H - 92, 104, 92, 10); ctx.fill();
+      // informacao da turma no fundo da sala
+      const seatedCount = classmates.length + 1;
+      drawBadge(X + 196, Y + H - 42,
+        turma.generic ? '👥 Turma de exemplo · cadastre os alunos no painel'
+          : `👥 ${boardAct.turma} · ${seatedCount} alunos · 35 carteiras${turma.overflow ? ` (+${turma.overflow} sem carteira)` : ''}`,
+        'rgba(15,23,42,.92)');
+      // porta de saida no fundo, centro
+      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(ROOM_CX - 52, Y + H - 72, 104, 72, 10); ctx.fill();
       ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(ROOM_CX + 34, Y + H - 46, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,44,20,.7)'; ctx.lineWidth = 2.4;
+      [-18, 0, 18].forEach(o => { ctx.beginPath(); ctx.moveTo(ROOM_CX + o, Y + H - 66); ctx.lineTo(ROOM_CX + o, Y + H - 6); ctx.stroke(); });
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(ROOM_CX + 34, Y + H - 36, 6, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 14; rr(X + 7, Y + 7, W - 14, H - 14, 22); ctx.stroke();
       ctx.restore();
-      drawBadge(ROOM_CX + 190, Y + H - 58, '🚪 Sair da escola', 'rgba(5,150,105,.95)');
+      drawBadge(ROOM_CX + 170, Y + H - 42, '🚪 Sair da escola', 'rgba(5,150,105,.95)');
     }
+
 
     snapNpcsToSchedule();
     window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,phaseInfo,darknessAt,setClock,advanceClock,npcSchedule,npcVisible,animalActive,commerceOpen,professorPresent,nextTrain,clockLabel,resolveCollisions,riverDistance,bridgeCorridor,bridgeDistance,riverRoute,BRIDGE_CORRIDORS,RIVER_PATH_NE,
-      switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,openSchoolBoard,currentActivity,deliveriesFor,registerDelivery,walkPose,drawWalkSprite,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
+      switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,openSchoolBoard,currentActivity,deliveriesFor,registerDelivery,classStudentsFor,schoolDeskPos,walkPose,drawWalkSprite,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
 
 
     // ================= ECONOMIA, MOCHILA, EQUIP VISÍVEL, CENÁRIO =================
@@ -5535,7 +5708,7 @@
       bindEvents();
       updateHUD();
       renderSetupTeams();
-      if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; }
+      if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - (state.map==='school'?50:92); }
       updateCompass(); updateMissionChip();
       if (state.setupDone) {
         closeModal('modalSetup');
