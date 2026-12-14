@@ -109,7 +109,7 @@ $('semAlunos').textContent=list.length?'Só você marca quem entregou.':'Nenhum 
 document.querySelectorAll('[data-aluno]').forEach(b=>b.onclick=()=>abrirAluno(b.dataset.aluno));
 $('notas').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<button class="${n===nota?'on':'ghost'}" data-nota="${n}">${n}</button>`).join('');
 document.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{nota=Number(b.dataset.nota);render();});
-const r=reward(nota);$('reward').textContent=`Nota ${nota} = +${r.coins} moedas · +${r.xp} XP`;
+const r=reward(nota);$('reward').innerHTML=`Nota ${nota} = +${r.coins} moedas · +${r.xp} XP<br><span style="color:#fde68a">🏆 Ao salvar, o aluno também pode desbloquear Recompensas da Sala exclusivas (capa, armadura, coroa, rastro, enfeites da carteira) — só quem entrega ganha, não vende por moedas.</span>`;
 const all=grades();$('gradesList').innerHTML=all.length?all.slice().reverse().map(x=>
 `<div>• <strong>${x.student}</strong> — ${x.activityTitle}: <strong>${Number(x.nota).toFixed(1)}</strong></div>`).join('')
 :'<p class="muted">Nenhuma nota ainda.</p>';}
@@ -161,7 +161,7 @@ if(g&&g.heroName===aluno){g.coins=(g.coins||0)+r.coins;g.xp=(g.xp||0)+r.xp;
 g.schoolGrades=[...(g.schoolGrades||[]),rec];g.schoolDone=[...new Set([...(g.schoolDone||[]),act.id])];
 save('geoquest_rpg_v2',g);}else save('geoquest_teacher_grades_extra',[...load('geoquest_teacher_grades_extra',[]),rec]);
 markDelivered(act,aluno,nota);syncToServer({type:'grade',...rec}).catch(()=>{});
-$('msg').innerHTML=`🎉 <strong>${aluno}</strong>: nota <strong>${nota} de 8</strong> (+${r.coins} moedas, +${r.xp} XP). ✅ Entregue.`;render();};
+$('msg').innerHTML=`🎉 <strong>${aluno}</strong>: nota <strong>${nota} de 8</strong> (+${r.coins} moedas, +${r.xp} XP). ✅ Entregue. 🏆 Recompensas da Sala serão desbloqueadas no jogo do aluno.`;render();};
 $('btnActivity').onclick=()=>{const title=$('actTitle').value.trim();if(!title)return;
 const act={id:'atv_prof_'+Date.now(),turma,bim:'1º bimestre',title,type:'caderno',
 desc:$('actDesc').value.trim()||'Faça no caderno e entregue ao Professor Andrei.'};
