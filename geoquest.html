@@ -93,7 +93,7 @@
       <button id="btnOpenQuests" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600/85 hover:bg-amber-500 active:scale-95 transition text-white">
         🧭 Salas <span id="hudRoomsDone" class="ml-0.5 opacity-90">0/8</span>
       </button>
-      <button id="btnTeacher" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700/85 hover:bg-emerald-600 active:scale-95 transition text-white">👩‍🏫 Professor</button>
+      <button id="btnTeacher" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700/85 hover:bg-emerald-600 active:scale-95 transition text-white">👨‍🏫 Prof. Andrei</button>
       <button id="btnZoom" title="Alternar Zoom da Câmera" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-700/85 hover:bg-slate-600 transition text-slate-100">🔍</button>
       <button id="btnSound" title="Ativar/Desativar Som" class="px-2 py-1.5 rounded-xl text-xs bg-slate-700/85 hover:bg-slate-600 transition">🔊</button>
       <button id="btnHelp" title="Ajuda e Controles" class="px-2 py-1.5 rounded-xl text-xs bg-slate-700/85 hover:bg-slate-600 transition">❓</button>
@@ -722,6 +722,9 @@
       y: 0.36 * WORLD_H,
       facing: 1,
       moving: false,
+      walkAmp: 0,
+      dirX: 0,
+      dirY: 1,
       animTime: 0,
       stepTimer: 0,
       target: null
@@ -856,13 +859,13 @@
         choices:[{label:'Onde fica a ponte?', reply:()=>'Segue a trilha até o rio e atravessa pela ponte de madeira, bem no meio da ilha. Do outro lado fica o bosque e a caverna.'},
                  {label:'Curiosidade do rio', reply:()=>'Rio não é só água: ele carrega sedimento, alimenta a horta e desenha o relevo. Quem mora na margem aprende a ler a correnteza.'}] },
       { id:'npc_raimundo', map:'island', name:'Seu Raimundo', role:'Agricultor da Horta', sheet:GQ_IMG[43],
-        baseX:0.715*2880, baseY:0.655*1620, patrolDx:70, patrolDy:20, speed:0.6,
+        baseX:0.615*2880, baseY:0.685*1620, patrolDx:70, patrolDy:20, speed:0.6,
         persona:{job:'agricultor', trait:'animado e orgulhoso da horta', home:'a casa ao lado dos canteiros', topic:'agricultura e solo', routine:'cuida dos canteiros de manhã e colhe no fim da tarde'},
         greeting:'Ô, explorador! Chegou na hora boa: a terra está cheirosa e os canteiros esperando semente. Quer aprender a plantar?',
         choices:[{label:'Como planto e colho?', reply:()=>'Vai até um canteiro vazio da horta, aperta E para plantar, rega para acelerar e volta quando estiver dourado para colher moedas e XP.'},
                  {label:'Por que o solo importa?', reply:()=>'Solo bom é mistura de rocha quebrada, matéria orgânica e água. Sem solo, não tem comida — Geografia pura debaixo dos pés!'}] },
       { id:'npc_lucia', map:'island', name:'Professora Lúcia', role:'Escola da Vila', sheet:GQ_IMG[44],
-        baseX:0.79*2880, baseY:0.465*1620, patrolDx:55, patrolDy:34, speed:0.7,
+        baseX:0.725*2880, baseY:0.455*1620, patrolDx:55, patrolDy:34, speed:0.7,
         persona:{job:'professora', trait:'curiosa e didática, adora perguntas', home:'a casa amarela da vila', topic:'mapas e escola', routine:'dá aula de manhã e passeia pela vila conversando com todo mundo'},
         greeting:'Que bom ver um explorador curioso por aqui! Na minha sala a gente aprende Geografia andando pela ilha. O que você quer descobrir hoje?',
         choices:[{label:'Me ensina algo de mapas', reply:()=>'Todo mapa tem escala, legenda e orientação. Sem isso, é só desenho bonito. A rosa dos ventos aponta o norte e salva qualquer trilha.'},
@@ -900,10 +903,10 @@
     // Rio pintado no fundo: caminho real da água (frações do mundo)
     const RIVER_PATH = [[0.345,0.265],[0.385,0.345],[0.43,0.415],[0.515,0.45],[0.595,0.475],[0.665,0.535],[0.74,0.62],[0.795,0.695]];
     const RIVER_PATH_NE = [[0.865,0.27],[0.805,0.355],[0.735,0.42],[0.665,0.475]];
-    const BRIDGE = { x: 0.66 * WORLD_W, y: 0.515 * WORLD_H, w: 280, h: 94 };
+    const BRIDGE = { x: 0.695 * WORLD_W, y: 0.565 * WORLD_H, w: 280, h: 94 };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
-    const FARM_PLOTS = [0,1,2,3,4,5].map(i => ({ x: (0.53 + (i%3)*0.06) * WORLD_W, y: (0.655 + Math.floor(i/3)*0.07) * WORLD_H }));
+    const FARM_PLOTS = [0,1,2,3,4,5].map(i => ({ x: (0.485 + (i%3)*0.055) * WORLD_W, y: (0.615 + Math.floor(i/3)*0.06) * WORLD_H }));
     const GROW_MS = 75000;
     // Sala interior em escala coerente com o personagem (104x130): casa e caverna
     // ocupam este retângulo no centro do mundo, móveis proporcionais ao boneco.
@@ -916,7 +919,7 @@
         fact:'O boto vive nos rios da Amazônia e usa sons para se orientar na água escura, como um sonar natural.' },
       { id:'preguica', name:'Preguiça do Bosque', img:GQ_IMG[4], map:'island', homeX:0.27*WORLD_W, homeY:0.56*WORLD_H, rx:60, ry:24, sp:0.12, size:78,
         fact:'A preguiça se move devagar para gastar pouca energia e desce da árvore só de vez em quando. Paciência é a estratégia dela.' },
-      { id:'onca', name:'Onça-Pintada', img:GQ_IMG[6], map:'island', homeX:0.82*WORLD_W, homeY:0.44*WORLD_H, rx:70, ry:44, sp:0.3, size:88,
+      { id:'onca', name:'Onça-Pintada', img:GQ_IMG[6], map:'island', homeX:0.855*WORLD_W, homeY:0.545*WORLD_H, rx:70, ry:44, sp:0.3, size:88,
         fact:'A onça-pintada é o maior felino das Américas e precisa de mata grande e rio limpo para caçar. Proteger o bioma protege ela.' },
       { id:'capivara', name:'Capivara da Ponte', emoji:'🦫', map:'island', homeX:0.545*WORLD_W, homeY:0.565*WORLD_H, rx:90, ry:36, sp:0.4, size:64,
         fact:'A capivara é o maior roedor do mundo, adora margem de rio e vive em grupo. Onde tem capivara tranquila, tem água por perto.' },
@@ -1261,7 +1264,9 @@
       }
       if (state.map === 'island') {
         // Rio pintado bloqueia; só atravessa pela ponte (com bordas/corrimao)
-        const onBridge = Math.abs(nx - BRIDGE.x) < BRIDGE.w / 2 && Math.abs(ny - BRIDGE.y) < BRIDGE.h / 2 - 14;
+        // corredor da ponte inclui as rampas de acesso nas duas margens
+        const bridgeLaneY = BRIDGE.y + 18 + (nx - BRIDGE.x) * 0.05;
+        const onBridge = nx > BRIDGE.x - 330 && nx < BRIDGE.x + 190 && Math.abs(ny - bridgeLaneY) < 36;
         if (!onBridge && riverDistance(nx, ny) < 46) { nx = player.x; ny = player.y; }
         // Mar ao redor da ilha: nao anda sobre a agua do oceano
         if (!onIslandLand(nx, ny)) { nx = player.x; ny = player.y; }
@@ -1332,11 +1337,15 @@
       const baseSpeed = hasEffect('speed') ? 330 : 260;
       if (mx !== 0 || my !== 0) {
         player.moving = true;
+        player.dirX = mx; player.dirY = my;
         if (Math.abs(mx) > 0.08) player.facing = mx > 0 ? 1 : -1;
         const [nx, ny] = resolveCollisions(player.x + mx * baseSpeed * dt, player.y + my * baseSpeed * dt);
+        const movedDist = Math.hypot(nx - player.x, ny - player.y);
         player.x = nx;
         player.y = ny;
-        player.animTime += dt * 9;
+        // ciclo de passos proporcional ao deslocamento real; amplitude entra suave
+        player.animTime += movedDist * 0.055;
+        player.walkAmp += (1 - player.walkAmp) * Math.min(1, dt * 10);
         player.stepTimer += dt;
         if (player.stepTimer > 0.32) {
           player.stepTimer = 0;
@@ -1344,7 +1353,9 @@
         }
       } else {
         player.moving = false;
-        player.animTime += dt * 2.5;
+        // parar suave: amplitude decai, sem congelar no meio do passo
+        player.walkAmp += (0 - player.walkAmp) * Math.min(1, dt * 8);
+        if (player.walkAmp < 0.01) player.walkAmp = 0;
       }
 
       // Update NPCs patrolling
@@ -1352,10 +1363,18 @@
         if (npc.map !== state.map) return;
         const wave = Math.sin(timeSec * npc.speed + idx * 2.1);
         const prevX = npc.currX ?? npc.baseX;
+        const prevY = npc.currY ?? npc.baseY;
         npc.currX = npc.baseX + wave * npc.patrolDx;
         npc.currY = npc.baseY + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16);
-        npc.facing = npc.currX >= prevX ? 1 : -1;
-        npc.animTime = (npc.animTime || 0) + dt * 5;
+        const vx = dt > 0 ? (npc.currX - prevX) / dt : 0;
+        const vy = dt > 0 ? (npc.currY - prevY) / dt : 0;
+        const spd = Math.hypot(vx, vy);
+        if (Math.abs(vx) > 2) npc.facing = vx > 0 ? 1 : -1;
+        npc.dirX = spd > 1 ? vx / spd : (npc.dirX || 0);
+        npc.dirY = spd > 1 ? vy / spd : (npc.dirY || 1);
+        const targetAmp = Math.min(1, spd / 26);
+        npc.walkAmp = (npc.walkAmp || 0) + (targetAmp - (npc.walkAmp || 0)) * Math.min(1, dt * 6);
+        npc.animTime = (npc.animTime || 0) + dt * (2 + spd * 0.16) * Math.max(0.15, npc.walkAmp);
       });
 
       // Collectibles auto-pickup
@@ -1622,15 +1641,9 @@
           const variant = fullKit ? imgs[GQ_IMG[eq.includes('cajado') ? 53 : 52]] : null;
           if (variant && variant.complete && variant.naturalWidth > 0) {
             const H = hh * 1.04, w = H * variant.naturalWidth / variant.naturalHeight;
-            const bob = player.moving ? Math.abs(Math.sin(player.animTime * 1.6)) * 4 : 0;
-            ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.32)';
-            ctx.beginPath(); ctx.ellipse(player.x, player.y + 6, 32, 11, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.translate(player.x, player.y + 8 - bob);
-            if (player.facing < 0) ctx.scale(-1, 1);
-            ctx.drawImage(variant, -w / 2, -H, w, H);
-            ctx.restore();
-            drawBadge(player.x, player.y - H - 14 - bob, state.heroName, 'rgba(15, 23, 42, 0.88)');
+            const pose = drawWalkSprite(variant, player.x, player.y, w, H, player.facing,
+              player.animTime, player.walkAmp, player.dirX, player.dirY);
+            drawBadge(player.x, player.y - H - 14 - pose.bob, state.heroName, 'rgba(15, 23, 42, 0.88)');
           } else {
             drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130);
             drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName);
@@ -1703,21 +1716,78 @@
       drawMinimap();
     }
 
+
+    // --- Ciclo de andar em camadas sobre sprite ilustrado unico ---
+    // Pernas (metades inferiores) alternam avanco/levantamento, tronco e cabeca
+    // balancam em contrafase com inclinacao leve; sombra pulsa com o passo.
+    // amp 0..1 entra/sai suave (parar sem congelar). Nada de estatua deslizando.
+    function walkPose(phase, amp) {
+      const s = Math.sin(phase), c = Math.cos(phase);
+      return {
+        step: s * amp,                    // -1..1 alternancia das pernas
+        liftL: Math.max(0, s) * amp,      // perna esquerda no ar
+        liftR: Math.max(0, -s) * amp,     // perna direita no ar
+        bob: Math.abs(c) * 5 * amp,       // sobe/desce 2x por ciclo
+        sway: s * 2.6 * amp,              // balanco lateral do tronco
+        tilt: s * 0.045 * amp,            // inclinacao do tronco
+        headTilt: -s * 0.03 * amp,
+        shadowScale: 1 - Math.abs(c) * 0.10 * amp
+      };
+    }
+    function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0) {
+      const pose = walkPose(phase, amp);
+      const k = h / 130;
+      ctx.save();
+      // sombra acompanhando o passo
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6 * k, w * 0.30 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(x, y + 8 * k - pose.bob * k);
+      if (facing < 0) ctx.scale(-1, 1);
+      const band = (fy0, fy1, dx, dy, rot) => {
+        const by = -h + fy0 * h, bh = (fy1 - fy0) * h;
+        ctx.save();
+        ctx.translate(dx, by + bh / 2 + dy);
+        if (rot) ctx.rotate(rot);
+        ctx.drawImage(img, sx, sy + fy0 * sh, sw, (fy1 - fy0) * sh, -w / 2, -bh / 2, w, bh);
+        ctx.restore();
+      };
+      const legBand = (side) => { // side -1 esquerda, +1 direita
+        const fy0 = 0.66, fy1 = 1.0;
+        const by = -h + fy0 * h, bh = (fy1 - fy0) * h;
+        const lift = side < 0 ? pose.liftL : pose.liftR;
+        const adv = (side < 0 ? pose.step : -pose.step) * 7 * k + leanX * 3 * k;
+        ctx.save();
+        ctx.translate(adv, by + bh / 2 - lift * 7 * k);
+        ctx.rotate((side < 0 ? pose.step : -pose.step) * 0.06 * amp);
+        ctx.drawImage(img, sx + (side < 0 ? 0 : sw / 2), sy + fy0 * sh, sw / 2, (fy1 - fy0) * sh,
+          side < 0 ? -w / 2 : 0, -bh / 2, w / 2, bh);
+        ctx.restore();
+      };
+      // ordem: pernas, tronco/braços (contrafase), cabeca
+      legBand(-1); legBand(1);
+      band(0.36, 0.72, pose.sway * k + leanX * 2 * k, leanY * 1.5 * k, pose.tilt + leanX * 0.03 * amp);
+      band(0.0, 0.42, pose.sway * 0.6 * k, -pose.bob * 0.25 * k, pose.headTilt);
+      ctx.restore();
+      return pose;
+    }
+    function drawWalkSprite(img, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0) {
+      if (!img || !img.complete || !img.naturalWidth) return walkPose(phase, amp);
+      return drawWalkBands(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, facing, phase, amp, leanX, leanY);
+    }
+
     // Morador ilustrado (imagem RPG própria, corpo inteiro) com sombra e balanço de andar
     function drawNpcSprite(npc, x, y, timeSec) {
       const img = imgs[npc.sheet];
       const H = 128; // altura coerente com o explorador (130)
-      const bob = Math.abs(Math.sin((npc.animTime || 0) * 1.6)) * 4;
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
-      ctx.beginPath(); ctx.ellipse(x, y + 6, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+      let bob = 0;
       if (img && img.complete && img.naturalWidth > 0) {
         const w = H * img.naturalWidth / img.naturalHeight;
-        ctx.translate(x, y + 8 - bob);
-        if ((npc.facing || 1) < 0) ctx.scale(-1, 1);
-        ctx.drawImage(img, -w / 2, -H, w, H);
+        const pose = drawWalkSprite(img, x, y, w, H, npc.facing || 1,
+          npc.animTime || 0, npc.walkAmp || 0, npc.dirX || 0, npc.dirY || 0);
+        bob = pose.bob;
       }
-      ctx.restore();
       drawBadge(x, y - H - 14 - bob, `💬 ${npc.name}`, 'rgba(15, 23, 42, 0.88)');
     }
 
@@ -1909,25 +1979,15 @@
       ctx.restore();
     }
     function drawCharacterSheet(sheet, x, y, drawW, drawH, facing, moving, animTime, label) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.beginPath();
-      ctx.ellipse(x, y + 4, 24, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
 
       if (sheet && sheet.complete && sheet.naturalWidth > 0) {
         const cols = 4, rows = 3;
         const fw = sheet.naturalWidth / cols;
         const fh = sheet.naturalHeight / rows;
-        const row = moving ? 1 : 0;
-        const col = Math.floor(animTime) % cols;
-
-        ctx.save();
-        ctx.translate(x, y + 10);
-        if (facing < 0) ctx.scale(-1, 1);
-        ctx.drawImage(sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
-        ctx.restore();
+        const row = 0;
+        const col = 0;
+        drawWalkBands(sheet, col * fw, row * fh, fw, fh, x, y + 2, drawW, drawH,
+          facing, animTime, player.walkAmp, player.dirX, player.dirY);
       } else {
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
@@ -2554,7 +2614,7 @@
       state.map=kind;
       player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-92; player.target=null;
       SFX.open(); saveState(); updateHUD();
-      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do professor (E)':'🏠 Casa do Explorador — descanse na cama');
+      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do Professor Andrei (E)':'🏠 Casa do Explorador — descanse na cama');
     }
     function exitInterior(){
       const was=state.map;
@@ -2624,9 +2684,9 @@
           onInteract:()=>openInfoModal('🪨 Pergunta da Caverna','<p><em>"Sou o desenho da Terra visto de cima, tenho escala, legenda e norte. Quem sou eu?"</em></p><p class="mt-2"><strong>Resposta: um mapa!</strong> Cavernas guardam a história da Terra nas rochas — estalactites crescem gota a gota, levando milhares de anos.</p>')});
       } else if(state.map==='school'){
         list.push({id:'school_exit',label:'Sair da escola',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
-        list.push({id:'school_activities',label:'Ver atividades do professor 📚',x:ROOM_CX,y:ROOM.y+360,radius:130,onInteract:openSchoolActivities});
-        list.push({id:'school_board',label:'Ler o quadro de Geografia 🌎',x:ROOM_CX,y:ROOM.y+270,radius:120,
-          onInteract:()=>openInfoModal('🌎 Quadro de Geografia','<p>Hoje tem atividade valendo <strong>nota de 0 a 8</strong>!</p><p class="mt-2">Faça no caderno, e o professor fotografa no <strong>Painel do Professor</strong> para lançar a nota, moedas e XP.</p>')});
+        list.push({id:'school_activities',label:'Ver atividades do Professor Andrei 📚',x:ROOM_CX,y:ROOM.y+360,radius:130,onInteract:openSchoolActivities});
+        list.push({id:'school_board',label:'Ler o quadro: atividade e entregas 🌎',x:ROOM_CX,y:ROOM.y+270,radius:150,
+          onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
         list.push({id:'house_bed',label:'Descansar na cama',x:ROOM.x+196,y:ROOM.y+360,radius:110,
@@ -2643,8 +2703,16 @@
     }
     function updateExpansion(dt,timeSec){
       ANIMALS.forEach((a,i)=>{
+        const prevX=a.currX, prevY=a.currY;
         a.currX=a.homeX+Math.sin(timeSec*a.sp+i*1.9)*a.rx;
         a.currY=a.homeY+Math.cos(timeSec*a.sp*0.8+i*2.3)*a.ry;
+        const vx=dt>0?(a.currX-prevX)/dt:0, vy=dt>0?(a.currY-prevY)/dt:0;
+        const spd=Math.hypot(vx,vy);
+        if(Math.abs(vx)>2) a.facing=vx>0?1:-1;
+        a.dirX=spd>1?vx/spd:(a.dirX||0); a.dirY=spd>1?vy/spd:(a.dirY||0);
+        const targetAmp=Math.min(1,spd/24);
+        a.walkAmp=(a.walkAmp||0)+(targetAmp-(a.walkAmp||0))*Math.min(1,dt*6);
+        a.animTime=(a.animTime||0)+dt*(2.5+spd*0.18)*Math.max(0.2,a.walkAmp);
       });
     }
     function drawExpansionGround(timeSec){
@@ -2686,64 +2754,69 @@
         ctx.beginPath(); ctx.ellipse(X, Y + 8, 34 + Math.sin(timeSec * 3 + X) * 4, 9, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       });
       ctx.restore();
-      // Ponte RPG de madeira sobre o canal pintado: sombra na água, tábuas, corrimão, postes
+      // Ponte RPG top-down/diagonal sobre o canal pintado: deck baixo visto de
+      // cima, tabuas no sentido da travessia, corrimao baixo, sombra na agua.
       (function drawBridge() {
-        const bx = BRIDGE.x - BRIDGE.w / 2, by = BRIDGE.y - BRIDGE.h / 2, bw = BRIDGE.w, bh = BRIDGE.h;
+        const cx = BRIDGE.x, cy = BRIDGE.y;
+        const bw = 236, bh = 62, skew = -20; // deck menor que o canal, inclinado como a arte
+        const deck = [[cx-bw/2+skew,cy-bh/2],[cx+bw/2+skew,cy-bh/2],[cx+bw/2-skew,cy+bh/2],[cx-bw/2-skew,cy+bh/2]];
         ctx.save();
-        // sombra projetada na água
-        ctx.fillStyle = 'rgba(8,47,73,.38)';
-        ctx.beginPath(); ctx.ellipse(BRIDGE.x, BRIDGE.y + bh / 2 + 16, bw / 2, 26, 0, 0, Math.PI * 2); ctx.fill();
-        // vigas laterais (arco leve)
-        ctx.fillStyle = '#6b421f';
+        // sombra suave na agua, deslocada para baixo
+        ctx.fillStyle = 'rgba(8,47,73,.30)';
         ctx.beginPath();
-        ctx.moveTo(bx, by + 18); ctx.quadraticCurveTo(BRIDGE.x, by - 8, bx + bw, by + 18);
-        ctx.lineTo(bx + bw, by + bh - 18); ctx.quadraticCurveTo(BRIDGE.x, by + bh + 8, bx, by + bh - 18);
+        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0]+8,pt[1]+18):ctx.moveTo(pt[0]+8,pt[1]+18));
         ctx.closePath(); ctx.fill();
-        // tábuas do piso com veio e pregos
-        const planks = 12;
-        for (let i = 0; i < planks; i++) {
-          const px = bx + 8 + i * (bw - 16) / planks, pw = (bw - 16) / planks - 4;
-          const lift = Math.sin((i + 0.5) / planks * Math.PI) * 10;
-          ctx.fillStyle = i % 2 ? '#a9743c' : '#9a6a35';
-          ctx.beginPath(); ctx.roundRect(px, by + 16 - lift, pw, bh - 32, 5); ctx.fill();
-          ctx.strokeStyle = 'rgba(90,55,20,.55)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(px + pw / 2, by + 24 - lift); ctx.lineTo(px + pw / 2, by + bh - 24 - lift); ctx.stroke();
-          ctx.fillStyle = '#4a2c14';
-          [[px + 5, by + 24 - lift], [px + pw - 5, by + 24 - lift], [px + 5, by + bh - 24 - lift], [px + pw - 5, by + bh - 24 - lift]]
-            .forEach(n => { ctx.beginPath(); ctx.arc(n[0], n[1], 2.6, 0, Math.PI * 2); ctx.fill(); });
+        // vigas de apoio nas margens
+        ctx.fillStyle = '#5b3a1e';
+        [[cx-bw/2+6,cy-6],[cx+bw/2-22,cy-6]].forEach(pt=>{
+          ctx.beginPath(); ctx.roundRect(pt[0],pt[1],16,26,5); ctx.fill(); });
+        // deck de tabuas transversais (sentido da travessia esquerda->direita)
+        ctx.beginPath();
+        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));
+        ctx.closePath();
+        const deckGrad = ctx.createLinearGradient(cx,cy-bh/2,cx,cy+bh/2);
+        deckGrad.addColorStop(0,'#b07c42'); deckGrad.addColorStop(0.55,'#9a6a35'); deckGrad.addColorStop(1,'#7c5226');
+        ctx.fillStyle = deckGrad; ctx.fill();
+        ctx.save(); ctx.clip();
+        const planks = 11;
+        for (let i=0;i<planks;i++){
+          const t=i/planks, xTop=cx-bw/2+skew+t*bw, xBot=cx-bw/2-skew+t*bw;
+          ctx.strokeStyle='rgba(74,44,20,.65)'; ctx.lineWidth=3;
+          ctx.beginPath(); ctx.moveTo(xTop,cy-bh/2); ctx.lineTo(xBot,cy+bh/2); ctx.stroke();
+          ctx.strokeStyle='rgba(232,197,145,.45)'; ctx.lineWidth=1.6;
+          ctx.beginPath(); ctx.moveTo(xTop+5,cy-bh/2+4); ctx.lineTo(xBot+5,cy+bh/2-4); ctx.stroke();
+          // veio da madeira ao longo da tabua
+          ctx.strokeStyle='rgba(90,55,20,.35)'; ctx.lineWidth=1.4;
+          const mx=(xTop+xBot)/2+bw/planks/2;
+          ctx.beginPath(); ctx.moveTo(mx-4,cy-bh/2+8); ctx.quadraticCurveTo(mx+3,cy,mx-3,cy+bh/2-8); ctx.stroke();
         }
-        // corrimãos com postes e corda/madeira
-        [-1, 1].forEach(side => {
-          const ry = side < 0 ? by + 8 : by + bh - 8;
-          ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(bx + 6, ry + (side < 0 ? 8 : -8));
-          ctx.quadraticCurveTo(BRIDGE.x, ry + (side < 0 ? -12 : 12), bx + bw - 6, ry + (side < 0 ? 8 : -8));
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(214,178,122,.9)'; ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(bx + 6, ry + (side < 0 ? 5 : -11));
-          ctx.quadraticCurveTo(BRIDGE.x, ry + (side < 0 ? -15 : 9), bx + bw - 6, ry + (side < 0 ? 5 : -11));
-          ctx.stroke();
-          for (let i = 0; i <= 4; i++) {
-            const px = bx + 14 + i * (bw - 28) / 4;
-            const lift = Math.sin(i / 4 * Math.PI) * 10;
-            const topY = ry + (side < 0 ? -lift : lift);
-            ctx.fillStyle = '#5b3a1e';
-            ctx.beginPath(); ctx.roundRect(px - 6, Math.min(topY, by + bh / 2) - (side < 0 ? 16 : 0), 12, 34, 5); ctx.fill();
-            ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.arc(px, topY - (side < 0 ? 16 : -18), 8, 0, Math.PI * 2); ctx.fill();
+        // faixa de luz no meio do deck
+        ctx.fillStyle='rgba(255,236,190,.14)';
+        ctx.fillRect(cx-bw/2,cy-12,bw,20);
+        ctx.restore();
+        ctx.strokeStyle='#54331a'; ctx.lineWidth=4;
+        ctx.beginPath();
+        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));
+        ctx.closePath(); ctx.stroke();
+        // corrimao baixo dos dois lados: postes curtos + barra fina
+        [-1,1].forEach(side=>{
+          const yEdge = cy + side*(bh/2-3), yRail = yEdge - 13;
+          const x0 = cx-bw/2 + (side<0?skew:-skew) + 8, x1 = cx+bw/2 + (side<0?skew:-skew) - 8;
+          ctx.strokeStyle='rgba(60,38,18,.55)'; ctx.lineWidth=5; ctx.lineCap='round';
+          ctx.beginPath(); ctx.moveTo(x0,yRail+4); ctx.lineTo(x1,yRail+4); ctx.stroke();
+          ctx.strokeStyle='#8a5a33'; ctx.lineWidth=5;
+          ctx.beginPath(); ctx.moveTo(x0,yRail); ctx.lineTo(x1,yRail); ctx.stroke();
+          ctx.strokeStyle='rgba(232,197,145,.8)'; ctx.lineWidth=1.8;
+          ctx.beginPath(); ctx.moveTo(x0,yRail-2); ctx.lineTo(x1,yRail-2); ctx.stroke();
+          for(let i=0;i<=4;i++){
+            const px=x0+(x1-x0)*i/4;
+            ctx.fillStyle='#6b421f';
+            ctx.beginPath(); ctx.roundRect(px-3.5,yRail,7,15,3); ctx.fill();
+            ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.arc(px,yRail-1,4.6,0,Math.PI*2); ctx.fill();
           }
         });
-        // lamparinas nos postes das pontas
-        [[bx + 14, by - 6], [bx + bw - 14, by - 6]].forEach(pt => {
-          const glow = ctx.createRadialGradient(pt[0], pt[1], 2, pt[0], pt[1], 42);
-          glow.addColorStop(0, 'rgba(253,224,71,.75)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
-          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(pt[0], pt[1], 42, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.roundRect(pt[0] - 7, pt[1] - 9, 14, 18, 4); ctx.fill();
-          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3; ctx.stroke();
-        });
         ctx.restore();
-        drawBadge(BRIDGE.x, by - 34, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
+        drawBadge(cx, cy-bh/2-26, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
       })();
       // Boca da caverna
       ctx.save();
@@ -2753,25 +2826,79 @@
       [[-84,-8],[88,-4],[70,-34]].forEach(o=>{ctx.beginPath();ctx.moveTo(CAVE_ENTRANCE.x+o[0],CAVE_ENTRANCE.y+o[1]-20);ctx.lineTo(CAVE_ENTRANCE.x+o[0]+10,CAVE_ENTRANCE.y+o[1]);ctx.lineTo(CAVE_ENTRANCE.x+o[0]-10,CAVE_ENTRANCE.y+o[1]);ctx.closePath();ctx.fill();});
       ctx.restore();
       drawBadge(CAVE_ENTRANCE.x,CAVE_ENTRANCE.y+34,'🕳️ Caverna dos Cristais','rgba(28,25,23,.92)');
-      // Horta: canteiros
-      drawBadge(FARM_PLOTS[1].x,FARM_PLOTS[0].y-86,'🌾 Horta da Vila','rgba(21,101,52,.92)');
-      FARM_PLOTS.forEach((plot,i)=>{
+      // Horta RPG pintada: canteiros em perspectiva (trapezio), moldura de
+      // madeira, terra fofa com sulcos, cerca baixa e regador ao lado.
+      (function drawFarm() {
+        const fx0=FARM_PLOTS[0].x-92, fy0=FARM_PLOTS[0].y-62;
+        const fx1=FARM_PLOTS[5].x+92, fy1=FARM_PLOTS[5].y+58;
         ctx.save();
-        ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(plot.x,plot.y+34,70,15,0,0,Math.PI*2); ctx.fill();
-        // moldura de madeira do canteiro
-        ctx.fillStyle='#7c4a24'; ctx.beginPath(); ctx.roundRect(plot.x-66,plot.y-34,132,68,12); ctx.fill();
-        ctx.strokeStyle='#4a2c14'; ctx.lineWidth=4; ctx.stroke();
-        // terra fofa com sulcos
-        ctx.fillStyle='#5b3a1e'; ctx.beginPath(); ctx.roundRect(plot.x-56,plot.y-25,112,50,9); ctx.fill();
-        ctx.strokeStyle='rgba(146,96,48,.9)'; ctx.lineWidth=5; ctx.lineCap='round';
-        [-14,0,14].forEach(dy=>{ctx.beginPath();ctx.moveTo(plot.x-46,plot.y+dy);ctx.quadraticCurveTo(plot.x,plot.y+dy-4,plot.x+46,plot.y+dy);ctx.stroke();});
-        ctx.fillStyle='rgba(255,255,255,.14)';
-        [-32,-8,18,40].forEach(dx=>{ctx.beginPath();ctx.arc(plot.x+dx,plot.y-12+((dx*7)%17),3,0,Math.PI*2);ctx.fill();});
-        // estacas dos cantos
-        ctx.fillStyle='#4a2c14';
-        [[-62,-30],[54,-30],[-62,22],[54,22]].forEach(o=>{ctx.beginPath();ctx.roundRect(plot.x+o[0],plot.y+o[1],9,16,3);ctx.fill();});
+        // cerca baixa ao redor da horta
+        ctx.strokeStyle='#8a5a33'; ctx.lineWidth=5; ctx.lineCap='round';
+        [[fx0,fy0,fx1,fy0],[fx0,fy1,fx1,fy1]].forEach(l=>{
+          ctx.beginPath(); ctx.moveTo(l[0],l[1]); ctx.lineTo(l[2],l[3]); ctx.stroke();
+          ctx.strokeStyle='rgba(232,197,145,.7)'; ctx.lineWidth=1.8;
+          ctx.beginPath(); ctx.moveTo(l[0],l[1]-2); ctx.lineTo(l[2],l[3]-2); ctx.stroke();
+          ctx.strokeStyle='#8a5a33'; ctx.lineWidth=5; });
+        for(let x=fx0;x<=fx1;x+=46){ [fy0,fy1].forEach(y=>{
+          ctx.fillStyle='#6b421f'; ctx.beginPath(); ctx.roundRect(x-3,y-9,7,18,3); ctx.fill();
+          ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.arc(x,y-10,4.4,0,Math.PI*2); ctx.fill(); }); }
+        // regador encostado na cerca
+        const wx=fx1-6, wy=fy1+16;
+        ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(wx,wy+12,20,6,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.roundRect(wx-13,wy-12,26,24,7); ctx.fill();
+        ctx.strokeStyle='#0369a1'; ctx.lineWidth=3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wx+12,wy-4); ctx.lineTo(wx+30,wy-14); ctx.stroke();
+        ctx.fillStyle='#0369a1'; ctx.beginPath(); ctx.ellipse(wx+32,wy-15,6,4,-0.6,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#0369a1'; ctx.lineWidth=3.4;
+        ctx.beginPath(); ctx.arc(wx,wy-14,10,Math.PI,0); ctx.stroke();
         ctx.restore();
-      });
+        drawBadge(FARM_PLOTS[1].x,FARM_PLOTS[0].y-92,'🌾 Horta da Vila','rgba(21,101,52,.92)');
+        FARM_PLOTS.forEach((plot)=>{
+          ctx.save();
+          ctx.fillStyle='rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(plot.x,plot.y+30,66,13,0,0,Math.PI*2); ctx.fill();
+          // trapezio em perspectiva: fundo mais estreito que a frente
+          const tw=112,bw2=132,hh=58;
+          const trap=(w,h)=>{ctx.beginPath();
+            ctx.moveTo(plot.x-w*0.44,plot.y-h/2); ctx.lineTo(plot.x+w*0.44,plot.y-h/2);
+            ctx.lineTo(plot.x+w/2,plot.y+h/2); ctx.lineTo(plot.x-w/2,plot.y+h/2); ctx.closePath();};
+          // moldura de madeira com tabuas
+          trap(bw2,hh);
+          const frameGrad=ctx.createLinearGradient(plot.x,plot.y-hh/2,plot.x,plot.y+hh/2);
+          frameGrad.addColorStop(0,'#9a6a35'); frameGrad.addColorStop(1,'#6b421f');
+          ctx.fillStyle=frameGrad; ctx.fill();
+          ctx.strokeStyle='#4a2c14'; ctx.lineWidth=3.4; ctx.stroke();
+          ctx.save(); trap(bw2,hh); ctx.clip();
+          ctx.strokeStyle='rgba(74,44,20,.55)'; ctx.lineWidth=2.4;
+          [-bw2/4,0,bw2/4].forEach(dx=>{ctx.beginPath();
+            ctx.moveTo(plot.x+dx*0.88,plot.y-hh/2); ctx.lineTo(plot.x+dx,plot.y+hh/2); ctx.stroke();});
+          ctx.restore();
+          // terra fofa com sulcos em perspectiva
+          trap(tw,hh-16);
+          const soilGrad=ctx.createLinearGradient(plot.x,plot.y-hh/2,plot.x,plot.y+hh/2);
+          soilGrad.addColorStop(0,'#7a5230'); soilGrad.addColorStop(0.6,'#5b3a1e'); soilGrad.addColorStop(1,'#4a2c14');
+          ctx.fillStyle=soilGrad; ctx.fill();
+          ctx.save(); trap(tw,hh-16); ctx.clip();
+          [-15,-5,5,15].forEach((dy,i)=>{
+            ctx.strokeStyle='rgba(40,24,10,.75)'; ctx.lineWidth=4.6; ctx.lineCap='round';
+            ctx.beginPath(); ctx.moveTo(plot.x-48,plot.y+dy);
+            ctx.quadraticCurveTo(plot.x,plot.y+dy-3,plot.x+48,plot.y+dy); ctx.stroke();
+            ctx.strokeStyle='rgba(190,140,85,.8)'; ctx.lineWidth=1.8;
+            ctx.beginPath(); ctx.moveTo(plot.x-48,plot.y+dy+3);
+            ctx.quadraticCurveTo(plot.x,plot.y+dy,plot.x+48,plot.y+dy+3); ctx.stroke(); });
+          // pedrinhas e torrões
+          ctx.fillStyle='rgba(220,190,150,.55)';
+          [[-36,-10],[-12,8],[16,-14],[38,6],[2,16]].forEach(o=>{
+            ctx.beginPath(); ctx.ellipse(plot.x+o[0],plot.y+o[1],3.4,2.2,0.4,0,Math.PI*2); ctx.fill(); });
+          ctx.restore();
+          // estacas dos cantos
+          ctx.fillStyle='#54331a';
+          [[-58,-26],[50,-26],[-64,18],[56,18]].forEach(o=>{
+            ctx.beginPath(); ctx.roundRect(plot.x+o[0],plot.y+o[1],8,15,3); ctx.fill();
+            ctx.fillStyle='#8a5a33'; ctx.beginPath(); ctx.arc(plot.x+o[0]+4,plot.y+o[1],4.2,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#54331a'; });
+          ctx.restore();
+        });
+      })();
       drawBadge(HOUSE_DOOR.x,HOUSE_DOOR.y+52,'🏠 Entrar em casa','rgba(120,53,15,.92)');
       drawSchoolBuilding();
     }
@@ -3099,9 +3226,37 @@
           if(st==='empty') return;
           drawables.push({y:plot.y+10,draw:()=>{
             ctx.save();ctx.textAlign='center';
-            const icon=st==='seed'?'🌱':st==='sprout'?'🌿':st==='growing'?'🌾':'✨🌾✨';
-            ctx.font=(st==='ready'?'44px':'36px')+' sans-serif';
-            ctx.fillText(icon,plot.x,plot.y+8+Math.sin(timeSec*3+i)*2);
+            // mudinhas/plantas desenhadas por estagio, fileiras no canteiro
+            const sway=Math.sin(timeSec*2.2+i*1.3)*1.6;
+            const rows=[-11,3], cols=[-32,0,32];
+            rows.forEach((dy,r)=>cols.forEach((dx,c)=>{
+              const px=plot.x+dx+(r%2?5:-3), py=plot.y+dy+8;
+              if(st==='seed'){
+                ctx.strokeStyle='#4ade80'; ctx.lineWidth=2.6; ctx.lineCap='round';
+                ctx.beginPath(); ctx.moveTo(px,py); ctx.quadraticCurveTo(px+sway,py-6,px+sway-4,py-10); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(px,py); ctx.quadraticCurveTo(px+sway,py-6,px+sway+5,py-11); ctx.stroke();
+              } else if(st==='sprout'){
+                ctx.strokeStyle='#22c55e'; ctx.lineWidth=3; ctx.lineCap='round';
+                ctx.beginPath(); ctx.moveTo(px,py); ctx.quadraticCurveTo(px+sway,py-12,px+sway,py-20); ctx.stroke();
+                ctx.fillStyle='#4ade80';
+                [[-7,-16],[7,-19],[0,-24]].forEach(o=>{ctx.beginPath();
+                  ctx.ellipse(px+sway+o[0],py+o[1],6.4,3.6,o[0]*0.06,0,Math.PI*2); ctx.fill();});
+              } else {
+                const tall=st==='ready'?31:23, gold=st==='ready';
+                ctx.strokeStyle=gold?'#d97706':'#16a34a'; ctx.lineWidth=3; ctx.lineCap='round';
+                ctx.beginPath(); ctx.moveTo(px,py);
+                ctx.quadraticCurveTo(px+sway,py-tall*0.6,px+sway*1.6,py-tall); ctx.stroke();
+                ctx.fillStyle=gold?'#fbbf24':'#4ade80';
+                for(let s2=0;s2<3;s2++){ const gy=py-tall+5+s2*7;
+                  ctx.beginPath(); ctx.ellipse(px+sway*1.6-3.8,gy,4.2,2.3,-0.6,0,Math.PI*2); ctx.fill();
+                  ctx.beginPath(); ctx.ellipse(px+sway*1.6+3.8,gy,4.2,2.3,0.6,0,Math.PI*2); ctx.fill(); }
+                if(gold){ ctx.fillStyle='#f59e0b'; ctx.beginPath();
+                  ctx.ellipse(px+sway*1.6,py-tall-3,4.6,7,0,0,Math.PI*2); ctx.fill(); }
+              }
+            }));
+            if(st==='ready'){ ctx.fillStyle='rgba(253,224,71,.9)'; ctx.font='15px sans-serif';
+              ctx.fillText('✨',plot.x-46,plot.y-34+Math.sin(timeSec*3+i)*2);
+              ctx.fillText('✨',plot.x+46,plot.y-28+Math.cos(timeSec*3+i)*2); }
             if(st!=='ready'&&state.farm[i]){
               const pct=Math.min(100,Math.round((Date.now()-state.farm[i].plantedAt)/GROW_MS*100));
               ctx.fillStyle='rgba(15,23,42,.85)';ctx.beginPath();ctx.roundRect(plot.x-34,plot.y+18,68,12,6);ctx.fill();
@@ -3112,8 +3267,36 @@
         });
         ANIMALS.forEach(a=>{
           drawables.push({y:a.currY,draw:()=>{
-            if(a.img) drawSprite(imgs[a.img],a.currX,a.currY,a.size,`${a.name}`);
-            else { ctx.save();ctx.font='52px sans-serif';ctx.textAlign='center';ctx.fillText(a.emoji,a.currX,a.currY);ctx.restore();drawBadge(a.currX,a.currY+26,a.name,'rgba(15,23,42,.88)'); }
+            const phase=a.animTime||0, amp=a.walkAmp||0;
+            if(a.img){
+              const img=imgs[a.img];
+              if(img&&img.complete&&img.naturalWidth>0){
+                const h=a.size*img.naturalHeight/img.naturalWidth;
+                // arara bate asa (escala vertical), boto salta em arco, demais andam em camadas
+                if(a.id==='arara'){
+                  const flap=1+Math.sin(phase*2.2)*0.10*Math.max(0.4,amp);
+                  ctx.save();ctx.translate(a.currX,a.currY-h/2-Math.abs(Math.sin(phase))*10);
+                  if((a.facing||1)<0)ctx.scale(-1,1);ctx.scale(1,flap);ctx.rotate(Math.sin(phase)*0.06);
+                  ctx.drawImage(img,-a.size/2,-h/2,a.size,h);ctx.restore();
+                  drawBadge(a.currX,a.currY+22,a.name,'rgba(15,23,42,.88)');
+                } else if(a.id==='boto'){
+                  const jump=Math.abs(Math.sin(phase*0.9))*16;
+                  ctx.save();ctx.translate(a.currX,a.currY-h/2-jump);
+                  if((a.facing||1)<0)ctx.scale(-1,1);ctx.rotate(Math.cos(phase*0.9)*0.18);
+                  ctx.drawImage(img,-a.size/2,-h/2,a.size,h);ctx.restore();
+                  drawBadge(a.currX,a.currY+22,a.name,'rgba(15,23,42,.88)');
+                } else {
+                  drawWalkSprite(img,a.currX,a.currY,a.size,h,a.facing||1,phase,amp,a.dirX||0,a.dirY||0);
+                  drawBadge(a.currX,a.currY+22,a.name,'rgba(15,23,42,.88)');
+                }
+              }
+            } else {
+              const pose=walkPose(phase,amp);
+              ctx.save();ctx.translate(a.currX,a.currY-pose.bob);
+              if((a.facing||1)<0)ctx.scale(-1,1);ctx.rotate(pose.tilt*1.6);
+              ctx.font='52px sans-serif';ctx.textAlign='center';ctx.fillText(a.emoji,0,0);ctx.restore();
+              drawBadge(a.currX,a.currY+26,a.name,'rgba(15,23,42,.88)');
+            }
           }});
         });
       }
@@ -3144,14 +3327,14 @@
       ctx.restore();
     }
     // ================= SALA DE ESCOLA + PAINEL DO PROFESSOR =================
-    const SCHOOL_DOOR = { x: 0.83 * WORLD_W, y: 0.42 * WORLD_H };
+    const SCHOOL_DOOR = { x: 0.755 * WORLD_W, y: 0.375 * WORLD_H };
     const SCHOOL_ACTIVITIES = [
       { id:'atv_6_1', turma:'6º ano', bim:'1º bimestre', title:'Paisagem do meu bairro', type:'caderno',
-        desc:'Desenhe e descreva a paisagem do caminho de casa até a escola: elementos naturais e culturais. Fotografe no Painel do Professor.' },
+        desc:'Desenhe e descreva a paisagem do caminho de casa até a escola: elementos naturais e culturais. Fotografe no Painel do Professor Andrei.' },
       { id:'atv_7_1', turma:'7º ano', bim:'1º bimestre', title:'Domínios morfoclimáticos', type:'caderno',
-        desc:'Explique com suas palavras o que é um domínio morfoclimático e dê um exemplo brasileiro. Fotografe no Painel do Professor.' },
+        desc:'Explique com suas palavras o que é um domínio morfoclimático e dê um exemplo brasileiro. Fotografe no Painel do Professor Andrei.' },
       { id:'atv_8_1', turma:'8º ano', bim:'1º bimestre', title:'Migrações no mundo atual', type:'caderno',
-        desc:'Diferencie emigrante, imigrante e refugiado com exemplos reais. Fotografe no Painel do Professor.' },
+        desc:'Diferencie emigrante, imigrante e refugiado com exemplos reais. Fotografe no Painel do Professor Andrei.' },
       { id:'atv_1em_1', turma:'1º EM', bim:'1º bimestre', title:'Mapa: escala, legenda e norte', type:'jogo',
         desc:'Responda no jogo: qual elemento do mapa mostra quantas vezes a realidade foi reduzida?',
         quiz:{ q:'Qual elemento do mapa mostra quantas vezes a realidade foi reduzida?', opts:['Legenda','Escala','Rosa dos ventos','Título'], ans:1 } },
@@ -3159,11 +3342,11 @@
         desc:'Responda no jogo sobre bacias hidrográficas.',
         quiz:{ q:'O que é uma bacia hidrográfica?', opts:['Um lago artificial','A área drenada por um rio e seus afluentes','Uma queda de água','O fundo do oceano'], ans:1 } },
       { id:'atv_3em_1', turma:'3º EM', bim:'1º bimestre', title:'Urbanização brasileira', type:'caderno',
-        desc:'Explique duas causas e duas consequências da urbanização acelerada no Brasil. Fotografe no Painel do Professor.' }
+        desc:'Explique duas causas e duas consequências da urbanização acelerada no Brasil. Fotografe no Painel do Professor Andrei.' }
     ];
     // INTEGRAÇÃO FUTURA: análise de foto por IA de visão real exige servidor com chave.
     // Quando houver backend, defina window.GQ_AI_ENDPOINT e esta função envia a foto e
-    // recebe { nota, justificativa }. Offline, retorna null e o professor usa a rubrica.
+    // recebe { nota, justificativa }. Offline, retorna null e o Professor Andrei usa a rubrica.
     async function analyzePhotoWithAI(dataUrl, activity) {
       if (!window.GQ_AI_ENDPOINT) return null;
       const r = await fetch(window.GQ_AI_ENDPOINT, { method:'POST', headers:{'Content-Type':'application/json'},
@@ -3172,9 +3355,81 @@
       return r.json();
     }
     function schoolReward(nota) { return { coins: Math.round(nota * 10), xp: Math.round(nota * 15) }; }
-    function openSchoolActivities() {
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function loadTeacherActivities() {
       try { const custom = JSON.parse(localStorage.getItem('geoquest_teacher_activities') || '[]');
         custom.forEach(a => { if (!SCHOOL_ACTIVITIES.find(x => x.id === a.id)) SCHOOL_ACTIVITIES.push(a); }); } catch (e) {}
+      return SCHOOL_ACTIVITIES;
+    }
+    function currentActivity() {
+      loadTeacherActivities();
+      try { const cur = JSON.parse(localStorage.getItem('geoquest_current_activity') || 'null');
+        if (cur && cur.id) { const found = SCHOOL_ACTIVITIES.find(a => a.id === cur.id);
+          if (found) return found; SCHOOL_ACTIVITIES.push(cur); return cur; } } catch (e) {}
+      const custom = SCHOOL_ACTIVITIES.filter(a => String(a.id).startsWith('atv_prof_'));
+      if (custom.length) return custom[custom.length - 1];
+      return SCHOOL_ACTIVITIES.find(a => a.id === 'atv_8_1') || SCHOOL_ACTIVITIES[0];
+    }
+    function deliveriesFor(activityId) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem('geoquest_deliveries') || '[]'); } catch (e) {}
+      const seen = new Set(); const out = [];
+      list.filter(d => d && d.activityId === activityId && d.student).forEach(d => {
+        const key = String(d.student).trim().toLowerCase();
+        if (!seen.has(key)) { seen.add(key); out.push(d); } });
+      // notas ja lancadas tambem contam como entrega
+      (state.schoolGrades || []).filter(x => x.activityId === activityId).forEach(x => {
+        const key = String(x.student).trim().toLowerCase();
+        if (!seen.has(key)) { seen.add(key); out.push({ activityId, student: x.student, nota: x.nota, at: x.at }); } });
+      try { JSON.parse(localStorage.getItem('geoquest_teacher_grades_extra') || '[]')
+        .filter(x => x.activityId === activityId).forEach(x => {
+          const key = String(x.student).trim().toLowerCase();
+          if (!seen.has(key)) { seen.add(key); out.push({ activityId, student: x.student, nota: x.nota, at: x.at }); } }); } catch (e) {}
+      return out;
+    }
+    function registerDelivery(activity, student, nota) {
+      if (!activity || !student) return false;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem('geoquest_deliveries') || '[]'); } catch (e) {}
+      const exists = list.some(d => d.activityId === activity.id &&
+        String(d.student).trim().toLowerCase() === String(student).trim().toLowerCase());
+      if (!exists) { list.push({ activityId: activity.id, activityTitle: activity.title, student, nota: nota ?? null, at: Date.now() });
+        try { localStorage.setItem('geoquest_deliveries', JSON.stringify(list)); } catch (e) {} }
+      return !exists;
+    }
+    function openSchoolBoard() {
+      const act = currentActivity();
+      const delivered = deliveriesFor(act.id);
+      const mine = delivered.some(d => String(d.student).trim().toLowerCase() === String(state.heroName).trim().toLowerCase());
+      openInfoModal('🌎 Quadro da Sala — Atividade do Professor Andrei', `
+        <div style="border:2px solid rgba(251,191,36,.55);border-radius:14px;padding:12px;background:rgba(20,83,45,.45)">
+          <div style="font-size:12px;font-weight:800;color:#93c5fd">${escHtml(act.turma)} · ${escHtml(act.bim)} · atividade solicitada pelo Professor Andrei</div>
+          <div style="font-size:20px;font-weight:900;color:#fef9c3;margin-top:4px">📚 ${escHtml(act.title)}</div>
+          <p style="margin-top:8px">${escHtml(act.desc || '')}</p>
+          <p style="margin-top:8px;color:#93c5fd">📓 Faça no caderno e entregue ao Professor Andrei. Vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota quando ele fotografar e lançar no Painel do Professor Andrei.</p>
+        </div>
+        <div style="margin-top:12px;font-weight:900;color:#fde68a">✅ Já entregaram (${delivered.length}):</div>
+        ${delivered.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:8px">${delivered.map(d => `
+          <div style="border:2px solid rgba(74,222,128,.65);border-radius:12px;padding:9px 8px;background:rgba(20,83,45,.55);text-align:center">
+            <div style="font-size:20px">✅</div>
+            <div style="font-weight:900;color:#fef9c3;word-break:break-word">${escHtml(d.student)}</div>
+            <div style="font-size:12px;color:#bbf7d0;margin-top:2px">${d.nota != null ? `nota ${Number(d.nota).toFixed(1)} de 8` : 'entregue ✓'}</div>
+          </div>`).join('')}</div>`
+          : '<p style="margin-top:4px;color:#cbd5e1">Ninguém entregou ainda. Seja o primeiro a entrar num quadrinho do quadro!</p>'}
+        ${mine ? '<p style="margin-top:12px;color:#4ade80;font-weight:900">✅ Você já entregou esta atividade. Seu nome está no quadro!</p>'
+          : `<button id="btnDeliverActivity" style="margin-top:12px;width:100%;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;font-weight:900;border-radius:12px;padding:12px">📥 Entregar minha atividade do caderno</button>`}`);
+      const btn = document.getElementById('btnDeliverActivity');
+      if (btn) btn.addEventListener('click', () => {
+        registerDelivery(act, state.heroName);
+        if (!(state.schoolDone || []).includes(act.id)) state.schoolDone = [...(state.schoolDone || []), act.id];
+        SFX.win(); saveState(); updateHUD();
+        openSchoolBoard();
+        showToast('✅ Entrega registrada! Seu nome entrou no quadro da sala.');
+      });
+    }
+    function openSchoolActivities() {
+      loadTeacherActivities();
+      const current = currentActivity();
       const done = state.schoolDone || [];
       const cards = SCHOOL_ACTIVITIES.map(a => `
         <div style="border:1px solid rgba(251,191,36,.35);border-radius:14px;padding:10px;margin-top:8px;background:rgba(2,6,23,.55)">
@@ -3182,16 +3437,19 @@
           <p style="margin-top:4px">${a.desc}</p>
           ${a.type === 'jogo' && !done.includes(a.id) ? `<div style="margin-top:8px;font-weight:700">${a.quiz.q}</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${a.quiz.opts.map((o,i)=>`<button data-school-quiz="${a.id}:${i}" style="background:#1e293b;color:#fde68a;border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:7px 10px;font-weight:700">${o}</button>`).join('')}</div>` : ''}
-          ${a.type === 'caderno' ? '<p style="margin-top:6px;color:#93c5fd">📓 Faça no caderno e peça ao professor para fotografar no Painel do Professor.</p>' : ''}
+          ${a.type === 'caderno' ? '<p style="margin-top:6px;color:#93c5fd">📓 Faça no caderno e peça ao Professor Andrei para fotografar no Painel do Professor Andrei.</p>' : ''}
         </div>`).join('');
-      openInfoModal('🏫 Sala de Escola — Atividades do Professor',
-        `<p>O professor passa as atividades aqui. Tarefa de caderno vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota.</p>${cards}`);
+      const deliveredNow = deliveriesFor(current.id);
+      openInfoModal('🏫 Sala de Escola — Atividades do Professor Andrei',
+        `<p>📌 <strong>Atividade atual no quadro:</strong> ${escHtml(current.title)} (${escHtml(current.turma)} · ${escHtml(current.bim)}) — ✅ ${deliveredNow.length} já entregaram${deliveredNow.length ? ': ' + deliveredNow.map(d => escHtml(d.student)).join(', ') : ''}.</p>
+         <p style="margin-top:6px">O Professor Andrei passa as atividades aqui. Tarefa de caderno vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota. Toque no quadro para ver a atividade completa e entregar.</p>${cards}`);
       document.querySelectorAll('[data-school-quiz]').forEach(btn => btn.addEventListener('click', () => {
         const [id, idx] = btn.dataset.schoolQuiz.split(':');
         const a = SCHOOL_ACTIVITIES.find(x => x.id === id);
         if (!a || (state.schoolDone || []).includes(id)) return;
         if (Number(idx) === a.quiz.ans) {
           state.schoolDone = [...(state.schoolDone || []), id];
+          registerDelivery(a, state.heroName, 8);
           const r = schoolReward(8); state.coins += r.coins; state.xp += r.xp;
           SFX.win(); saveState(); updateHUD();
           openInfoModal('✅ Atividade concluída!', `<p>Resposta certa, explorador! Nota <strong>8,0</strong> nesta atividade do jogo.</p><p class="mt-2">Recompensa: <strong>+${r.coins} moedas</strong> e <strong>+${r.xp} XP</strong>.</p>`);
@@ -3199,13 +3457,13 @@
       }));
     }
     function openTeacherPanel() {
-      const pin = prompt('👩‍🏫 Painel do Professor — digite o PIN do professor:');
+      const pin = prompt('👨‍🏫 Painel do Professor Andrei — digite o PIN do Professor Andrei:');
       if (pin === null) return;
-      if (pin !== '2026') { showToast('🔒 PIN incorreto. Painel do Professor é só para o professor.'); return; }
+      if (pin !== '2026') { showToast('🔒 PIN incorreto. Painel do Professor Andrei é só para o Professor Andrei.'); return; }
       const grades = state.schoolGrades || [];
-      openInfoModal('👩‍🏫 Painel do Professor — Foto da Tarefa e Nota', `
+      openInfoModal('👨‍🏫 Painel do Professor Andrei — Foto da Tarefa e Nota', `
         <p>Fotografe a tarefa do caderno do aluno, confira a foto, marque a rubrica e confirme a <strong>nota de 0 a 8</strong>. Moedas e XP são proporcionais à nota.</p>
-        <p style="color:#93c5fd;margin-top:6px">ℹ️ A análise automática da foto por IA de visão entra depois, com servidor. Por enquanto a nota sugerida vem da rubrica abaixo e o professor confirma — nada é fingido.</p>
+        <p style="color:#93c5fd;margin-top:6px">ℹ️ A análise automática da foto por IA de visão entra depois, com servidor. Por enquanto a nota sugerida vem da rubrica abaixo e o Professor Andrei confirma — nada é fingido.</p>
         <label style="display:block;margin-top:10px;font-weight:700">Aluno <input id="tpStudent" type="text" placeholder="Nome do aluno" style="width:100%;margin-top:4px;background:rgba(2,6,23,.9);border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:8px;color:#fff"></label>
         <label style="display:block;margin-top:8px;font-weight:700">Atividade
           <select id="tpActivity" style="width:100%;margin-top:4px;background:rgba(2,6,23,.9);border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:8px;color:#fff">
@@ -3251,37 +3509,143 @@
         state.schoolGrades = [...(state.schoolGrades || []),
           { student, activityId: act.id, activityTitle: act.title, turma: act.turma, bim: act.bim, nota, coins: r.coins, xp: r.xp, at: Date.now() }];
         if (!(state.schoolDone || []).includes(act.id)) state.schoolDone = [...(state.schoolDone || []), act.id];
+        registerDelivery(act, student, nota);
         SFX.win(); saveState(); updateHUD();
         openInfoModal('🎉 Nota lançada!', `<p><strong>${student}</strong> tirou <strong>${nota.toFixed(1)} de 8</strong> em “${act.title}” (${act.turma}, ${act.bim}).</p>
           <p class="mt-2">Recompensa no jogo: <strong>+${r.coins} moedas</strong> e <strong>+${r.xp} XP</strong>, já salvos no progresso.</p>`);
       });
     }
     function drawSchoolBuilding() {
+      // Escola RPG pintada em canvas: parede texturizada, telhas com sombra,
+      // porta de madeira, janelas com cortina/luz, placa, sino, bandeira,
+      // degraus, jardim/cerca, caminho de pedras e sombra no chao.
       const x = SCHOOL_DOOR.x, y = SCHOOL_DOOR.y;
+      const t = performance.now() / 1000;
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 118, 26, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f3e2b8'; ctx.beginPath(); ctx.roundRect(x - 104, y - 118, 208, 128, 10); ctx.fill();
-      ctx.strokeStyle = '#a97c50'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#b45309'; ctx.beginPath();
-      ctx.moveTo(x - 124, y - 112); ctx.lineTo(x, y - 188); ctx.lineTo(x + 124, y - 112); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.strokeStyle = 'rgba(124,45,18,.55)'; ctx.lineWidth = 3;
-      for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 30, y - 116 - (3 - Math.abs(i)) * 6); ctx.lineTo(x + i * 22, y - 168 + Math.abs(i) * 8); ctx.stroke(); }
-      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, y - 188); ctx.lineTo(x, y - 232); ctx.stroke();
-      ctx.fillStyle = '#16a34a'; ctx.beginPath(); ctx.moveTo(x, y - 232); ctx.lineTo(x + 42, y - 220); ctx.lineTo(x, y - 208); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(x - 78, y - 108, 156, 30, 8); ctx.fill();
-      ctx.fillStyle = '#fef3c7'; ctx.font = '800 17px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🏫 ESCOLA', x, y - 87);
-      [-72, 44].forEach(dx => {
-        ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(x + dx, y - 64, 34, 42, 6); ctx.fill();
-        ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 4; ctx.stroke();
-        ctx.fillStyle = '#fda4af'; ctx.fillRect(x + dx, y - 64, 10, 42); ctx.fillRect(x + dx + 24, y - 64, 10, 42);
+      // caminho de pedras ate a porta
+      for (let i = 0; i < 5; i++) {
+        const py = y + 26 + i * 24, pw = 34 + i * 5;
+        ctx.fillStyle = i % 2 ? '#bfa77f' : '#c9b18c';
+        ctx.fillStyle = i % 2 ? '#bfa77f' : '#cdb691';
+        ctx.beginPath(); ctx.ellipse(x + (i % 2 ? 7 : -7), py, pw / 2, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(120,95,60,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      // sombra no chao
+      ctx.fillStyle = 'rgba(30,45,20,.34)';
+      ctx.beginPath(); ctx.ellipse(x + 14, y + 22, 148, 30, 0, 0, Math.PI * 2); ctx.fill();
+      // parede lateral (perspectiva diagonal)
+      ctx.fillStyle = '#d9bd8f';
+      ctx.beginPath();
+      ctx.moveTo(x + 104, y - 118); ctx.lineTo(x + 140, y - 92); ctx.lineTo(x + 140, y + 2); ctx.lineTo(x + 104, y + 12);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,105,60,.6)'; ctx.lineWidth = 2.4; ctx.stroke();
+      // parede frontal com textura
+      const wall = ctx.createLinearGradient(x, y - 126, x, y + 14);
+      wall.addColorStop(0, '#f7e7c3'); wall.addColorStop(0.65, '#eed9ae'); wall.addColorStop(1, '#dec493');
+      ctx.fillStyle = wall;
+      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.fill();
+      ctx.strokeStyle = '#a97c50'; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.clip();
+      ctx.strokeStyle = 'rgba(169,124,80,.20)'; ctx.lineWidth = 2;
+      for (let yy = y - 104; yy < y + 12; yy += 22) { ctx.beginPath(); ctx.moveTo(x - 112, yy); ctx.lineTo(x + 104, yy); ctx.stroke(); }
+      for (let xx = x - 88; xx < x + 104; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, y - 126); ctx.lineTo(xx, y + 14); ctx.stroke(); }
+      const shade = ctx.createLinearGradient(x - 112, y, x + 104, y);
+      shade.addColorStop(0, 'rgba(120,80,35,.16)'); shade.addColorStop(0.5, 'rgba(255,255,255,.10)'); shade.addColorStop(1, 'rgba(120,80,35,.22)');
+      ctx.fillStyle = shade; ctx.fillRect(x - 112, y - 126, 216, 140);
+      ctx.restore();
+      // telhado de telhas com beiral e sombra
+      ctx.fillStyle = 'rgba(90,45,15,.35)';
+      ctx.beginPath(); ctx.moveTo(x - 132, y - 116); ctx.lineTo(x + 132, y - 116); ctx.lineTo(x + 118, y - 96); ctx.lineTo(x - 118, y - 96); ctx.closePath(); ctx.fill();
+      const roof = ctx.createLinearGradient(x, y - 205, x, y - 112);
+      roof.addColorStop(0, '#c65f21'); roof.addColorStop(0.6, '#a84a16'); roof.addColorStop(1, '#84380f');
+      ctx.fillStyle = roof;
+      ctx.beginPath();
+      ctx.moveTo(x - 138, y - 112); ctx.lineTo(x - 8, y - 208); ctx.lineTo(x + 150, y - 112);
+      ctx.lineTo(x + 122, y - 100); ctx.lineTo(x - 112, y - 100); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#6e2f0c'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x - 138, y - 112); ctx.lineTo(x - 8, y - 208); ctx.lineTo(x + 150, y - 112);
+      ctx.lineTo(x + 122, y - 100); ctx.lineTo(x - 112, y - 100); ctx.closePath(); ctx.clip();
+      for (let row = 0; row < 5; row++) {
+        const yy = y - 196 + row * 20, inset = row * 24;
+        ctx.strokeStyle = 'rgba(80,35,8,.55)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x - 130 + inset * 0.4, yy + 16); ctx.lineTo(x + 142 - inset * 0.2, yy + 16); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,190,130,.45)'; ctx.lineWidth = 2;
+        for (let xx = x - 124 + (row % 2) * 16; xx < x + 140; xx += 32) {
+          ctx.beginPath(); ctx.arc(xx, yy + 16, 15, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
+      }
+      ctx.restore();
+      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(x - 140, y - 116, 292, 13, 6); ctx.fill();
+      // mastro, bandeira ondulando e sino
+      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 8, y - 204); ctx.lineTo(x - 8, y - 252); ctx.stroke();
+      const wave = Math.sin(t * 3.2) * 5;
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath(); ctx.moveTo(x - 8, y - 252);
+      ctx.quadraticCurveTo(x + 18, y - 258 + wave, x + 44, y - 248 + wave);
+      ctx.quadraticCurveTo(x + 18, y - 238 + wave, x - 8, y - 232); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x + 14, y - 244 + wave * 0.5, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(x - 8, y - 196, 12, Math.PI, 0); ctx.lineTo(x + 5, y - 180); ctx.lineTo(x - 21, y - 180); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(x - 8, y - 177, 4.4, 0, Math.PI * 2); ctx.fill();
+      // placa ESCOLA em madeira
+      ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(x - 74, y - 96, 148, 34, 9); ctx.fill();
+      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3.4; ctx.stroke();
+      ctx.strokeStyle = 'rgba(232,197,145,.55)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(x - 66, y - 86); ctx.lineTo(x + 66, y - 86); ctx.stroke();
+      ctx.fillStyle = '#fef3c7'; ctx.font = '900 23px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🏫 ESCOLA', x, y - 72);
+      // janelas com cortina e luz quente
+      [-86, 52].forEach(dx => {
+        const glow = ctx.createRadialGradient(x + dx + 17, y - 28, 4, x + dx + 17, y - 28, 52);
+        glow.addColorStop(0, 'rgba(253,224,71,.5)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x + dx + 17, y - 28, 52, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(x + dx - 4, y - 58, 42, 58, 8); ctx.fill();
+        const glass = ctx.createLinearGradient(x + dx, y - 54, x + dx, y - 4);
+        glass.addColorStop(0, '#fde68a'); glass.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = glass; ctx.beginPath(); ctx.roundRect(x + dx, y - 54, 34, 50, 6); ctx.fill();
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath(); ctx.moveTo(x + dx, y - 54); ctx.lineTo(x + dx + 12, y - 54);
+        ctx.quadraticCurveTo(x + dx + 7, y - 28, x + dx + 11, y - 4); ctx.lineTo(x + dx, y - 4); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + dx + 34, y - 54); ctx.lineTo(x + dx + 22, y - 54);
+        ctx.quadraticCurveTo(x + dx + 27, y - 28, x + dx + 23, y - 4); ctx.lineTo(x + dx + 34, y - 4); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x + dx + 17, y - 54); ctx.lineTo(x + dx + 17, y - 4); ctx.stroke();
+        ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.roundRect(x + dx - 7, y - 2, 48, 8, 4); ctx.fill();
+        ['#ef4444','#facc15','#ec4899'].forEach((c,i)=>{
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + dx + 6 + i * 12, y - 6, 4.6, 0, Math.PI * 2); ctx.fill(); });
       });
-      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(x - 24, y - 62, 48, 72, 8); ctx.fill();
-      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x + 14, y - 26, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x, y - 128, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(217,180,120,.85)'; ctx.beginPath(); ctx.ellipse(x, y + 34, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
+      // porta de madeira com tabuas, macaneta e degraus
+      ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.roundRect(x - 30, y - 62, 60, 76, 10); ctx.fill();
+      const door = ctx.createLinearGradient(x - 26, y, x + 26, y);
+      door.addColorStop(0, '#8a5a33'); door.addColorStop(0.5, '#a9713a'); door.addColorStop(1, '#7c4a24');
+      ctx.fillStyle = door; ctx.beginPath(); ctx.roundRect(x - 25, y - 57, 50, 71, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,44,20,.7)'; ctx.lineWidth = 2.4;
+      [-13, 0, 13].forEach(dx => { ctx.beginPath(); ctx.moveTo(x + dx, y - 54); ctx.lineTo(x + dx, y + 11); ctx.stroke(); });
+      ctx.strokeStyle = 'rgba(232,197,145,.5)';
+      ctx.beginPath(); ctx.moveTo(x - 20, y - 40); ctx.lineTo(x + 20, y - 40); ctx.stroke();
+      ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(x - 13, y - 50, 26, 20, 5); ctx.fill();
+      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x + 17, y - 16, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
+      [[-38,14,76],[-46,24,92]].forEach(s=>{
+        ctx.fillStyle = '#b8a888'; ctx.beginPath(); ctx.roundRect(x + s[0], y + s[1], s[2], 11, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(120,95,60,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
+      // jardim e cerca baixa
+      [-128, 116].forEach(dx => {
+        ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.ellipse(x + dx, y + 6, 34, 17, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(x + dx - 8, y - 2, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ['#ef4444','#facc15','#f9a8d4','#fff'].forEach((c,i)=>{
+          ctx.fillStyle = c; ctx.beginPath();
+          ctx.arc(x + dx - 18 + i * 12, y + 2 + (i % 2) * 7, 4.4, 0, Math.PI * 2); ctx.fill(); });
+      });
+      ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+      [[x-150,x-52],[x+52,x+150]].forEach(seg=>{
+        ctx.beginPath(); ctx.moveTo(seg[0], y + 30); ctx.lineTo(seg[1], y + 30); ctx.stroke();
+        for (let px = seg[0]; px <= seg[1]; px += 24) {
+          ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(px - 3, y + 18, 7, 24, 3); ctx.fill(); } });
       ctx.restore();
       drawBadge(x, y + 62, '🏫 Sala de Escola', 'rgba(146,64,14,.94)');
     }
@@ -3296,11 +3660,46 @@
       ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + 228, W, 14);
       ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(X + 230, Y + 42, 580, 168, 12); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 10; ctx.stroke();
-      ctx.fillStyle = '#fef9c3'; ctx.font = '800 34px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🌎 GEOGRAFIA', X + W / 2, Y + 96);
-      ctx.font = '600 23px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.92)';
-      ctx.fillText('Atividade do dia no quadro do professor!', X + W / 2, Y + 138);
-      ctx.fillText('Mapa · Escala · Legenda · Norte ↑', X + W / 2, Y + 176);
+      const boardAct = currentActivity();
+      const boardDelivered = deliveriesFor(boardAct.id);
+      ctx.fillStyle = '#fef9c3'; ctx.font = '800 25px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🌎 GEOGRAFIA — Professor Andrei', X + W / 2, Y + 78);
+      ctx.font = '700 17px sans-serif'; ctx.fillStyle = '#93c5fd';
+      ctx.fillText(`📌 Atividade solicitada · ${boardAct.turma} · ${boardAct.bim}`, X + W / 2, Y + 104);
+      // titulo com quebra em ate 2 linhas
+      ctx.fillStyle = '#fef9c3'; ctx.font = '900 27px sans-serif';
+      const titleWords = String(boardAct.title).split(' '); const titleLines = [''];
+      titleWords.forEach(wd => { const last = titleLines[titleLines.length - 1];
+        if (ctx.measureText(last + ' ' + wd).width > 540 && titleLines.length < 2) titleLines.push(wd);
+        else titleLines[titleLines.length - 1] = (last + ' ' + wd).trim(); });
+      titleLines.forEach((line, i) => ctx.fillText(line, X + W / 2, Y + 136 + i * 30));
+      const namesY = Y + 136 + titleLines.length * 30 + 2;
+      ctx.font = '800 16px sans-serif'; ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center';
+      if (!boardDelivered.length) {
+        ctx.fillText('Entregaram: ninguém ainda — faça no caderno e entregue!', X + W / 2, namesY + 16);
+      } else {
+        // quadrinhos organizados com nome e marca de entregue
+        const cols = Math.min(4, boardDelivered.length);
+        const boxW = 132, boxH = 34, gap = 8;
+        const totalW = cols * boxW + (cols - 1) * gap;
+        boardDelivered.slice(0, 8).forEach((d, i) => {
+          const bx = X + W / 2 - totalW / 2 + (i % cols) * (boxW + gap);
+          const by = namesY + Math.floor(i / cols) * (boxH + 6);
+          ctx.fillStyle = 'rgba(20,83,45,.85)';
+          ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 9); ctx.fill();
+          ctx.strokeStyle = 'rgba(74,222,128,.85)'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fef9c3'; ctx.font = '800 15px sans-serif';
+          let label = '✅ ' + d.student;
+          while (ctx.measureText(label).width > boxW - 12 && label.length > 6) label = label.slice(0, -2);
+          if (label !== '✅ ' + d.student) label = label.trim() + '…';
+          ctx.fillText(label, bx + boxW / 2, by + 22);
+        });
+        if (boardDelivered.length > 8) {
+          ctx.fillStyle = '#bbf7d0'; ctx.font = '800 15px sans-serif';
+          ctx.fillText(`+${boardDelivered.length - 8} entregaram — abra o quadro (E) para ver todos`,
+            X + W / 2, namesY + 2 * (boxH + 6) + 16);
+        }
+      }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X + 120, Y + 92, 40, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
       ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; ctx.beginPath();
@@ -3309,6 +3708,16 @@
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
       ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W - 150, Y + 96, 34, 22, .4, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(X + W - 96, Y + 122, 26, 17, -.3, 0, Math.PI * 2); ctx.fill();
+      // Professor Andrei (homem) atrás da mesa, tronco/cabeça acima do tampo
+      const profImg = imgs[GQ_IMG[48]];
+      if (profImg && profImg.complete && profImg.naturalWidth > 0) {
+        const ph = 196, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(X + W / 2 + 168, Y + 96, 180, 196); ctx.clip();
+        ctx.drawImage(profImg, X + W / 2 + 258 - pw / 2, Y + 292 - ph, pw, ph + 44);
+        ctx.restore();
+      }
+      drawBadge(X + W / 2 + 258, Y + 112, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
       shadow(X + W / 2, Y + 348, 190);
       woodBox(X + W / 2 - 180, Y + 282, 360, 62, '#9a6a35', '#5b3a1e');
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + W / 2 - 120, Y + 252, 30, 0, Math.PI * 2); ctx.fill();
@@ -3319,7 +3728,7 @@
       ctx.strokeStyle = '#166534'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 + 118, Y + 254); ctx.quadraticCurveTo(X + W / 2 + 128, Y + 244, X + W / 2 + 138, Y + 248); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 252, 104, 30, 5); ctx.fill();
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
-      drawBadge(X + W / 2, Y + 382, '👩‍🏫 Mesa do Professor — ver atividades (E)', 'rgba(146,64,14,.94)');
+      drawBadge(X + W / 2, Y + 382, '👨‍🏫 Mesa do Professor Andrei — ver atividades (E)', 'rgba(146,64,14,.94)');
       const deskCols = [X + 170, X + 400, X + 640, X + 870];
       const classStudents = [
         { img: 42, name: 'Iara' }, { img: 44, name: 'Lúcia' }, { img: 45, name: 'Caio' }, { img: 46, name: 'Marina' },
@@ -3341,11 +3750,16 @@
           }
         }
         woodBox(dx - 72, dy - 26, 144, 54, '#b07c42', '#6b421f');
-        // plaquinha com nome na carteira / lugar do jogador
-        ctx.fillStyle = stu ? 'rgba(15,23,42,.88)' : 'rgba(146,64,14,.95)';
-        ctx.beginPath(); ctx.roundRect(dx - 52, dy + 32, 104, 22, 11); ctx.fill();
+        // quadrinho/plaquinha com nome na carteira; verde com check se entregou
+        const deskDelivered = stu
+          ? boardDelivered.some(d => String(d.student).trim().toLowerCase() === stu.name.trim().toLowerCase())
+          : boardDelivered.some(d => String(d.student).trim().toLowerCase() === String(state.heroName).trim().toLowerCase());
+        ctx.fillStyle = deskDelivered ? 'rgba(20,83,45,.95)' : stu ? 'rgba(15,23,42,.88)' : 'rgba(146,64,14,.95)';
+        ctx.beginPath(); ctx.roundRect(dx - 56, dy + 30, 112, 26, 9); ctx.fill();
+        ctx.strokeStyle = deskDelivered ? 'rgba(74,222,128,.95)' : 'rgba(251,191,36,.65)';
+        ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = '#fef3c7'; ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(stu ? stu.name : '⭐ Sua carteira', dx, dy + 47);
+        ctx.fillText((deskDelivered ? '✅ ' : '') + (stu ? stu.name : '⭐ Sua carteira'), dx, dy + 48);
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(dx - 34, dy - 16, 68, 34, 4); ctx.fill();
         ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2;
         [-6, 2, 10].forEach(o => { ctx.beginPath(); ctx.moveTo(dx - 28, dy + o); ctx.lineTo(dx + 28, dy + o); ctx.stroke(); });
@@ -3365,7 +3779,7 @@
     }
 
     window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,
-      switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
+      switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,openSchoolBoard,currentActivity,deliveriesFor,registerDelivery,walkPose,drawWalkSprite,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
 
 
     // ================= ECONOMIA, MOCHILA, EQUIP VISÍVEL, CENÁRIO =================
@@ -3393,7 +3807,8 @@
       const eq=id=>state.equipped.includes(id);
       const dir=facing<0?-1:1;
       // Escala junto com o personagem (interior maior) sem soltar as âncoras.
-      ctx.save(); ctx.translate(x,y); ctx.scale(gearScale,gearScale); x=0; y=0;
+      const pose = walkPose(player.animTime, player.walkAmp);
+      ctx.save(); ctx.translate(x + pose.sway * gearScale, y + 8 * gearScale - pose.bob * gearScale); ctx.scale(gearScale,gearScale); x=0; y=0;
       try { drawEquippedGearInner(x,y,dir,layer,eq); } finally { ctx.restore(); }
     }
     function drawEquippedGearInner(x,y,dir,layer,eq){
@@ -3456,7 +3871,10 @@
         ctx.fillStyle='#f59e0b'; ctx.fillRect(dir*8-3,-108,6,5);
       }
       if(eq('bota')){
-        [-10,10].forEach(dx=>{
+        const pose = walkPose(player.animTime, player.walkAmp);
+        [[-10, pose.step, pose.liftL],[10, -pose.step, pose.liftR]].forEach(([baseDx, adv, lift])=>{
+          const dx = baseDx + adv * 7;
+          ctx.save(); ctx.translate(0, -lift * 7);
           ctx.fillStyle='#7c4a24'; ctx.strokeStyle='#4a2c14'; ctx.lineWidth=2.2;
           ctx.beginPath();
           ctx.moveTo(dx-6,-22); ctx.lineTo(dx+6,-22); ctx.lineTo(dx+6,-4);
@@ -3465,6 +3883,7 @@
           ctx.fillStyle='#5b3a1e'; ctx.fillRect(dx-6,-22,12,6);
           ctx.strokeStyle='#d6a05a'; ctx.lineWidth=1.8;
           [-17,-11].forEach(yy=>{ ctx.beginPath(); ctx.moveTo(dx-5,yy); ctx.lineTo(dx+5,yy); ctx.stroke(); });
+          ctx.restore();
         });
       }
       if(eq('escudo')){

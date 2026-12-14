@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GeoQuest — Painel do Professor</title>
+<title>GeoQuest — Painel do Professor Andrei</title>
 <style>
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
   header{background:linear-gradient(135deg,#14532d,#166534);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
@@ -23,13 +23,13 @@
 </head>
 <body>
 <header>
-  <h1>👩‍🏫 GeoQuest — Painel do Professor</h1>
+  <h1>👨‍🏫 GeoQuest — Painel do Professor Andrei</h1>
   <a href="geoquest.html" style="color:#fde68a;font-weight:800">← Voltar ao jogo</a>
 </header>
 
 <div id="lock" class="card">
-  <h2>🔒 Área do professor</h2>
-  <p class="muted">Digite o PIN do professor para acompanhar os alunos.</p>
+  <h2>🔒 Área do Professor Andrei</h2>
+  <p class="muted">Digite o PIN do Professor Andrei para acompanhar os alunos.</p>
   <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
   <button id="btnUnlock" style="width:100%">Entrar</button>
   <p id="pinError" style="color:#f87171"></p>
@@ -42,7 +42,7 @@
     (localStorage do jogo) e o cadastro de alunos feito aqui. Para acompanhar <strong>todos os alunos, cada um no seu aparelho</strong>,
     entra depois a ponte com servidor/Supabase — a estrutura de dados abaixo já está pronta para sincronizar
     (<code>window.GQ_SYNC_ENDPOINT</code>). A análise da foto por IA de visão também entra com o servidor;
-    por enquanto a nota sugerida vem da rubrica e o professor confirma.</p>
+    por enquanto a nota sugerida vem da rubrica e o Professor Andrei confirma.</p>
   </div>
 
   <div class="card">
@@ -140,6 +140,22 @@ let photoData = '';
 function gameState() { return load('geoquest_rpg_v2', null); }
 function students() { return load('geoquest_teacher_students', []); }
 function activities() { return [...BASE_ACTIVITIES, ...load('geoquest_teacher_activities', [])]; }
+function currentActivity() { return load('geoquest_current_activity', null); }
+function deliveriesFor(activityId) {
+  const seen = new Set(); const out = [];
+  [...load('geoquest_deliveries', []), ...grades().map(x => ({ activityId: x.activityId, student: x.student, nota: x.nota }))]
+    .filter(d => d && d.activityId === activityId && d.student).forEach(d => {
+      const key = String(d.student).trim().toLowerCase();
+      if (!seen.has(key)) { seen.add(key); out.push(d); } });
+  return out;
+}
+function registerDelivery(activity, student, nota) {
+  const list = load('geoquest_deliveries', []);
+  if (!list.some(d => d.activityId === activity.id && String(d.student).trim().toLowerCase() === String(student).trim().toLowerCase())) {
+    list.push({ activityId: activity.id, activityTitle: activity.title, student, nota: nota ?? null, at: Date.now() });
+    save('geoquest_deliveries', list);
+  }
+}
 function grades() {
   const g = gameState();
   return [...(g && g.schoolGrades ? g.schoolGrades : []), ...load('geoquest_teacher_grades_extra', [])];
@@ -170,8 +186,11 @@ function render() {
     `<option>${g ? g.heroName : 'Explorador'}</option>`;
   $('gradeActivity').innerHTML = activities().map(a =>
     `<option value="${a.id}">${a.turma} · ${a.bim} — ${a.title}</option>`).join('');
-  $('activityList').innerHTML = activities().map(a =>
-    `<div>• <strong>${a.turma} · ${a.bim}</strong> — ${a.title}</div>`).join('');
+  const cur = currentActivity();
+  $('activityList').innerHTML = activities().map(a => {
+    const del = deliveriesFor(a.id);
+    return `<div>${cur && cur.id === a.id ? '📌 <strong>NO QUADRO AGORA</strong> · ' : '• '}<strong>${a.turma} · ${a.bim}</strong> — ${a.title}` +
+      ` · ✅ ${del.length} entregaram${del.length ? ': ' + del.map(d => d.student).join(', ') : ''}</div>`; }).join('');
   $('gradesList').innerHTML = allGrades.length ? allGrades.slice().reverse().map(x =>
     `<div>• <strong>${x.student}</strong> — ${x.activityTitle} (${x.turma || ''}): <strong>${Number(x.nota).toFixed(1)} de 8</strong> (+${x.coins} 🪙 +${x.xp} XP)</div>`).join('')
     : '<p class="muted">Nenhuma nota lançada ainda.</p>';
@@ -226,17 +245,19 @@ $('btnGrade').onclick = () => {
   } else {
     save('geoquest_teacher_grades_extra', [...load('geoquest_teacher_grades_extra', []), record]);
   }
+  registerDelivery(act, student, nota);
   syncToServer({ type: 'grade', ...record }).catch(() => {});
-  $('gradeMsg').innerHTML = `🎉 <strong>${student}</strong> tirou <strong>${nota.toFixed(1)} de 8</strong> — +${r.coins} moedas e +${r.xp} XP salvos.`;
+  $('gradeMsg').innerHTML = `🎉 <strong>${student}</strong> tirou <strong>${nota.toFixed(1)} de 8</strong> — +${r.coins} moedas e +${r.xp} XP salvos. ✅ Nome entrou no quadro da sala como entregue.`;
   render();
 };
 $('btnActivity').onclick = () => {
   const title = $('actTitle').value.trim(); if (!title) return;
   const act = { id: 'atv_prof_' + Date.now(), turma: $('actClass').value, bim: $('actBim').value,
-    title, type: 'caderno', desc: $('actDesc').value.trim() || 'Faça no caderno e fotografe no Painel do Professor.' };
+    title, type: 'caderno', desc: $('actDesc').value.trim() || 'Faça no caderno e fotografe no Painel do Professor Andrei.' };
   save('geoquest_teacher_activities', [...load('geoquest_teacher_activities', []), act]);
+  save('geoquest_current_activity', act); // titulo novo no quadro; entregas dela comecam zeradas
   syncToServer({ type: 'activity', ...act }).catch(() => {});
-  $('actMsg').textContent = '✅ Atividade publicada — já aparece na Sala de Escola do jogo neste aparelho.';
+  $('actMsg').textContent = '✅ Atividade publicada — o título já está no quadro da Sala de Escola e a lista de entregas dela começa zerada.';
   $('actTitle').value = ''; $('actDesc').value = '';
   render();
 };
