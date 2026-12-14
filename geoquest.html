@@ -1111,12 +1111,13 @@
     // Sala de aula para ~35 alunos: 5 fileiras x 7 carteiras. A camera segue
     // o explorador, entao no celular ve-se parte da sala e anda-se entre as
     // fileiras; no computador a sala inteira cabe na tela.
-    const SCHOOL_DESK_COLS = [86, 214, 342, 520, 698, 826, 954];
-    const SCHOOL_DESK_ROWS = [326, 412, 498, 584, 670];
+    const SROOM = { x: WORLD_W/2 - 780, y: WORLD_H/2 - 540, w: 1560, h: 1080 };
+    const SCHOOL_DESK_COLS = [150, 330, 510, 780, 1050, 1230, 1410];
+    const SCHOOL_DESK_ROWS = [430, 545, 660, 775, 890];
     const SCHOOL_OWN_DESK = 17; // fileira do meio, carteira central
     function schoolDeskPos(i) {
       const row = Math.floor(i / 7), col = i % 7;
-      return { x: ROOM.x + SCHOOL_DESK_COLS[col], y: ROOM.y + SCHOOL_DESK_ROWS[row], row, col };
+      return { x: SROOM.x + SCHOOL_DESK_COLS[col], y: SROOM.y + SCHOOL_DESK_ROWS[row], row, col };
     }
     function placePlayerAtOwnDesk() {
       const d = schoolDeskPos(SCHOOL_OWN_DESK);
@@ -1129,7 +1130,7 @@
       if (!player.seatedAtDesk) return;
       const d = schoolDeskPos(SCHOOL_OWN_DESK);
       player.seatedAtDesk = false;
-      player.x = d.x; player.y = d.y + 76; // corredor logo atrás da carteira
+      player.x = d.x; player.y = d.y + 72; // corredor largo logo atrás da carteira
     }
     const ANIMALS = [
       { id:'arara', name:'Arara Vermelha', img:GQ_IMG[70], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
@@ -1532,12 +1533,13 @@
     // --- Collision Circles (Base-only!) ---
     function resolveCollisions(nx, ny) {
       if (isRoomMap()) {
-        nx = Math.max(ROOM.x + 56, Math.min(ROOM.x + ROOM.w - 56, nx));
-        ny = Math.max(ROOM.y + 196, Math.min(ROOM.y + ROOM.h - 36, ny));
+        const RB = state.map === 'school' ? SROOM : ROOM;
+        nx = Math.max(RB.x + 56, Math.min(RB.x + RB.w - 56, nx));
+        ny = Math.max(RB.y + (state.map === 'school' ? 240 : 196), Math.min(RB.y + RB.h - 36, ny));
         // móveis/obstáculos sólidos: o boneco não atravessa cama, fogão, mesa...
         const solids = state.map === 'continent' ? [[ROOM_CX-70,ROOM.y+250,140,70]] : state.map === 'observatory' ? [[ROOM_CX-60,ROOM.y+392,120,70]] : state.map === 'npchouse' ? [[ROOM.x+72,ROOM.y+470,230,118]] : state.map === 'school' ? [
-          [ROOM_CX-180,ROOM.y+184,360,62],
-          ...Array.from({length:35},(_,i)=>{ const d=schoolDeskPos(i); return [d.x-50,d.y-16,100,48]; })
+          [SROOM.x+1064,SROOM.y+264,262,66], [SROOM.x+1368,SROOM.y+286,84,66],
+          ...Array.from({length:35},(_,i)=>{ const d=schoolDeskPos(i); return [d.x-58,d.y-16,116,44]; })
         ] : state.map === 'house' ? [
           [ROOM.x+60,ROOM.y+286,276,134],[ROOM.x+434,ROOM.y+330,172,96],
           [ROOM.x+694,ROOM.y+320,300,114],[ROOM.x+72,ROOM.y+586,156,84],
@@ -1805,8 +1807,19 @@
       const viewH = canvas.height;
       const interior = isRoomMap();
       if (interior) {
-        // Perto o bastante para o personagem ficar grande e legível no celular.
-        const scale = state.map === 'school' ? (viewW < 640 ? 0.95 : 1.08) : (viewW < 640 ? 0.82 : 0.92);
+        if (state.map === 'school') {
+          // Sala espaçada inteira no celular: quadro abaixo dos botões do
+          // topo, professor e fileiras sem corte; segue só na horizontal.
+          const scale = viewW < 640 ? 0.52 : 0.72;
+          const visW = viewW / scale, visH = viewH / scale;
+          let camX = player.x - visW / 2;
+          const minX = SROOM.x - 40, maxX = SROOM.x + SROOM.w + 40 - visW;
+          camX = maxX < minX ? (minX + maxX) / 2 : Math.max(minX, Math.min(maxX, camX));
+          const topY = SROOM.y - (viewW < 640 ? 318 : 214);
+          const camY = Math.max(topY, Math.min(SROOM.y + SROOM.h + 30 - visH, player.y - visH / 2));
+          return { camX, camY: Math.min(camY, topY + 60), scale };
+        }
+        const scale = viewW < 640 ? 0.82 : 0.92;
         const visW = viewW / scale, visH = viewH / scale;
         let camX = player.x - visW / 2, camY = player.y - visH / 2;
         const minX = ROOM.x - 90, maxX = ROOM.x + ROOM.w + 90 - visW;
@@ -1988,7 +2001,7 @@
       // Hero (Bigger & Clearer!)
       if (!player.seatedAtDesk) drawables.push({
         y: player.y,
-        draw: () => { const interior = isRoomMap(); const hw = interior?126:104, hh = interior?158:130;
+        draw: () => { const interior = isRoomMap(); const hw = state.map==='school'?112:interior?102:104, hh = state.map==='school'?142:interior?128:130;
           // Sempre o mesmo personagem: equipamento veste peça a peça sobre o
           // corpo, sem trocar de sprite ao completar conjunto.
           drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130);
@@ -3415,9 +3428,9 @@
         list.push({id:'cave_question',label:'Ler a pergunta gravada na pedra',x:ROOM_CX,y:ROOM.y+330,radius:105,
           onInteract:()=>openInfoModal('🪨 Pergunta da Caverna','<p><em>"Sou o desenho da Terra visto de cima, tenho escala, legenda e norte. Quem sou eu?"</em></p><p class="mt-2"><strong>Resposta: um mapa!</strong> Cavernas guardam a história da Terra nas rochas — estalactites crescem gota a gota, levando milhares de anos.</p>')});
       } else if(state.map==='school'){
-        list.push({id:'school_exit',label:'Sair da escola',x:ROOM_CX,y:ROOM.y+ROOM.h-42,radius:95,onInteract:exitInterior});
-        list.push({id:'school_activities',label:'Ver atividades do Professor Andrei 📚',x:ROOM_CX,y:ROOM.y+222,radius:130,onInteract:openSchoolActivities});
-        list.push({id:'school_board',label:'Ler o quadro: atividade e entregas 🌎',x:ROOM_CX,y:ROOM.y+150,radius:190,
+        list.push({id:'school_exit',label:'Sair da escola',x:SROOM.x+SROOM.w/2,y:SROOM.y+SROOM.h-42,radius:110,onInteract:exitInterior});
+        list.push({id:'school_activities',label:'Ver atividades do Professor Andrei 📚',x:SROOM.x+1200,y:SROOM.y+356,radius:180,onInteract:openSchoolActivities});
+        list.push({id:'school_board',label:'Ler o quadro: atividade e entregas 🌎',x:SROOM.x+670,y:SROOM.y+252,radius:260,
           onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
@@ -4406,19 +4419,71 @@
       });
     }
     function drawSchoolBuilding() {
-      // Escola antiga em sprite RPG pintado: pedra, madeira, telhas, sino,
-      // bandeira, janelas acesas, jardim, caminho e sombra coerentes.
-      const x = SCHOOL_DOOR.x, y = SCHOOL_DOOR.y + 58;
-      drawSprite(imgs[GQ_IMG[100]], x, y, 410, '');
+      // Escola antiga reconhecível: prédio largo com placa ESCOLA, torre do
+      // sino, bandeira, relógio e janelas de sala; pátio na frente da porta.
+      const x = SCHOOL_DOOR.x, y = SCHOOL_DOOR.y + 112;
+      ctx.save();
+      // pátio de pedra em frente à entrada, sem cobrir rio nem vizinhos
+      ctx.fillStyle = 'rgba(216,196,156,.92)';
+      rr(x - 322, y + 34, 644, 196, 40); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,90,55,.45)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,90,55,.25)'; ctx.lineWidth = 2;
+      for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(x - 322 + i * 80, y + 40); ctx.lineTo(x - 322 + i * 80, y + 224); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(150,120,80,.35)';
+      for (let i = 0; i < 46; i++) { const px = x - 300 + ((i * 137) % 600), py = y + 52 + ((i * 61) % 162); ctx.beginPath(); ctx.ellipse(px, py, 9 + (i % 4) * 3, 5, (i % 5) * .4, 0, Math.PI * 2); ctx.fill(); }
+      for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - 316, y + 34 + i * 65); ctx.lineTo(x + 316, y + 34 + i * 65); ctx.stroke(); }
+      // caminho de pedras da porta
+      ctx.fillStyle = '#e9dcba'; rr(x - 58, y + 30, 116, 200, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(120,90,55,.5)'; ctx.stroke();
+      ctx.fillStyle = 'rgba(160,130,90,.5)';
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x + (i % 2 ? 22 : -22), y + 62 + i * 38, 25, 11, 0, 0, Math.PI * 2); ctx.fill(); }
+      // quadra riscada à esquerda e amarelinha à direita do caminho
+      ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = 3.6;
+      rr(x - 296, y + 72, 196, 126, 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 198, y + 72); ctx.lineTo(x - 198, y + 198); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x - 198, y + 135, 29, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { rr(x + 168, y + 186 - i * 34, 44, 32, 6); ctx.stroke(); }
+      rr(x + 146, y + 84, 44, 32, 6); ctx.stroke(); rr(x + 190, y + 84, 44, 32, 6); ctx.stroke();
+      // bancos e canteiros
+      [[-296, 208], [204, 208]].forEach(o => {
+        ctx.fillStyle = '#8a5a33'; rr(x + o[0], y + o[1], 92, 14, 6); ctx.fill();
+        ctx.fillStyle = '#6b421f'; ctx.fillRect(x + o[0] + 9, y + o[1] + 14, 9, 14); ctx.fillRect(x + o[0] + 74, y + o[1] + 14, 9, 14);
+        ctx.fillStyle = '#a97c50'; rr(x + o[0], y + o[1] - 17, 92, 11, 6); ctx.fill();
+      });
+      [[-314, 42], [230, 42]].forEach(o => {
+        ctx.fillStyle = '#5d7a3a'; rr(x + o[0], y + o[1], 84, 26, 11); ctx.fill();
+        ['#ef4444','#f59e0b','#ec4899','#fde047'].forEach((c, i) => {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + o[0] + 13 + i * 19, y + o[1] + 10 + (i % 2) * 8, 4.8, 0, Math.PI * 2); ctx.fill();
+        });
+      });
+      // cerca baixa na frente do pátio, aberta no caminho
+      ctx.fillStyle = '#7c4a24';
+      for (let fx = -322; fx <= 322; fx += 40) {
+        if (Math.abs(fx) < 82) continue;
+        rr(x + fx - 5, y + 222, 10, 30, 4); ctx.fill();
+      }
+      ctx.fillRect(x - 326, y + 233, 242, 7); ctx.fillRect(x + 84, y + 233, 242, 7);
+      ctx.restore();
+      // prédio com sombra suave só sob a base
+      const img = imgs[GQ_IMG[100]];
+      if (img && img.complete && img.naturalWidth > 0) {
+        const bw = 740, bh = bw * img.naturalHeight / img.naturalWidth;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,.26)';
+        ctx.beginPath(); ctx.ellipse(x, y + 52, bw * 0.42, 26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.drawImage(img, x - bw / 2, y + 46 - bh, bw, bh);
+        ctx.restore();
+      }
       if (darknessAt() > 0.3) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        [[-118,-96],[0,-112],[118,-96],[-58,-52],[62,-52]].forEach(o=>{
+        [[-260,-96],[-130,-96],[0,-120],[130,-96],[260,-96],[-190,-26],[190,-26]].forEach(o=>{
           const g=ctx.createRadialGradient(x+o[0],y+o[1],5,x+o[0],y+o[1],92);
-          g.addColorStop(0,'rgba(253,224,71,.36)'); g.addColorStop(1,'rgba(253,224,71,0)');
+          g.addColorStop(0,'rgba(253,224,71,.32)'); g.addColorStop(1,'rgba(253,224,71,0)');
           ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x+o[0],y+o[1],92,0,Math.PI*2); ctx.fill();
         }); ctx.restore();
       }
-      drawBadge(x, y + 42, '🏫 Sala de Escola', 'rgba(146,64,14,.94)');
+      drawBadge(x, y + 82, '🏫 Entrar na Escola', 'rgba(146,64,14,.94)');
     }
     // Aluno sentado na carteira, desenhado como estudante (nao morador adulto):
     // cabeca, cabelo, tronco de uniforme/camiseta, bracos sobre o caderno.
@@ -4429,10 +4494,11 @@
       const stuImg = imgs[GQ_IMG[62 + (hash0 % 8)]];
       if (stuImg && stuImg.complete && stuImg.naturalWidth) {
         const bob0 = Math.sin(timeSec * 1.9 + index * 1.37) * 1.6;
-        ctx.fillStyle = '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
-        const sw = 64, sh = sw * stuImg.naturalHeight / stuImg.naturalWidth;
-        ctx.save(); ctx.beginPath(); ctx.rect(dx - 42, dy - 96, 84, 82); ctx.clip();
-        ctx.drawImage(stuImg, dx - sw / 2, dy - 14 - sh + bob0, sw, sh); ctx.restore();
+        ctx.fillStyle = '#6b421f'; rr(dx - 30, dy - 38, 60, 40, 9); ctx.fill();
+        ctx.fillStyle = '#8a5a33'; rr(dx - 30, dy - 38, 60, 11, 6); ctx.fill();
+        const sh = 124, sw = sh * stuImg.naturalWidth / stuImg.naturalHeight;
+        ctx.save(); ctx.beginPath(); ctx.rect(dx - 46, dy - 108, 92, 116); ctx.clip();
+        ctx.drawImage(stuImg, dx - sw / 2, dy + 14 - sh + bob0, sw, sh); ctx.restore();
         return { skin: '#eebd93', shirt: '#2563eb', bob: bob0 };
       }
       let hash = 0;
@@ -4519,98 +4585,165 @@
       return { skin, shirt, bob };
     }
     function drawSchoolInterior(timeSec) {
-      const X = ROOM.x, Y = ROOM.y, W = ROOM.w, H = ROOM.h;
+      const X = SROOM.x, Y = SROOM.y, W = SROOM.w, H = SROOM.h;
       ctx.save();
-      ctx.fillStyle = '#2f2418'; ctx.fillRect(X - 160, Y - 160, W + 320, H + 320);
-      ctx.fillStyle = '#8f6a42'; ctx.fillRect(X, Y, W, H);
-      ctx.strokeStyle = 'rgba(120,72,20,.35)'; ctx.lineWidth = 3;
-      for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.moveTo(X, Y + i * H / 10); ctx.lineTo(X + W, Y + i * H / 10); ctx.stroke(); }
-      const swall = ctx.createLinearGradient(0,Y,0,Y+190);
-      swall.addColorStop(0,'#e6d3ab'); swall.addColorStop(1,'#cdb287');
-      ctx.fillStyle = swall; ctx.fillRect(X, Y, W, 190);
-      ctx.strokeStyle='rgba(120,90,55,.35)'; ctx.lineWidth=2;
-      for(let xx=X+58;xx<X+W;xx+=58){ctx.beginPath();ctx.moveTo(xx,Y);ctx.lineTo(xx,Y+190);ctx.stroke();}
-      ctx.fillStyle='rgba(90,60,30,.18)'; ctx.fillRect(X,Y+150,W,40);
-      ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + 182, W, 12);
-      // quadro com titulo da atividade e quadrinhos de quem entregou
-      ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(X + 230, Y + 24, 580, 150, 12); ctx.fill();
-      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 10; ctx.stroke();
+      ctx.fillStyle = '#241a10'; ctx.fillRect(X - 260, Y - 420, W + 520, H + 700);
+      // chão de tábuas da sala ampla
+      ctx.fillStyle = '#9a7148'; ctx.fillRect(X, Y, W, H);
+      ctx.strokeStyle = 'rgba(110,70,35,.30)'; ctx.lineWidth = 2;
+      for (let i = 1; i < 15; i++) { ctx.beginPath(); ctx.moveTo(X, Y + 210 + i * 58); ctx.lineTo(X + W, Y + 210 + i * 58); ctx.stroke(); }
+      for (let i = 1; i < 20; i++) { ctx.beginPath(); ctx.moveTo(X + i * 78, Y + 210); ctx.lineTo(X + i * 78, Y + H); ctx.stroke(); }
+      // tapetes dos corredores largos entre os blocos de carteiras
+      ctx.fillStyle = 'rgba(127,29,29,.30)';
+      rr(X + 618, Y + 386, 84, 572, 14); ctx.fill();
+      rr(X + 858, Y + 386, 84, 572, 14); ctx.fill();
+      ctx.strokeStyle = 'rgba(254,215,170,.35)'; ctx.lineWidth = 2;
+      rr(X + 618, Y + 386, 84, 572, 14); ctx.stroke();
+      rr(X + 858, Y + 386, 84, 572, 14); ctx.stroke();
+      // parede da frente
+      const swall = ctx.createLinearGradient(0, Y, 0, Y + 210);
+      swall.addColorStop(0, '#ead9b4'); swall.addColorStop(1, '#d3ba8d');
+      ctx.fillStyle = swall; ctx.fillRect(X, Y, W, 210);
+      ctx.strokeStyle = 'rgba(120,90,55,.28)'; ctx.lineWidth = 2;
+      for (let xx = X + 78; xx < X + W; xx += 78) { ctx.beginPath(); ctx.moveTo(xx, Y); ctx.lineTo(xx, Y + 210); ctx.stroke(); }
+      ctx.fillStyle = '#8a5a33'; ctx.fillRect(X, Y + 200, W, 12);
+
       const boardAct = currentActivity();
       const boardDelivered = deliveriesFor(boardAct.id);
+
+      // relógio marcando a hora do jogo
+      ctx.fillStyle = '#fff8e7'; ctx.beginPath(); ctx.arc(X + 172, Y + 104, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 7; ctx.stroke();
+      ctx.fillStyle = '#7c4a24';
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.arc(X + 172 + Math.sin(a) * 37, Y + 104 - Math.cos(a) * 37, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      const hAng = (state.clockHour % 12) / 12 * Math.PI * 2, mAng = (state.clockHour % 1) * Math.PI * 2;
+      ctx.strokeStyle = '#1f2937'; ctx.lineCap = 'round';
+      ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(X + 172, Y + 104); ctx.lineTo(X + 172 + Math.sin(hAng) * 22, Y + 104 - Math.cos(hAng) * 22); ctx.stroke();
+      ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + 172, Y + 104); ctx.lineTo(X + 172 + Math.sin(mAng) * 32, Y + 104 - Math.cos(mAng) * 32); ctx.stroke();
+      ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.arc(X + 172, Y + 104, 4, 0, Math.PI * 2); ctx.fill();
+      // cartaz da rosa dos ventos sob o relógio
+      ctx.fillStyle = '#fef3c7'; rr(X + 112, Y + 162, 120, 34, 8); ctx.fill();
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = '#92400e'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🧭 N · S · L · O', X + 172, Y + 185);
+
+      // quadro verde grande, livre na frente da sala
+      const bx = X + 360, by = Y + 26, bw = 620, bh = 164;
+      ctx.fillStyle = 'rgba(0,0,0,.20)'; rr(bx + 6, by + 8, bw, bh, 12); ctx.fill();
+      ctx.fillStyle = '#175c33'; rr(bx, by, bw, bh, 12); ctx.fill();
+      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 11; rr(bx, by, bw, bh, 12); ctx.stroke();
+      ctx.fillStyle = '#a97c50'; rr(bx + 34, by + bh - 5, bw - 68, 10, 5); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(bx + bw - 118, by + bh - 4, 42, 7, 3); ctx.fill();
+      ctx.fillStyle = '#fde68a'; rr(bx + 44, by + bh - 4, 30, 7, 3); ctx.fill();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#fef9c3'; ctx.font = '800 23px sans-serif';
-      ctx.fillText('🌎 GEOGRAFIA — Professor Andrei', X + W / 2, Y + 54);
-      ctx.font = '700 15.5px sans-serif'; ctx.fillStyle = '#93c5fd';
-      ctx.fillText(`📌 Atividade solicitada · ${boardAct.turma} · ${boardAct.bim}`, X + W / 2, Y + 76);
-      ctx.fillStyle = '#fef9c3'; ctx.font = '900 25px sans-serif';
+      ctx.fillStyle = '#fef9c3'; ctx.font = '800 26px sans-serif';
+      ctx.fillText('🌎 GEOGRAFIA — Professor Andrei', bx + bw / 2, by + 42);
+      ctx.font = '700 17px sans-serif'; ctx.fillStyle = '#93c5fd';
+      ctx.fillText(`📌 Atividade solicitada · ${boardAct.turma} · ${boardAct.bim}`, bx + bw / 2, by + 70);
+      ctx.fillStyle = '#fef9c3'; ctx.font = '900 31px sans-serif';
       let boardTitle = String(boardAct.title);
-      while (ctx.measureText(boardTitle).width > 545 && boardTitle.length > 8) boardTitle = boardTitle.slice(0, -2);
+      while (ctx.measureText(boardTitle).width > bw - 48 && boardTitle.length > 8) boardTitle = boardTitle.slice(0, -2);
       if (boardTitle !== String(boardAct.title)) boardTitle = boardTitle.trim() + '…';
-      ctx.fillText(boardTitle, X + W / 2, Y + 106);
+      ctx.fillText(boardTitle, bx + bw / 2, by + 108);
       if (!boardDelivered.length) {
-        ctx.font = '800 15px sans-serif'; ctx.fillStyle = '#4ade80';
-        ctx.fillText('Entregaram: ninguém ainda — só o professor marca!', X + W / 2 - 30, Y + 140);
+        ctx.font = '800 17px sans-serif'; ctx.fillStyle = '#4ade80';
+        ctx.fillText('Entregaram: ninguém ainda — só o professor marca!', bx + bw / 2, by + 140);
       } else {
         const shown = boardDelivered.slice(0, 4);
-        const boxW = 132, boxH = 32, gap = 8;
+        const boxW = 142, boxH = 32, gap = 9;
         const totalW = shown.length * boxW + (shown.length - 1) * gap;
         shown.forEach((d, i) => {
-          const bx = X + W / 2 - totalW / 2 + i * (boxW + gap), by = Y + 120;
-          ctx.fillStyle = 'rgba(20,83,45,.85)';
-          ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 9); ctx.fill();
-          ctx.strokeStyle = 'rgba(74,222,128,.85)'; ctx.lineWidth = 2; ctx.stroke();
+          const qx = bx + bw / 2 - totalW / 2 + i * (boxW + gap), qy = by + 120;
+          ctx.fillStyle = 'rgba(20,83,45,.9)'; rr(qx, qy, boxW, boxH, 9); ctx.fill();
+          ctx.strokeStyle = 'rgba(74,222,128,.9)'; ctx.lineWidth = 2; ctx.stroke();
           ctx.fillStyle = '#fef9c3'; ctx.font = '800 14.5px sans-serif';
           let label = '✅ ' + d.student;
           while (ctx.measureText(label).width > boxW - 12 && label.length > 6) label = label.slice(0, -2);
           if (label !== '✅ ' + d.student) label = label.trim() + '…';
-          ctx.fillText(label, bx + boxW / 2, by + 21);
+          ctx.fillText(label, qx + boxW / 2, qy + 21);
         });
         if (boardDelivered.length > shown.length) {
           ctx.fillStyle = '#bbf7d0'; ctx.font = '800 13.5px sans-serif';
-          ctx.fillText(`+${boardDelivered.length - shown.length} entregaram — abra o quadro (E) para ver todos`, X + W / 2, Y + 168);
+          ctx.fillText(`+${boardDelivered.length - shown.length} entregaram — abra o quadro (E)`, bx + bw / 2, by + bh - 12);
         }
       }
-      // relogio e mapa na parede
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X + 120, Y + 84, 38, 0, Math.PI * 2); ctx.fill();
+
+      // mapa-múndi na parede, com continentes nomeados
+      const mx = X + 1024, my = Y + 32, mw = 226, mh = 150;
+      ctx.fillStyle = '#f3e2b3'; rr(mx, my, mw, mh, 10); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
-      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 5; ctx.beginPath();
-      ctx.moveTo(X + 120, Y + 84); ctx.lineTo(X + 120, Y + 60); ctx.moveTo(X + 120, Y + 84); ctx.lineTo(X + 139, Y + 92); ctx.stroke();
-      ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(X + W - 196, Y + 36, 140, 112, 10); ctx.fill();
-      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W - 150, Y + 86, 34, 22, .4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(X + W - 96, Y + 112, 26, 17, -.3, 0, Math.PI * 2); ctx.fill();
-      // mesa do Professor Andrei
-      shadow(X + W / 2, Y + 244, 190);
-      woodBox(X + W / 2 - 180, Y + 190, 360, 52, '#9a6a35', '#5b3a1e');
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + W / 2 - 128, Y + 172, 21, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W / 2 - 136, Y + 166, 10, 6, .5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(X + W / 2 - 115, Y + 179, 8, 5, -.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 - 128, Y + 193); ctx.lineTo(X + W / 2 - 128, Y + 202); ctx.stroke();
-      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(X + W / 2 + 96, Y + 180, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#166534'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X + W / 2 + 96, Y + 168); ctx.quadraticCurveTo(X + W / 2 + 105, Y + 159, X + W / 2 + 114, Y + 163); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 168, 104, 26, 5); ctx.fill();
-      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
-      drawBadge(X + W / 2 - 196, Y + 222, '👨‍🏫 Mesa do Professor Andrei (E)', 'rgba(146,64,14,.94)');
-      // Professor Andrei (homem) só em horário de aula; fora dele, aviso de volta
+      ctx.fillStyle = '#7dd3fc'; rr(mx + 10, my + 10, mw - 20, mh - 34, 8); ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      [[52,44,34,24],[66,84,24,34],[128,40,30,20],[124,76,28,36],[168,42,44,30],[184,96,26,16]].forEach(o=>{
+        ctx.beginPath(); ctx.ellipse(mx + o[0], my + o[1], o[2] / 2, o[3] / 2, .3, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.strokeStyle = 'rgba(220,38,38,.7)'; ctx.lineWidth = 2; ctx.setLineDash([6,5]);
+      ctx.beginPath(); ctx.moveTo(mx + 12, my + 66); ctx.lineTo(mx + mw - 12, my + 66); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#92400e'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🗺️ MAPA-MÚNDI', mx + mw / 2, my + mh - 8);
+
+      // janelas da sala à direita, céu conforme a hora
+      const dark = darknessAt();
+      [1296, 1424].forEach((wx0) => {
+        const wx = X + wx0, wy = Y + 36, ww = 104, wh = 132;
+        ctx.fillStyle = dark > 0.55 ? '#1e3a5f' : dark > 0.25 ? '#f2a65a' : '#aee3f5';
+        rr(wx, wy, ww, wh, 8); ctx.fill();
+        ctx.fillStyle = dark > 0.55 ? '#fef9c3' : '#fde047';
+        ctx.beginPath(); ctx.arc(wx + ww - 26, wy + 28, dark > 0.55 ? 11 : 14, 0, Math.PI * 2); ctx.fill();
+        if (dark > 0.55) { ctx.fillStyle = '#1e3a5f'; ctx.beginPath(); ctx.arc(wx + ww - 19, wy + 23, 9, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = 'rgba(74,160,90,.85)';
+        ctx.beginPath(); ctx.ellipse(wx + 28, wy + wh - 6, 42, 18, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(wx + 80, wy + wh - 2, 44, 20, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; rr(wx, wy, ww, wh, 8); ctx.stroke();
+        ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        rr(wx - 7, wy - 8, 24, wh + 16, 7); ctx.fill();
+        rr(wx + ww - 17, wy - 8, 24, wh + 16, 7); ctx.fill();
+      });
+
+      // mesa do professor e Professor Andrei ao lado, fora do quadro
+      const deskX = X + 1070, deskY = Y + 272;
+      shadow(deskX + 125, deskY + 66, 140);
+      woodBox(deskX, deskY, 250, 26, '#a97c50', '#6b421f');
+      ctx.fillStyle = '#8a5a33'; rr(deskX + 8, deskY + 26, 234, 34, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,44,20,.65)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#6b421f'; ctx.fillRect(deskX + 18, deskY + 60, 14, 14); ctx.fillRect(deskX + 218, deskY + 60, 14, 14);
+      ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(deskX + 44, deskY - 2); ctx.lineTo(deskX + 44, deskY + 6); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(deskX + 44, deskY - 26, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.ellipse(deskX + 35, deskY - 32, 10, 7, .5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(deskX + 55, deskY - 17, 9, 6, -.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; rr(deskX + 88, deskY - 10, 80, 22, 4); ctx.fill();
+      ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2;
+      [-3, 4].forEach(o => { ctx.beginPath(); ctx.moveTo(deskX + 96, deskY + o); ctx.lineTo(deskX + 160, deskY + o); ctx.stroke(); });
+      ctx.fillStyle = '#b91c1c'; rr(deskX + 186, deskY - 9, 44, 14, 4); ctx.fill();
+      ctx.fillStyle = '#1d4ed8'; rr(deskX + 192, deskY - 20, 38, 13, 4); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(deskX + 170, deskY - 12, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(15,23,42,.92)'; rr(deskX + 42, deskY + 32, 166, 23, 8); ctx.fill();
+      ctx.fillStyle = '#fef3c7'; ctx.font = '800 13.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Mesa do Professor Andrei', deskX + 125, deskY + 48);
+
+      const profX = X + 1412, profFeet = Y + 360;
       if (!professorPresent()) {
-        drawBadge(X + W / 2 + 214, Y + 222, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
+        drawBadge(profX - 60, profFeet + 22, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
+      } else {
+        const profImg = imgs[GQ_IMG[54]];
+        if (profImg && profImg.complete && profImg.naturalWidth > 0) {
+          const ph = 178, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
+          const idleBob = Math.sin(timeSec * 2.1) * 1.6;
+          ctx.fillStyle = 'rgba(0,0,0,.30)';
+          ctx.beginPath(); ctx.ellipse(profX, profFeet + 6, pw * 0.34, 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.translate(profX, profFeet - idleBob);
+          ctx.rotate(Math.sin(timeSec * 1.15) * 0.012);
+          ctx.drawImage(profImg, -pw / 2, -ph, pw, ph);
+          ctx.restore();
+        }
+        drawBadge(profX, profFeet + 26, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
       }
-      const profImg = professorPresent() ? imgs[GQ_IMG[54]] : null;
-      if (profImg && profImg.complete && profImg.naturalWidth > 0) {
-        const ph = 184, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
-        const profX = X + W / 2 + 252, profFeet = Y + 246;
-        const idleBob = Math.sin(timeSec * 2.1) * 1.8;
-        ctx.save();
-        ctx.fillStyle = 'rgba(0,0,0,.32)';
-        ctx.beginPath(); ctx.ellipse(profX, profFeet + 6, pw * 0.32, 11, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.translate(profX, profFeet - idleBob);
-        ctx.rotate(Math.sin(timeSec * 1.15) * 0.014);
-        ctx.scale(1, 1 + Math.sin(timeSec * 2.1) * 0.011);
-        ctx.drawImage(profImg, -pw / 2, -ph, pw, ph);
-        ctx.restore();
-        drawBadge(X + W / 2 + 214, Y + 222, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
-      }
-      // 35 carteiras em 5 fileiras: alunos da turma sentados, vazias restantes
+
+      // 35 carteiras espaçadas em 5 fileiras, corredores largos
       const turma = classStudentsFor(boardAct);
       const classmates = turma.names.slice(0, 34);
       const deliveredKeys = new Set(boardDelivered.map(d => String(d.student).trim().toLowerCase()));
@@ -4623,89 +4756,83 @@
         const delivered = own
           ? deliveredKeys.has(String(state.heroName).trim().toLowerCase())
           : !!(stuName && deliveredKeys.has(stuName.trim().toLowerCase()));
-        shadow(dx, dy + 40, 58);
+        shadow(dx, dy + 46, 64);
         let look = null;
         if (stuName) look = drawSeatedStudent(dx, dy, stuName, i, timeSec);
         else {
-          // cadeira vazia atras da carteira
-          ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
-          ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 27, dy - 29, 54, 10, 6); ctx.fill();
+          ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 30, dy - 38, 60, 40, 9); ctx.fill();
+          ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 30, dy - 38, 60, 11, 6); ctx.fill();
           if (own && state.look && player.seatedAtDesk && state.map === 'school') {
-            ctx.save(); ctx.beginPath(); ctx.rect(dx - 44, dy - 104, 88, 90); ctx.clip();
-            drawCustomLook(ctx, dx, dy + 16, 112, 1, false, timeSec * 2, state.look);
+            ctx.save(); ctx.beginPath(); ctx.rect(dx - 50, dy - 112, 100, 100); ctx.clip();
+            drawCustomLook(ctx, dx, dy + 14, 122, 1, false, timeSec * 2, state.look);
             ctx.restore();
           }
         }
-        // tampo e frente da carteira
-        woodBox(dx - 62, dy - 18, 124, 30, own ? '#c08434' : '#b07c42', '#6b421f');
-        ctx.fillStyle = own ? '#9a6a35' : '#8a5a33'; rr(dx - 62, dy + 10, 124, 26, 6); ctx.fill();
+        woodBox(dx - 66, dy - 18, 132, 30, own ? '#c08434' : '#b07c42', '#6b421f');
+        ctx.fillStyle = own ? '#9a6a35' : '#8a5a33'; rr(dx - 66, dy + 12, 132, 28, 6); ctx.fill();
         ctx.strokeStyle = 'rgba(74,44,20,.65)'; ctx.lineWidth = 2; ctx.stroke();
-        if (own) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3; rr(dx - 62, dy - 18, 124, 54, 8); ctx.stroke(); }
-        // caderno e livro sobre a carteira (vazia fica sem caderno aberto)
+        ctx.fillStyle = '#6b421f'; ctx.fillRect(dx - 58, dy + 40, 10, 12); ctx.fillRect(dx + 48, dy + 40, 10, 12);
+        if (own) { ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.4; rr(dx - 66, dy - 18, 132, 58, 9); ctx.stroke(); }
         if (stuName || own) {
-          ctx.fillStyle = '#fff'; rr(dx - 27, dy - 14, 54, 24, 4); ctx.fill();
+          ctx.fillStyle = '#fff'; rr(dx - 30, dy - 14, 60, 25, 4); ctx.fill();
           ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1.8;
-          [-7, 0, 7].forEach(o => { ctx.beginPath(); ctx.moveTo(dx - 21, dy + o); ctx.lineTo(dx + 21, dy + o); ctx.stroke(); });
+          [-6, 1].forEach(o => { ctx.beginPath(); ctx.moveTo(dx - 23, dy + o); ctx.lineTo(dx + 23, dy + o); ctx.stroke(); });
           if (delivered) {
-            ctx.fillStyle = '#16a34a'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('✓', dx + 17, dy + 4);
+            ctx.fillStyle = '#16a34a'; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✓', dx + 19, dy + 4);
           }
           ctx.fillStyle = ['#ef4444','#3b82f6','#22c55e','#f59e0b','#7c3aed','#0891b2','#db2777'][(row + col) % 7];
-          rr(dx + 36, dy - 13, 17, 24, 4); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(dx + 39, dy - 9, 11, 3);
+          rr(dx + 40, dy - 13, 18, 25, 4); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(dx + 44, dy - 8, 10, 3);
         }
-        // bracos e maos do aluno sobre o caderno, lapis escrevendo
         if (stuName && look) {
           ctx.strokeStyle = look.shirt; ctx.lineWidth = 10; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(dx - 20, dy - 12 + look.bob); ctx.lineTo(dx - 24, dy + 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(dx + 20, dy - 12 + look.bob); ctx.lineTo(dx + 15, dy + 1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx - 21, dy - 12 + look.bob); ctx.lineTo(dx - 26, dy + 1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dx + 21, dy - 12 + look.bob); ctx.lineTo(dx + 16, dy); ctx.stroke();
           ctx.fillStyle = look.skin;
-          ctx.beginPath(); ctx.arc(dx - 24, dy + 3, 5.5, 0, Math.PI * 2); ctx.fill();
-          const writeX = dx + 15 + Math.sin(timeSec * 5.2 + i * 1.9) * 2.4;
-          ctx.beginPath(); ctx.arc(writeX, dy + 2, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx - 26, dy + 2, 5.6, 0, Math.PI * 2); ctx.fill();
+          const writeX = dx + 16 + Math.sin(timeSec * 5.2 + i * 1.9) * 2.4;
+          ctx.beginPath(); ctx.arc(writeX, dy + 1, 5.6, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.4;
-          ctx.beginPath(); ctx.moveTo(writeX, dy + 2); ctx.lineTo(writeX + 9, dy - 8); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(writeX, dy + 1); ctx.lineTo(writeX + 9, dy - 8); ctx.stroke();
         }
-        deskPlaques.push({ dx, dy, own, stuName, delivered });
+        if (stuName || own) deskPlaques.push({ dx, dy, own, stuName, delivered });
       }
-      // plaquinhas com nome por ultimo, para o aluno da fileira da frente
-      // nao cobrir o nome da carteira de tras; verde com check se entregou
       deskPlaques.forEach(({ dx, dy, own, stuName, delivered }) => {
-        ctx.fillStyle = delivered ? 'rgba(20,83,45,.96)' : own ? 'rgba(146,64,14,.96)' : stuName ? 'rgba(15,23,42,.92)' : 'rgba(71,52,32,.55)';
-        rr(dx - 56, dy + 12, 112, 22, 8); ctx.fill();
+        ctx.fillStyle = delivered ? 'rgba(20,83,45,.96)' : own ? 'rgba(146,64,14,.96)' : 'rgba(15,23,42,.92)';
+        rr(dx - 58, dy + 14, 116, 23, 8); ctx.fill();
         ctx.strokeStyle = delivered ? 'rgba(74,222,128,.95)' : own ? '#fde047' : 'rgba(251,191,36,.5)';
         ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = stuName || own ? '#fef3c7' : 'rgba(254,243,199,.55)';
-        ctx.textAlign = 'center';
-        const full = own ? '⭐ Sua carteira' : stuName ? (delivered ? '✅ ' + stuName : stuName) : 'vazia';
+        ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'center';
+        const full = own ? '⭐ Sua carteira' : (delivered ? '✅ ' + stuName : stuName);
         let label = full;
-        ctx.font = '800 13px sans-serif';
-        while (ctx.measureText(label).width > 104 && label.length > 5) label = label.slice(0, -2);
+        ctx.font = '800 13.5px sans-serif';
+        while (ctx.measureText(label).width > 106 && label.length > 5) label = label.slice(0, -2);
         if (label !== full) label = label.trim() + '…';
-        ctx.fillText(label, dx, dy + 27);
+        ctx.fillText(label, dx, dy + 30);
       });
-      // redesenha o aluno na própria carteira por cima da plaquinha da fileira de trás
       if (player.seatedAtDesk && state.map === 'school' && state.look) {
         const ownPos = schoolDeskPos(SCHOOL_OWN_DESK);
-        ctx.save(); ctx.beginPath(); ctx.rect(ownPos.x - 46, ownPos.y - 106, 92, 92); ctx.clip();
-        drawCustomLook(ctx, ownPos.x, ownPos.y + 16, 112, 1, false, timeSec * 2, state.look);
+        ctx.save(); ctx.beginPath(); ctx.rect(ownPos.x - 52, ownPos.y - 114, 104, 102); ctx.clip();
+        drawCustomLook(ctx, ownPos.x, ownPos.y + 14, 122, 1, false, timeSec * 2, state.look);
         ctx.restore();
       }
-      // informacao da turma no fundo da sala
       const seatedCount = classmates.length + 1;
-      drawBadge(X + 196, Y + H - 42,
+      drawBadge(X + 250, Y + H - 38,
         classmates.length ? `👥 ${boardAct.turma} · ${seatedCount} alunos · 35 carteiras${turma.overflow ? ` (+${turma.overflow} sem carteira)` : ''}`
-          : '👥 35 carteiras vazias · aguardando a lista da turma no painel do Professor Andrei',
+          : '👥 Aguardando a lista da turma no painel',
         'rgba(15,23,42,.92)');
-      // porta de saida no fundo, centro
-      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(ROOM_CX - 52, Y + H - 72, 104, 72, 10); ctx.fill();
+      // porta da sala no fundo, centro
+      ctx.fillStyle = '#6b421f'; rr(X + W / 2 - 56, Y + H - 82, 112, 82, 10); ctx.fill();
       ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 5; ctx.stroke();
       ctx.strokeStyle = 'rgba(74,44,20,.7)'; ctx.lineWidth = 2.4;
-      [-18, 0, 18].forEach(o => { ctx.beginPath(); ctx.moveTo(ROOM_CX + o, Y + H - 66); ctx.lineTo(ROOM_CX + o, Y + H - 6); ctx.stroke(); });
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(ROOM_CX + 34, Y + H - 36, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 14; rr(X + 7, Y + 7, W - 14, H - 14, 22); ctx.stroke();
+      [-18, 0, 18].forEach(o => { ctx.beginPath(); ctx.moveTo(X + W / 2 + o, Y + H - 76); ctx.lineTo(X + W / 2 + o, Y + H - 6); ctx.stroke(); });
+      ctx.fillStyle = '#bae6fd'; rr(X + W / 2 - 30, Y + H - 70, 60, 30, 6); ctx.fill();
+      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(X + W / 2 + 38, Y + H - 34, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 16; rr(X + 8, Y + 8, W - 16, H - 16, 24); ctx.stroke();
       ctx.restore();
-      drawBadge(ROOM_CX + 170, Y + H - 42, '🚪 Sair da escola', 'rgba(5,150,105,.95)');
+      drawBadge(X + W / 2 + 240, Y + H - 38, '🚪 Sair da escola', 'rgba(5,150,105,.95)');
     }
 
 
