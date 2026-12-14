@@ -2004,11 +2004,16 @@
       if (!player.seatedAtDesk) drawables.push({
         y: player.y,
         draw: () => { const interior = isRoomMap(); const hw = state.map==='school'?112:interior?102:104, hh = state.map==='school'?142:interior?128:130;
-          // Sempre o mesmo personagem: equipamento veste peça a peça sobre o
-          // corpo, sem trocar de sprite ao completar conjunto.
-          drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130);
-          if (state.look) { drawCustomLook(ctx, player.x, player.y + 8, hh, player.facing, player.moving, player.animTime, state.look); drawBadge(player.x, player.y - hh - 14, state.heroName, 'rgba(15,23,42,.88)'); } else drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName);
-          drawEquippedGear(player.x, player.y, player.facing, 'front', hh/130); }
+          // UMA pose só por frame: sprite, petrechos do criador e equipamentos
+          // usam exatamente a mesma transformação (balanço, respiração,
+          // espelhamento, inclinação, squash) — nenhum elemento solto/atrasado.
+          const pose = walkPose(player.animTime, player.walkAmp, timeSec + player.x * 0.001);
+          pose.leanX = player.dirX || 0;
+          const profile = state.look ? GEAR_PROFILE_CUSTOM : GEAR_PROFILE_EXPLORER;
+          drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130, pose, ctx, profile);
+          if (state.look) { drawCustomLook(ctx, player.x, player.y + 8, hh, player.facing, player.moving, player.animTime, effectiveLook(), pose); drawBadge(player.x, player.y - hh - 14, state.heroName, 'rgba(15,23,42,.88)'); }
+          else drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName, pose);
+          drawEquippedGear(player.x, player.y, player.facing, 'front', hh/130, pose, ctx, profile); }
       });
 
       addExpansionDrawables(drawables, timeSec);
@@ -2088,6 +2093,7 @@
       const s = Math.sin(phase), c = Math.cos(phase);
       const idle = 1 - amp;
       return {
+        amp, phase, leanX: 0,
         step: s * amp,
         bob: Math.abs(c) * 6.5 * amp + Math.sin(timeSec * 2.1) * 1.7 * idle, // passo + respiração parado
         sway: s * 3.4 * amp + Math.sin(timeSec * 1.35) * 1.1 * idle,
@@ -2098,12 +2104,12 @@
         shadowScale: 1 - Math.abs(c) * 0.12 * amp
       };
     }
-    function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec = performance.now() / 1000) {
+    function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec = performance.now() / 1000, poseOverride = null) {
       // Corpo inteiro sempre, sem recorte: pernas e ferramentas nunca somem.
       // Andar convincente = 2 balanços por ciclo, inclinação para frente,
       // squash/stretch, pés alternando no chão e poeira leve; parado = respiração,
       // balanço de cabelo/roupa e micro-movimento (idle vivo).
-      const pose = walkPose(phase, amp, timeSec + x * 0.001);
+      const pose = poseOverride || walkPose(phase, amp, timeSec + x * 0.001);
       const k = h / 130;
       ctx.save();
       // sombra que pulsa com o passo
@@ -2132,9 +2138,9 @@
       ctx.restore();
       return pose;
     }
-    function drawWalkSprite(img, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec) {
+    function drawWalkSprite(img, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec, poseOverride = null) {
       if (!img || !img.complete || !img.naturalWidth) return walkPose(phase, amp);
-      return drawWalkBands(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, facing, phase, amp, leanX, leanY, timeSec);
+      return drawWalkBands(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, facing, phase, amp, leanX, leanY, timeSec, poseOverride);
     }
 
     // Morador ilustrado (imagem RPG própria, corpo inteiro) com sombra e balanço de andar
@@ -2338,7 +2344,7 @@
       ctx.restore();
       ctx.restore();
     }
-    function drawCharacterSheet(sheet, x, y, drawW, drawH, facing, moving, animTime, label) {
+    function drawCharacterSheet(sheet, x, y, drawW, drawH, facing, moving, animTime, label, pose = null) {
 
       if (sheet && sheet.complete && sheet.naturalWidth > 0) {
         // Folha 4x3 do mesmo explorador: linha 0 = de frente (parado/vertical),
@@ -2350,8 +2356,8 @@
         const row = side ? 1 : 0;
         const col = side ? Math.floor(animTime * 2.4) % 4 : 0;
         const cw = drawH * 92 / 182;
-        drawWalkBands(sheet, col * fw + 52, row * fh + 8, 92, 182, x, y + 2, cw, drawH,
-          facing, animTime, player.walkAmp, player.dirX, player.dirY);
+        drawWalkBands(sheet, col * fw + 52, row * fh + 8, 92, 182, x, y, cw, drawH,
+          facing, animTime, player.walkAmp, player.dirX, player.dirY, performance.now()/1000, pose);
       } else {
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
@@ -4773,11 +4779,7 @@
         else {
           ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 30, dy - 38, 60, 40, 9); ctx.fill();
           ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 30, dy - 38, 60, 11, 6); ctx.fill();
-          if (own && state.look && player.seatedAtDesk && state.map === 'school') {
-            ctx.save(); ctx.beginPath(); ctx.rect(dx - 52, dy - 128, 104, 140); ctx.clip();
-            drawCustomLook(ctx, dx, dy + 14, 122, 1, false, timeSec * 2, state.look);
-            ctx.restore();
-          }
+
         }
         woodBox(dx - 66, dy - 18, 132, 30, own ? '#c08434' : '#b07c42', '#6b421f');
         ctx.fillStyle = own ? '#9a6a35' : '#8a5a33'; rr(dx - 66, dy + 12, 132, 28, 6); ctx.fill();
@@ -4824,8 +4826,11 @@
       });
       if (player.seatedAtDesk && state.map === 'school' && state.look) {
         const ownPos = schoolDeskPos(SCHOOL_OWN_DESK);
-        ctx.save(); ctx.beginPath(); ctx.rect(ownPos.x - 54, ownPos.y - 130, 108, 142); ctx.clip();
-        drawCustomLook(ctx, ownPos.x, ownPos.y + 14, 122, 1, false, timeSec * 2, state.look);
+        const pose = walkPose(player.animTime, 0, timeSec + ownPos.x * 0.001);
+        ctx.save(); ctx.beginPath(); ctx.rect(ownPos.x - 60, ownPos.y - 140, 120, 152); ctx.clip();
+        drawEquippedGear(ownPos.x, ownPos.y + 6, 1, 'back', 122/130, pose, ctx, GEAR_PROFILE_CUSTOM, { seated:true });
+        drawCustomLook(ctx, ownPos.x, ownPos.y + 14, 122, 1, false, player.animTime, effectiveLook(), pose);
+        drawEquippedGear(ownPos.x, ownPos.y + 6, 1, 'front', 122/130, pose, ctx, GEAR_PROFILE_CUSTOM, { seated:true });
         ctx.restore();
       }
       const seatedCount = classmates.length + 1;
@@ -4865,136 +4870,150 @@
     // mãos x±17/y-54, cinto y-52, pés x-8.5/+8. Cada peça usa a imagem ilustrada
     // do próprio item, no tamanho do corpo, presa nesses pontos — veste como
     // roupa original, sem flutuar, cobrir o rosto ou trocar de lugar ao andar.
-    function drawGearImg(img,x,y,w,rot,anchorX=0.5,anchorY=0.5,crop=null){
+    function drawGearImg(img,x,y,w,rot,anchorX=0.5,anchorY=0.5,crop=null,c=ctx){
       if(!img||!img.complete||!img.naturalWidth) return;
       const sx=crop?crop[0]*img.naturalWidth:0, sy=crop?crop[1]*img.naturalHeight:0;
       const sw=crop?(crop[2]-crop[0])*img.naturalWidth:img.naturalWidth;
       const sh=crop?(crop[3]-crop[1])*img.naturalHeight:img.naturalHeight;
       const h=w*sh/sw;
-      ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot);
-      ctx.drawImage(img,sx,sy,sw,sh,-anchorX*w,-anchorY*h,w,h); ctx.restore();
+      c.save(); c.translate(x,y); if(rot) c.rotate(rot);
+      c.drawImage(img,sx,sy,sw,sh,-anchorX*w,-anchorY*h,w,h); c.restore();
     }
+    // Equipamento comprado substitui o petrecho equivalente do criador:
+    // nunca dois chapéus/capas/mochilas sobrepostos e soltos no corpo.
+    function effectiveLook(look){
+      const L = { ...(look || state.look || {}) };
+      if (state.equipped.includes('chapeu')) L.hat = 'nenhum';
+      if (state.equipped.includes('capa')) L.cape = 'nenhum';
+      if (state.equipped.includes('mochila')) L.backpack = 'nenhum';
+      return L;
+    }
+    const GEAR_PROFILE_EXPLORER = { shoulder:12, hand:17, handY:-54, shieldX:-19, hatY:-118, hatW:36, foot:8.5, capeHalf:12, capeBot:20, packX:-14, packW:34, lanternX:14, mapX:-13, compassY:-62 };
+    const GEAR_PROFILE_CUSTOM   = { shoulder:15, hand:23, handY:-50, shieldX:-25, hatY:-122, hatW:44, foot:11, capeHalf:17, capeBot:27, packX:-20, packW:42, lanternX:20, mapX:-19, compassY:-64 };
     function gearImg(id){ const e=EQUIPMENT.find(v=>v.id===id); return e?imgs[e.img]:null; }
-    function drawEquippedGear(x,y,facing,layer,gearScale=1){
+    function drawEquippedGear(x,y,facing,layer,gearScale=1,pose=null,c=ctx,profile=null,opts={}){
       const eq=id=>state.equipped.includes(id);
-      // Mesma transformação do corpo em drawWalkBands (balanço, respiração,
-      // espelhamento, inclinação e squash) — a roupa anda junto, sem descolar.
+      // Pose compartilhada com o sprite (mesmo frame): balanço, respiração,
+      // espelhamento, inclinação e squash idênticos — nada solto nem atrasado.
       const k=gearScale;
-      const pose=walkPose(player.animTime, player.walkAmp, performance.now()/1000 + x*0.001);
-      ctx.save();
-      ctx.translate(x + pose.sway*k + (player.dirX||0)*3.2*k, y + 8*k - pose.bob*k);
-      if(facing<0) ctx.scale(-1,1);
-      ctx.rotate(pose.tilt + pose.hairSway + (player.dirX||0)*0.045*player.walkAmp);
-      ctx.scale(pose.stretch, pose.squash);
-      ctx.scale(k,k);
-      try { drawEquippedGearInner(layer,eq,pose); } finally { ctx.restore(); }
+      const P=profile || (state.look ? GEAR_PROFILE_CUSTOM : GEAR_PROFILE_EXPLORER);
+      pose = pose || walkPose(player.animTime, player.walkAmp, performance.now()/1000 + x*0.001);
+      c.save();
+      c.translate(x + (pose.sway + (pose.leanX||0)*3.2)*k, y + 8*k - pose.bob*k);
+      if(facing<0) c.scale(-1,1);
+      c.rotate(pose.tilt + pose.hairSway + (pose.leanX||0)*0.045*pose.amp);
+      c.scale(pose.stretch, pose.squash);
+      c.scale(k,k);
+      try { drawEquippedGearInner(c,layer,eq,pose,P,opts); } finally { c.restore(); }
     }
-    function drawEquippedGearInner(layer,eq,pose){
-      ctx.lineCap='round'; ctx.lineJoin='round';
+    function drawEquippedGearInner(c,layer,eq,pose,P,opts={}){
+      const swing=pose.step; // mão/escudo/lamparina acompanham o ciclo de andar
+      c.lineCap='round'; c.lineJoin='round';
       if(layer==='back'){
         if(eq('capa')){
           // capa atrás do corpo: ombros estreitos, laterais caindo até a barra
           // ondulada perto dos calcanhares, sem virar prancha oval
-          const sway=player.walkAmp>0.05?Math.sin(player.animTime*2.2)*2.2*player.walkAmp:Math.sin(performance.now()/900)*0.8;
-          const g=ctx.createLinearGradient(0,-88,0,-4);
+          const sway=swing*2.6 + Math.sin(pose.phase*0.5)*0.6*(1-pose.amp); const CH=P.capeHalf, CB=P.capeBot;
+          const g=c.createLinearGradient(0,-88,0,-4);
           g.addColorStop(0,'#2b50c8'); g.addColorStop(0.6,'#1e40af'); g.addColorStop(1,'#172f7d');
-          ctx.fillStyle=g; ctx.strokeStyle='#12235c'; ctx.lineWidth=2;
-          ctx.beginPath();
-          ctx.moveTo(-12,-86);
-          ctx.quadraticCurveTo(-17,-64,-20+sway,-34);
-          ctx.quadraticCurveTo(-22+sway,-16,-19+sway,-7);
-          ctx.quadraticCurveTo(-12,-12,-6,-7);
-          ctx.quadraticCurveTo(0,-12,6,-7);
-          ctx.quadraticCurveTo(12,-12,19-sway,-7);
-          ctx.quadraticCurveTo(22-sway,-16,21-sway,-34);
-          ctx.quadraticCurveTo(17,-64,12,-86);
-          ctx.quadraticCurveTo(0,-91,-12,-86);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle='rgba(147,197,253,.5)'; ctx.lineWidth=1.6;
-          [-11,0,11].forEach(dx=>{ ctx.beginPath(); ctx.moveTo(dx*0.8,-82);
-            ctx.quadraticCurveTo(dx*1.25,-46,dx*1.3+(dx<0?sway:-sway),-13); ctx.stroke(); });
-          ctx.strokeStyle='rgba(245,158,11,.85)'; ctx.lineWidth=1.8;
-          ctx.beginPath(); ctx.moveTo(-19+sway,-9);
-          ctx.quadraticCurveTo(-12,-14,-6,-9); ctx.quadraticCurveTo(0,-14,6,-9);
-          ctx.quadraticCurveTo(12,-14,19-sway,-9); ctx.stroke();
+          c.fillStyle=g; c.strokeStyle='#12235c'; c.lineWidth=2;
+          c.beginPath();
+          c.moveTo(-CH,-86);
+          c.quadraticCurveTo(-CH-5,-64,-CB+sway,-34);
+          c.quadraticCurveTo(-CB-2+sway,-16,-CB+1+sway,-7);
+          c.quadraticCurveTo(-12,-12,-6,-7);
+          c.quadraticCurveTo(0,-12,6,-7);
+          c.quadraticCurveTo(12,-12,CB-1-sway,-7);
+          c.quadraticCurveTo(CB+2-sway,-16,CB+1-sway,-34);
+          c.quadraticCurveTo(CH+5,-64,CH,-86);
+          c.quadraticCurveTo(0,-91,-CH,-86);
+          c.closePath(); c.fill(); c.stroke();
+          c.strokeStyle='rgba(147,197,253,.5)'; c.lineWidth=1.6;
+          [-11,0,11].forEach(dx=>{ c.beginPath(); c.moveTo(dx*0.8,-82);
+            c.quadraticCurveTo(dx*1.25,-46,dx*1.3+(dx<0?sway:-sway),-13); c.stroke(); });
+          c.strokeStyle='rgba(245,158,11,.85)'; c.lineWidth=1.8;
+          c.beginPath(); c.moveTo(-CB+1+sway,-9);
+          c.quadraticCurveTo(-12,-14,-6,-9); c.quadraticCurveTo(0,-14,6,-9);
+          c.quadraticCurveTo(12,-14,CB-1-sway,-9); c.stroke();
         }
         if(eq('mochila')){
           // mochila ilustrada espiando atrás do ombro esquerdo, rolo de dormir no topo
-          drawGearImg(gearImg('mochila'),-14,-63,34,0,0.5,0.5,[18/128,10/128,111/128,118/128]);
+          drawGearImg(gearImg('mochila'),P.packX,-63,P.packW,swing*0.03,0.5,0.5,[18/128,10/128,111/128,118/128],c);
         }
         return;
       }
       // --- frente, na ordem de vestir ---
       if(eq('mochila')){
         // alças finas sobre os ombros até o cinto
-        ctx.strokeStyle='#7c4a24'; ctx.lineWidth=3.4;
-        ctx.beginPath(); ctx.moveTo(-10,-85); ctx.quadraticCurveTo(-12,-68,-9,-53); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(10,-85); ctx.quadraticCurveTo(12,-68,9,-53); ctx.stroke();
-        ctx.fillStyle='#c98f2e'; ctx.fillRect(-11.5,-64,5,4.6); ctx.fillRect(6.5,-64,5,4.6);
+        c.strokeStyle='#7c4a24'; c.lineWidth=3.4;
+        c.beginPath(); c.moveTo(-P.shoulder+2,-85); c.quadraticCurveTo(-P.shoulder,-68,-P.shoulder+3,-53); c.stroke();
+        c.beginPath(); c.moveTo(P.shoulder-2,-85); c.quadraticCurveTo(P.shoulder,-68,P.shoulder-3,-53); c.stroke();
+        c.fillStyle='#c98f2e'; c.fillRect(-P.shoulder-0.5,-64,5,4.6); c.fillRect(P.shoulder-4.5,-64,5,4.6);
       }
       if(eq('capa')){
         // gola curta nos ombros + fecho pequeno no peito
-        ctx.fillStyle='#1d4ed8'; ctx.strokeStyle='#12235c'; ctx.lineWidth=1.6;
-        ctx.beginPath(); ctx.moveTo(-13,-87); ctx.quadraticCurveTo(0,-80,13,-87);
-        ctx.quadraticCurveTo(11,-76,0,-74); ctx.quadraticCurveTo(-11,-76,-13,-87);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(0,-80,3.1,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.arc(0,-80,1.5,0,Math.PI*2); ctx.fill();
+        c.fillStyle='#1d4ed8'; c.strokeStyle='#12235c'; c.lineWidth=1.6;
+        c.beginPath(); c.moveTo(-P.capeHalf-1,-87); c.quadraticCurveTo(0,-80,P.capeHalf+1,-87);
+        c.quadraticCurveTo(P.capeHalf-1,-76,0,-74); c.quadraticCurveTo(-P.capeHalf+1,-76,-P.capeHalf-1,-87);
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle='#f59e0b'; c.beginPath(); c.arc(0,-80,3.1,0,Math.PI*2); c.fill();
+        c.fillStyle='#38bdf8'; c.beginPath(); c.arc(0,-80,1.5,0,Math.PI*2); c.fill();
       }
       if(eq('mapa')){
         // pergaminho enfiado no cinto, lado oposto da arma
-        drawGearImg(gearImg('mapa'),-13,-49,29,-0.55,0.5,0.5,[10/128,35/128,118/128,93/128]);
+        drawGearImg(gearImg('mapa'),P.mapX,-49,29,-0.55+swing*0.05,0.5,0.5,[10/128,35/128,118/128,93/128],c);
       }
       if(eq('bussola')){
         // bússola pendurada no peito por um cordão
-        ctx.strokeStyle='#6b4423'; ctx.lineWidth=1.8;
-        ctx.beginPath(); ctx.moveTo(-5,-86); ctx.quadraticCurveTo(0,-74,0,-71); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(5,-86); ctx.quadraticCurveTo(0,-74,0,-71); ctx.stroke();
-        drawGearImg(gearImg('bussola'),0,-62,17,0,0.5,0.5,[14/128,10/128,102/128,117/128]);
+        c.strokeStyle='#6b4423'; c.lineWidth=1.8;
+        c.beginPath(); c.moveTo(-5,-86); c.quadraticCurveTo(0,-74,0,-71); c.stroke();
+        c.beginPath(); c.moveTo(5,-86); c.quadraticCurveTo(0,-74,0,-71); c.stroke();
+        drawGearImg(gearImg('bussola'),swing*1.2,P.compassY,17,swing*0.10,0.5,0.5,[14/128,10/128,102/128,117/128],c);
       }
       if(eq('lanterna')){
         // lamparina pendurada no cinto, abaixo da mão da arma, com brilho suave
-        const glow=ctx.createRadialGradient(14,-36,3,14,-36,30);
+        const lx=P.lanternX+swing*3.2, ly=-36+Math.abs(swing)*1.6;
+        const glow=c.createRadialGradient(lx,ly,3,lx,ly,30);
         glow.addColorStop(0,'rgba(253,224,71,.45)'); glow.addColorStop(1,'rgba(253,224,71,0)');
-        ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(14,-36,30,0,Math.PI*2); ctx.fill();
-        ctx.strokeStyle='#4a2c14'; ctx.lineWidth=2;
-        ctx.beginPath(); ctx.moveTo(9,-52); ctx.quadraticCurveTo(14,-52,14,-49); ctx.stroke();
-        drawGearImg(gearImg('lanterna'),14,-36,13,0,0.5,0.5,[37/128,9/128,88/128,119/128]);
+        c.fillStyle=glow; c.beginPath(); c.arc(lx,ly,30,0,Math.PI*2); c.fill();
+        c.strokeStyle='#4a2c14'; c.lineWidth=2;
+        c.beginPath(); c.moveTo(P.lanternX-5,-52); c.quadraticCurveTo(lx,-52,lx,ly-13); c.stroke();
+        drawGearImg(gearImg('lanterna'),lx,ly,13,swing*0.22,0.5,0.5,[37/128,9/128,88/128,119/128],c);
       }
-      if(eq('bota')){
+      if(eq('bota') && !opts.seated){
         // botas calçadas nos pés do sprite, alternando com o passo sem sumir
         const step=pose.step;
-        [[-8.5,step],[8,-step]].forEach(([baseDx,adv])=>{
+        [[-P.foot,step],[P.foot,-step]].forEach(([baseDx,adv])=>{
           const dx=baseDx+adv*3.4, lift=Math.max(0,adv)*3;
-          ctx.save(); ctx.translate(dx,-lift);
-          ctx.fillStyle='#7a4a26'; ctx.strokeStyle='#4a2c14'; ctx.lineWidth=1.8;
-          ctx.beginPath();
-          ctx.moveTo(-3.7,-14); ctx.lineTo(3.7,-14); ctx.lineTo(3.7,-4.5);
-          ctx.quadraticCurveTo(7.4,-3.4,7.6,0.4);
-          ctx.quadraticCurveTo(7.6,2.2,5.4,2.2); ctx.lineTo(-3.7,2.2);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle='#5b3a1e'; ctx.fillRect(-3.7,-14,7.4,3.4);
-          ctx.fillStyle='#3f2712'; ctx.fillRect(-3.9,0.6,11.7,2.2);
-          ctx.strokeStyle='#d6a05a'; ctx.lineWidth=1.3;
-          [-10.5,-7].forEach(yy=>{ ctx.beginPath(); ctx.moveTo(-3,yy); ctx.lineTo(3,yy); ctx.stroke(); });
-          ctx.restore();
+          c.save(); c.translate(dx,-lift);
+          c.fillStyle='#7a4a26'; c.strokeStyle='#4a2c14'; c.lineWidth=1.8;
+          c.beginPath();
+          c.moveTo(-3.7,-14); c.lineTo(3.7,-14); c.lineTo(3.7,-4.5);
+          c.quadraticCurveTo(7.4,-3.4,7.6,0.4);
+          c.quadraticCurveTo(7.6,2.2,5.4,2.2); c.lineTo(-3.7,2.2);
+          c.closePath(); c.fill(); c.stroke();
+          c.fillStyle='#5b3a1e'; c.fillRect(-3.7,-14,7.4,3.4);
+          c.fillStyle='#3f2712'; c.fillRect(-3.9,0.6,11.7,2.2);
+          c.strokeStyle='#d6a05a'; c.lineWidth=1.3;
+          [-10.5,-7].forEach(yy=>{ c.beginPath(); c.moveTo(-3,yy); c.lineTo(3,yy); c.stroke(); });
+          c.restore();
         });
       }
-      if(eq('escudo')){
+      if(eq('escudo') && !opts.seated){
         // escudo ilustrado preso no antebraço esquerdo
-        drawGearImg(gearImg('escudo'),-19,-53,27,0.06,0.5,0.5,[25/128,12/128,102/128,117/128]);
+        drawGearImg(gearImg('escudo'),P.shieldX-swing*4.5,P.handY+1-Math.abs(swing)*1.5,29,0.06-swing*0.14,0.5,0.5,[25/128,12/128,102/128,117/128],c);
       }
-      if(eq('espada')){
+      if(eq('espada') && !opts.seated){
         // espada ilustrada com o cabo na mão direita, lâmina para cima
-        drawGearImg(gearImg('espada'),17,-54,18,0.52,0.5,0.86,[45/128,6/128,82/128,122/128]);
+        drawGearImg(gearImg('espada'),P.hand+swing*5.5,P.handY-Math.abs(swing)*2,19,0.52+swing*0.20,0.5,0.86,[45/128,6/128,82/128,122/128],c);
       }
-      if(eq('cajado')){
+      if(eq('cajado') && !opts.seated){
         // cajado ilustrado com o cabo na mão direita, cristal acima da cabeça
-        drawGearImg(gearImg('cajado'),17,-54,19,0.13,0.5,0.76,[47/128,6/128,80/128,122/128]);
+        drawGearImg(gearImg('cajado'),P.hand+swing*5.5,P.handY-Math.abs(swing)*2,20,0.13+swing*0.16,0.5,0.76,[47/128,6/128,80/128,122/128],c);
       }
       if(eq('chapeu')){
         // chapéu ilustrado sentado no cabelo, aba na testa sem cobrir o rosto
-        drawGearImg(gearImg('chapeu'),0,-118,36,-0.03,0.5,0.5,[13/128,33/128,115/128,96/128]);
+        drawGearImg(gearImg('chapeu'),0,P.hatY,P.hatW,-0.03,0.5,0.5,[13/128,33/128,115/128,96/128],c);
       }
     }
     const TRADE_PRICES={npc_ze:20,npc_raimundo:16,npc_iara:15,npc_lucia:14,npc_caio:13,npc_marina_vila:18,npc_guia:12,npc_botanica_ilha:15,npc_guardiao_vila:12,npc_maquinista:13};
@@ -6092,29 +6111,30 @@
     }
 
     // Personagem RPG pintado: sprite ilustrado gerado + petrechos desenhados com sombra/gradiente.
-    function drawCustomLook(c, x, y, h, facing, moving, animTime, look) {
+    function drawCustomLook(c, x, y, h, facing, moving, animTime, look, poseOverride = null) {
       const L = normalizeLook(look);
       const idx = Number(L.base.slice(3));
       const img = imgs[GQ_IMG[84 + idx]];
       if (!img || !img.complete || !img.naturalWidth) { drawCustomLookLegacy(c, x, y, h, facing, moving, animTime, L); return; }
       const t = animTime || 0, amp = moving ? 1 : 0;
-      const step = Math.sin(t * 2.4), bob = Math.abs(Math.cos(t * 2.4)) * h * 0.028 * amp + Math.sin(t * 1.5) * h * 0.006 * (1 - amp);
-      const sway = step * 0.035 * amp + Math.sin(t * 1.25) * 0.008 * (1 - amp);
-      const squash = 1 + Math.cos(t * 4.8) * 0.012 * amp;
+      // Mesma pose do sprite/equipamentos: petrecho nenhum descola do corpo.
+      const pose = poseOverride || walkPose(t, amp, t);
+      const k = h / 130;
       c.save();
       c.fillStyle = 'rgba(20,12,5,.34)';
-      c.beginPath(); c.ellipse(x, y + h * 0.018, h * (0.20 - bob / h * 0.35), h * 0.045, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(x + shadowOffsetX() * k, y + 7 * k, h * 0.20 * pose.shadowScale, h * 0.045 * pose.shadowScale, 0, 0, Math.PI * 2); c.fill();
       if (moving) {
         c.fillStyle = 'rgba(255,244,214,.5)';
         [-1, 1].forEach((sgn, i) => { const ph = (t * 1.7 + i * .5) % 1; c.beginPath(); c.ellipse(x - facing * (h*.10 + ph*h*.10), y - ph*h*.025, h*(.018+ph*.025), h*.012, 0, 0, Math.PI*2); c.fill(); });
       }
-      c.translate(x, y - bob);
-      c.rotate(sway);
-      c.scale((facing < 0 ? -1 : 1) * (2 - squash), squash);
+      c.translate(x + (pose.sway + (pose.leanX||0)*3.2) * k, y - pose.bob * k);
+      if (facing < 0) c.scale(-1, 1);
+      c.rotate(pose.tilt + pose.hairSway + (pose.leanX||0)*0.045*pose.amp);
+      c.scale(pose.stretch, pose.squash);
       // capa atrás do sprite, com tecido ondulado e brilho
       if (L.cape !== 'nenhum') {
         const cols = { azul:['#60a5fa','#1e3a8a'], vermelha:['#f87171','#7f1d1d'], verde:['#4ade80','#14532d'], real:['#c084fc','#581c87'], galaxia:['#312e81','#09051f'] }[L.cape] || ['#60a5fa','#1e3a8a'];
-        const wave = Math.sin(t * 2.3) * h * .018 * (0.4 + amp);
+        const wave = pose.step * h * .018 + Math.sin(t * 1.3) * h * .006 * (1 - amp);
         const g = c.createLinearGradient(0, -h*.78, 0, -h*.02); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
         c.fillStyle = g; c.beginPath();
         c.moveTo(-h*.16, -h*.76);
@@ -6161,9 +6181,9 @@
         if(L.necklace==='ouro'){c.fillStyle='#fde047';ell(0,-h*.668,h*.024,h*.024);c.fill();}
       }
       if (L.bracelet !== 'nenhum') {
-        const bx=h*.205+step*h*.012*amp, by=-h*.355;
+        const bx=h*.172+pose.step*h*.030, by=-h*.365-Math.abs(pose.step)*h*.012;
         c.strokeStyle={pulseira:'#db2777',couro:'#92400e',ouro:'#facc15',cristal:'#67e8f9'}[L.bracelet]||'#db2777';
-        c.lineWidth=Math.max(1.5,h*.014);c.beginPath();c.arc(bx,by,h*.034,0,Math.PI*2);c.stroke();
+        c.lineWidth=Math.max(1.5,h*.013);c.beginPath();c.arc(bx,by,h*.027,0,Math.PI*2);c.stroke();
       }
       if (L.hat !== 'nenhum') {
         const hy=-h*.955;
@@ -6240,7 +6260,10 @@
           pctx.fillStyle = g; pctx.fillRect(0, 0, pc.width, pc.height);
           pctx.fillStyle = '#fde047'; pctx.beginPath(); pctx.arc(pc.width - 34, 34, 19, 0, Math.PI * 2); pctx.fill();
           const walking = (t % 4) < 2.4;
-          drawCustomLook(pctx, pc.width / 2, pc.height - 22, 252, 1, walking, t * 2.6, lookDraft);
+          const pose = walkPose(t * 2.6, walking ? 1 : 0, t);
+          drawEquippedGear(pc.width / 2, pc.height - 37.5, 1, 'back', 252/130, pose, pctx, GEAR_PROFILE_CUSTOM);
+          drawCustomLook(pctx, pc.width / 2, pc.height - 22, 252, 1, walking, t * 2.6, effectiveLook(lookDraft), pose);
+          drawEquippedGear(pc.width / 2, pc.height - 37.5, 1, 'front', 252/130, pose, pctx, GEAR_PROFILE_CUSTOM);
           pctx.fillStyle = 'rgba(15,23,42,.85)';
           pctx.beginPath(); pctx.roundRect(pc.width / 2 - 62, 10, 124, 24, 12); pctx.fill();
           pctx.fillStyle = '#fef3c7'; pctx.font = '800 13px sans-serif'; pctx.textAlign = 'center';
