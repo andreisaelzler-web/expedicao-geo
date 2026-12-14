@@ -36,6 +36,15 @@
       50% { transform: scale(1.04); box-shadow: 0 0 18px 2px rgba(250, 204, 21, 0.35); }
     }
     .interact-pulse { animation: pulseGlow 1.6s infinite; }
+    @media (max-width: 640px) {
+      header { top: 6px !important; left: 6px !important; right: 6px !important; gap: 6px !important; }
+      header .glass { padding: 6px 8px !important; border-radius: 14px !important; }
+      header button { padding: 5px 7px !important; font-size: 11px !important; white-space: nowrap; }
+      #hudMascotImg { width: 30px !important; height: 30px !important; }
+      header > div:last-child { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+      header > div:last-child::-webkit-scrollbar { display: none; }
+      #zoneToast { top: 122px !important; }
+    }
   </style>
 </head>
 <body class="relative w-full h-full overflow-hidden">
@@ -887,6 +896,10 @@
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
     const FARM_PLOTS = [0,1,2,3,4,5].map(i => ({ x: (0.79 + (i%3)*0.055) * WORLD_W, y: (0.72 + Math.floor(i/3)*0.09) * WORLD_H }));
     const GROW_MS = 75000;
+    // Sala interior em escala coerente com o personagem (104x130): casa e caverna
+    // ocupam este retângulo no centro do mundo, móveis proporcionais ao boneco.
+    const ROOM = { x: WORLD_W/2 - 520, y: WORLD_H/2 - 390, w: 1040, h: 780 };
+    const ROOM_CX = ROOM.x + ROOM.w/2, ROOM_CY = ROOM.y + ROOM.h/2;
     const ANIMALS = [
       { id:'arara', name:'Arara Vermelha', img:GQ_IMG[0], map:'island', homeX:0.24*WORLD_W, homeY:0.36*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
         fact:'A arara-vermelha vive nas florestas e no Cerrado e espalha sementes voando — ela planta a floresta sem perceber!' },
@@ -1189,8 +1202,25 @@
     // --- Collision Circles (Base-only!) ---
     function resolveCollisions(nx, ny) {
       if (state.map === 'cave' || state.map === 'house') {
-        nx = Math.max(0.16 * WORLD_W, Math.min(0.84 * WORLD_W, nx));
-        ny = Math.max(0.30 * WORLD_H, Math.min(0.88 * WORLD_H, ny));
+        nx = Math.max(ROOM.x + 56, Math.min(ROOM.x + ROOM.w - 56, nx));
+        ny = Math.max(ROOM.y + 196, Math.min(ROOM.y + ROOM.h - 36, ny));
+        // móveis/obstáculos sólidos: o boneco não atravessa cama, fogão, mesa...
+        const solids = state.map === 'house' ? [
+          [ROOM.x+60,ROOM.y+286,276,134],[ROOM.x+434,ROOM.y+330,172,96],
+          [ROOM.x+694,ROOM.y+320,300,114],[ROOM.x+72,ROOM.y+586,156,84],
+          [ROOM.x+ROOM.w-164,ROOM.y+556,108,118]
+        ] : [
+          [ROOM_CX-88,ROOM.y+300,176,84],
+          [ROOM.x+128,ROOM.y+462,136,66],[ROOM.x+ROOM.w-264,ROOM.y+442,136,66]
+        ];
+        for (const [rx,ry,rw,rh] of solids) {
+          if (nx > rx && nx < rx+rw && ny > ry && ny < ry+rh) {
+            const pushL = nx-rx, pushR = rx+rw-nx, pushU = ny-ry, pushD = ry+rh-ny;
+            const m = Math.min(pushL,pushR,pushU,pushD);
+            if (m === pushL) nx = rx; else if (m === pushR) nx = rx+rw;
+            else if (m === pushU) ny = ry; else ny = ry+rh;
+          }
+        }
         return [nx, ny];
       }
       if (state.map === 'island') {
@@ -1370,7 +1400,18 @@
       const viewW = canvas.width;
       const viewH = canvas.height;
       const interior = state.map === 'cave' || state.map === 'house';
-      const minZoom = interior ? 0 : (state.zoomClose ? 1.18 : 0.82);
+      if (interior) {
+        // Perto o bastante para o personagem ficar grande e legível no celular.
+        const scale = viewW < 640 ? 0.82 : 0.92;
+        const visW = viewW / scale, visH = viewH / scale;
+        let camX = player.x - visW / 2, camY = player.y - visH / 2;
+        const minX = ROOM.x - 90, maxX = ROOM.x + ROOM.w + 90 - visW;
+        const minY = ROOM.y - 90, maxY = ROOM.y + ROOM.h + 90 - visH;
+        camX = maxX < minX ? (minX + maxX) / 2 : Math.max(minX, Math.min(maxX, camX));
+        camY = maxY < minY ? (minY + maxY) / 2 : Math.max(minY, Math.min(maxY, camY));
+        return { camX, camY, scale };
+      }
+      const minZoom = state.zoomClose ? 1.18 : 0.82;
       const scale = Math.max(viewW / WORLD_W, viewH / WORLD_H, minZoom);
       const visW = viewW / scale;
       const visH = viewH / scale;
@@ -1539,7 +1580,10 @@
       // Hero (Bigger & Clearer!)
       drawables.push({
         y: player.y,
-        draw: () => { drawEquippedGear(player.x, player.y, player.facing, 'back'); drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, 104, 130, player.facing, player.moving, player.animTime, state.heroName); drawEquippedGear(player.x, player.y, player.facing, 'front'); }
+        draw: () => { const interior = state.map==='cave'||state.map==='house'; const hw = interior?126:104, hh = interior?158:130;
+          drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130);
+          drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName);
+          drawEquippedGear(player.x, player.y, player.facing, 'front', hh/130); }
       });
 
       addExpansionDrawables(drawables, timeSec);
@@ -1625,14 +1669,14 @@
 
     function drawBadge(x, y, text, bg) {
       ctx.save();
-      ctx.font = (state.map==='cave'||state.map==='house') ? '700 24px sans-serif' : '700 12px sans-serif';
+      ctx.font = (state.map==='cave'||state.map==='house') ? '700 15px sans-serif' : '700 12px sans-serif';
       const tw = ctx.measureText(text).width;
       const pw = tw + 16;
       ctx.fillStyle = bg;
       ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      const bh=(state.map==='cave'||state.map==='house')?40:22; ctx.roundRect(x - pw / 2, y - bh/2, pw, bh, bh/2);
+      const bh=(state.map==='cave'||state.map==='house')?26:22; ctx.roundRect(x - pw / 2, y - bh/2, pw, bh, bh/2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#f8fafc';
@@ -2284,7 +2328,7 @@
     function enterInterior(kind){
       closeNpcDialog();
       state.map=kind;
-      player.x=0.5*WORLD_W; player.y=0.80*WORLD_H; player.target=null;
+      player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-92; player.target=null;
       SFX.open(); saveState(); updateHUD();
       showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore e saia pela luz ao sul':'🏠 Casa do Explorador — descanse na cama');
     }
@@ -2344,24 +2388,24 @@
         });
         ANIMALS.forEach(a=>list.push({id:'animal_'+a.id,label:`Conhecer ${a.name}`,x:a.currX,y:a.currY,radius:85,onInteract:()=>animalInteract(a)}));
       } else if(state.map==='cave'){
-        list.push({id:'cave_exit',label:'Sair da caverna',x:0.5*WORLD_W,y:0.86*WORLD_H,radius:100,onInteract:exitInterior});
-        [[0.30,0.42],[0.68,0.38],[0.50,0.55]].forEach((pos,i)=>{
+        list.push({id:'cave_exit',label:'Sair da caverna',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
+        CAVE_CRYSTALS.forEach((pos,i)=>{
           if(!state.caveCrystals.includes(i))
-            list.push({id:'cave_crystal_'+i,label:'Coletar cristal da caverna (+15 XP)',x:pos[0]*WORLD_W,y:pos[1]*WORLD_H,radius:85,
-              onInteract:()=>{state.caveCrystals.push(i);state.xp+=15;state.coins+=10;SFX.win();spawnFloatingText(pos[0]*WORLD_W,pos[1]*WORLD_H-40,'💎 +15 XP +10 🪙','#7dd3fc');saveState();updateHUD();}});
+            list.push({id:'cave_crystal_'+i,label:'Coletar cristal da caverna (+15 XP)',x:pos.x,y:pos.y-30,radius:90,
+              onInteract:()=>{state.caveCrystals.push(i);state.xp+=15;state.coins+=10;SFX.win();spawnFloatingText(pos.x,pos.y-90,'💎 +15 XP +10 🪙','#7dd3fc');saveState();updateHUD();}});
         });
-        list.push({id:'cave_question',label:'Ler a pergunta gravada na pedra',x:0.5*WORLD_W,y:0.34*WORLD_H,radius:95,
+        list.push({id:'cave_question',label:'Ler a pergunta gravada na pedra',x:ROOM_CX,y:ROOM.y+330,radius:105,
           onInteract:()=>openInfoModal('🪨 Pergunta da Caverna','<p><em>"Sou o desenho da Terra visto de cima, tenho escala, legenda e norte. Quem sou eu?"</em></p><p class="mt-2"><strong>Resposta: um mapa!</strong> Cavernas guardam a história da Terra nas rochas — estalactites crescem gota a gota, levando milhares de anos.</p>')});
       } else if(state.map==='house'){
-        list.push({id:'house_exit',label:'Sair de casa',x:0.5*WORLD_W,y:0.86*WORLD_H,radius:100,onInteract:exitInterior});
-        list.push({id:'house_bed',label:'Descansar na cama',x:0.30*WORLD_W,y:0.48*WORLD_H,radius:95,
+        list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
+        list.push({id:'house_bed',label:'Descansar na cama',x:ROOM.x+196,y:ROOM.y+360,radius:110,
           onInteract:()=>{ const now=Date.now();
-            if(now-(state.restedAt||0)>60000){ state.restedAt=now; state.xp+=10; SFX.win(); spawnFloatingText(0.30*WORLD_W,0.42*WORLD_H,'😴 +10 XP','#fda4af'); showToast('😴 Você descansou e acordou renovado! +10 XP'); }
+            if(now-(state.restedAt||0)>60000){ state.restedAt=now; state.xp+=10; SFX.win(); spawnFloatingText(ROOM.x+196,ROOM.y+270,'😴 +10 XP','#fda4af'); showToast('😴 Você descansou e acordou renovado! +10 XP'); }
             else showToast('😴 Você já descansou há pouco. A ilha espera lá fora!');
             saveState(); updateHUD(); }});
-        list.push({id:'house_map',label:'Estudar a mesa de mapas',x:0.68*WORLD_W,y:0.48*WORLD_H,radius:95,
+        list.push({id:'house_map',label:'Estudar a mesa de mapas',x:ROOM.x+844,y:ROOM.y+340,radius:115,
           onInteract:()=>openInfoModal('🗺️ Mesa de Mapas','<p>Na mesa estão a ilha inteira desenhada: rio no meio, ponte, bosque e caverna a oeste, vila, horta e praia a leste.</p><p class="mt-2">Cartógrafo bom observa, mede e só depois desenha. É assim que nasce um mapa de verdade.</p>')});
-        list.push({id:'house_stove',label:'Cozinhar com a colheita',x:0.50*WORLD_W,y:0.40*WORLD_H,radius:90,
+        list.push({id:'house_stove',label:'Cozinhar com a colheita',x:ROOM.x+520,y:ROOM.y+350,radius:105,
           onInteract:()=>{ const fs=farmStatus(); openInfoModal('🍲 Fogão da Casa',`<p>Panela no fogo com o que a horta e o rio deram.</p><p class="mt-2">Sua horta agora: <strong>${fs.ready}</strong> canteiros prontos, <strong>${fs.growing}</strong> crescendo, <strong>${state.seeds}</strong> sementes guardadas.</p>`); }});
       }
       return list.concat(sceneryInteractables());
@@ -2411,38 +2455,314 @@
       });
       drawBadge(HOUSE_DOOR.x,HOUSE_DOOR.y+52,'🏠 Entrar em casa','rgba(120,53,15,.92)');
     }
-    function drawInteriorGround(timeSec){
-      const cave=state.map==='cave';
-      ctx.fillStyle=cave?'#292524':'#3f2d20'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
-      ctx.fillStyle=cave?'#44403c':'#8a5a33';
-      ctx.beginPath(); ctx.roundRect(0.14*WORLD_W,0.26*WORLD_H,0.72*WORLD_W,0.66*WORLD_H,40); ctx.fill();
-      if(cave){
-        ctx.fillStyle='#57534e';
-        for(let i=0;i<9;i++){const x=(0.18+i*0.08)*WORLD_W;ctx.beginPath();ctx.moveTo(x,0.26*WORLD_H);ctx.lineTo(x+34,0.26*WORLD_H);ctx.lineTo(x+17,(0.36+((i%3)*0.03))*WORLD_H);ctx.closePath();ctx.fill();}
-        [[0.30,0.42],[0.68,0.38],[0.50,0.55]].forEach((pos,i)=>{
-          if(state.caveCrystals.includes(i)) return;
-          const pulse=Math.sin(timeSec*4+i)*4;
-          ctx.save();ctx.fillStyle='#38bdf8';ctx.strokeStyle='#e0f2fe';ctx.lineWidth=3;
-          ctx.beginPath();ctx.moveTo(pos[0]*WORLD_W,pos[1]*WORLD_H-42+pulse);ctx.lineTo(pos[0]*WORLD_W+24,pos[1]*WORLD_H+pulse);ctx.lineTo(pos[0]*WORLD_W,pos[1]*WORLD_H+42+pulse);ctx.lineTo(pos[0]*WORLD_W-24,pos[1]*WORLD_H+pulse);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-        });
-        drawBadge(0.5*WORLD_W,0.30*WORLD_H,'🪨 Pergunta gravada na pedra','rgba(28,25,23,.92)');
-      } else {
-        // móveis: cama, mesa de mapas, fogão, tapete
-        ctx.save();
-        ctx.fillStyle='#7c2d12'; ctx.beginPath(); ctx.roundRect(0.36*WORLD_W,0.62*WORLD_H,0.28*WORLD_W,0.16*WORLD_H,24); ctx.fill();
-        ctx.fillStyle='#2563eb'; ctx.beginPath(); ctx.roundRect(0.22*WORLD_W,0.42*WORLD_H,0.16*WORLD_W,0.13*WORLD_H,16); ctx.fill();
-        ctx.fillStyle='#f8fafc'; ctx.beginPath(); ctx.roundRect(0.23*WORLD_W,0.43*WORLD_H,0.05*WORLD_W,0.05*WORLD_H,10); ctx.fill();
-        ctx.fillStyle='#92400e'; ctx.beginPath(); ctx.roundRect(0.60*WORLD_W,0.42*WORLD_H,0.16*WORLD_W,0.12*WORLD_H,12); ctx.fill();
-        ctx.fillStyle='#fef3c7'; ctx.beginPath(); ctx.roundRect(0.62*WORLD_W,0.44*WORLD_H,0.12*WORLD_W,0.08*WORLD_H,6); ctx.fill();
-        ctx.fillStyle='#334155'; ctx.beginPath(); ctx.roundRect(0.45*WORLD_W,0.34*WORLD_H,0.10*WORLD_W,0.11*WORLD_H,12); ctx.fill();
-        ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.arc(0.5*WORLD_W,0.40*WORLD_H,16+Math.sin(timeSec*7)*3,0,Math.PI*2); ctx.fill();
-        ctx.restore();
-        drawBadge(0.30*WORLD_W,0.58*WORLD_H,'🛏️ Cama','rgba(30,58,138,.92)');
-        drawBadge(0.68*WORLD_W,0.58*WORLD_H,'🗺️ Mesa de mapas','rgba(120,53,15,.92)');
-        drawBadge(0.5*WORLD_W,0.48*WORLD_H,'🍲 Fogão','rgba(51,65,85,.92)');
-      }
-      drawBadge(0.5*WORLD_W,0.90*WORLD_H,cave?'☀️ Saída da caverna':'🚪 Porta de saída','rgba(5,150,105,.95)');
+    // --- Interiores RPG: casa e caverna desenhadas em canvas, escala do boneco ---
+    function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+    function shadow(x,y,w){ ctx.save(); ctx.fillStyle='rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(x,y,w,w*0.22,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+    function woodBox(x,y,w,h,base='#8a5a33',dark='#5b3a1e'){
+      ctx.save(); shadow(x+w/2,y+h+6,w*0.52);
+      ctx.fillStyle=base; rr(x,y,w,h,8); ctx.fill();
+      ctx.strokeStyle=dark; ctx.lineWidth=4; ctx.stroke();
+      ctx.strokeStyle='rgba(91,58,30,.55)'; ctx.lineWidth=2;
+      for(let yy=y+16;yy<y+h-6;yy+=18){ ctx.beginPath(); ctx.moveTo(x+6,yy); ctx.lineTo(x+w-6,yy); ctx.stroke(); }
+      ctx.restore();
     }
+    function drawHouseInterior(timeSec){
+      const {x:X,y:Y,w:W,h:H}=ROOM;
+      // fora da sala: escuro de fundo
+      ctx.fillStyle='#241610'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      // chão de tábuas
+      ctx.save(); rr(X,Y,W,H,18); ctx.clip();
+      ctx.fillStyle='#9a6a3b'; ctx.fillRect(X,Y,W,H);
+      for(let yy=Y+150;yy<Y+H;yy+=46){
+        ctx.fillStyle=((yy/46)|0)%2?'rgba(255,220,170,.07)':'rgba(60,35,15,.10)';
+        ctx.fillRect(X,yy,W,46);
+        ctx.strokeStyle='rgba(70,42,18,.65)'; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.moveTo(X,yy); ctx.lineTo(X+W,yy); ctx.stroke();
+        ctx.strokeStyle='rgba(70,42,18,.4)'; ctx.lineWidth=2;
+        for(let xx=X+((yy*7)%260);xx<X+W;xx+=260){ ctx.beginPath(); ctx.moveTo(xx,yy); ctx.lineTo(xx,yy+46); ctx.stroke(); }
+      }
+      // parede do fundo (topo) com lambril
+      const wallGrad=ctx.createLinearGradient(0,Y,0,Y+170);
+      wallGrad.addColorStop(0,'#c9a06b'); wallGrad.addColorStop(1,'#a97c46');
+      ctx.fillStyle=wallGrad; ctx.fillRect(X,Y,W,170);
+      ctx.strokeStyle='rgba(90,55,20,.5)'; ctx.lineWidth=2;
+      for(let xx=X+64;xx<X+W;xx+=64){ ctx.beginPath(); ctx.moveTo(xx,Y); ctx.lineTo(xx,Y+170); ctx.stroke(); }
+      ctx.fillStyle='#6b421f'; ctx.fillRect(X,Y+160,W,14);
+      ctx.fillStyle='#54331a'; ctx.fillRect(X,Y,W,16);
+      // tapete central
+      ctx.save(); shadow(ROOM_CX,Y+540,300);
+      ctx.fillStyle='#7c2d12'; rr(ROOM_CX-260,Y+430,520,220,26); ctx.fill();
+      ctx.strokeStyle='#d97706'; ctx.lineWidth=6; rr(ROOM_CX-242,Y+446,484,188,20); ctx.stroke();
+      ctx.strokeStyle='rgba(253,224,71,.55)'; ctx.lineWidth=3; rr(ROOM_CX-214,Y+472,428,136,16); ctx.stroke();
+      ctx.fillStyle='rgba(253,224,71,.8)';
+      for(let i=-2;i<=2;i++){ ctx.save(); ctx.translate(ROOM_CX+i*110,Y+540); ctx.rotate(Math.PI/4); ctx.fillRect(-13,-13,26,26); ctx.restore(); }
+      ctx.restore();
+      // janela com cortina e luz (parede, esquerda)
+      ctx.save();
+      ctx.fillStyle='#5b3a1e'; rr(X+92,Y+34,150,116,10); ctx.fill();
+      const sky=ctx.createLinearGradient(0,Y+42,0,Y+142); sky.addColorStop(0,'#bae6fd'); sky.addColorStop(1,'#fef9c3');
+      ctx.fillStyle=sky; rr(X+102,Y+44,130,96,6); ctx.fill();
+      ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(X+196,Y+72,17,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#4ade80'; ctx.beginPath(); ctx.ellipse(X+140,Y+140,62,22,0,Math.PI,0); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X+214,Y+142,52,18,0,Math.PI,0); ctx.fill();
+      ctx.strokeStyle='#5b3a1e'; ctx.lineWidth=6;
+      ctx.beginPath(); ctx.moveTo(X+167,Y+44); ctx.lineTo(X+167,Y+140); ctx.moveTo(X+102,Y+92); ctx.lineTo(X+232,Y+92); ctx.stroke();
+      ctx.fillStyle='#b91c1c';
+      ctx.beginPath(); ctx.moveTo(X+92,Y+30); ctx.lineTo(X+132,Y+30); ctx.quadraticCurveTo(X+118,Y+96,X+130,Y+154); ctx.lineTo(X+92,Y+154); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(X+242,Y+30); ctx.lineTo(X+202,Y+30); ctx.quadraticCurveTo(X+216,Y+96,X+204,Y+154); ctx.lineTo(X+242,Y+154); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(254,249,195,.20)';
+      ctx.beginPath(); ctx.moveTo(X+110,Y+150); ctx.lineTo(X+230,Y+150); ctx.lineTo(X+300,Y+330); ctx.lineTo(X+150,Y+330); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // quadro-mapa na parede (direita)
+      ctx.save(); shadow(X+W-196,Y+128,86);
+      ctx.fillStyle='#5b3a1e'; rr(X+W-282,Y+30,172,104,8); ctx.fill();
+      ctx.fillStyle='#fef3c7'; rr(X+W-272,Y+40,152,84,4); ctx.fill();
+      ctx.strokeStyle='#38bdf8'; ctx.lineWidth=9; ctx.beginPath();
+      ctx.moveTo(X+W-226,Y+42); ctx.quadraticCurveTo(X+W-210,Y+82,X+W-228,Y+122); ctx.stroke();
+      ctx.fillStyle='#4ade80'; ctx.beginPath(); ctx.ellipse(X+W-252,Y+72,26,17,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X+W-176,Y+96,32,20,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#dc2626'; ctx.font='700 17px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('✕',X+W-176,Y+76);
+      ctx.restore();
+      // estante de livros e potes (parede, centro-esquerda)
+      ctx.save(); shadow(X+392,Y+176,86);
+      ctx.fillStyle='#6b421f'; rr(X+312,Y+36,160,140,8); ctx.fill();
+      ctx.fillStyle='#8a5a33'; rr(X+322,Y+46,140,120,6); ctx.fill();
+      const bookCols=['#b91c1c','#1d4ed8','#15803d','#d97706','#7c3aed','#0f766e'];
+      [58,104].forEach((dy,row)=>{
+        ctx.fillStyle='#5b3a1e'; ctx.fillRect(X+322,Y+dy+34,140,8);
+        for(let i=0;i<7;i++){ ctx.fillStyle=bookCols[(i+row*3)%bookCols.length];
+          rr(X+330+i*19,Y+dy+(i%3)*3,15,34-(i%3)*3,3); ctx.fill(); }
+      });
+      ctx.fillStyle='#a16207'; ctx.beginPath(); ctx.ellipse(X+348,Y+158,15,12,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#0f766e'; ctx.beginPath(); ctx.ellipse(X+392,Y+158,13,11,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#b91c1c'; ctx.beginPath(); ctx.ellipse(X+432,Y+158,14,12,0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      // lamparina pendurada acesa (centro)
+      ctx.save();
+      const flick=0.9+Math.sin(timeSec*9)*0.08;
+      const glow=ctx.createRadialGradient(ROOM_CX,Y+118,10,ROOM_CX,Y+118,230*flick);
+      glow.addColorStop(0,'rgba(253,224,71,.34)'); glow.addColorStop(1,'rgba(253,224,71,0)');
+      ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(ROOM_CX,Y+118,230*flick,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#3f2d20'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.moveTo(ROOM_CX,Y); ctx.lineTo(ROOM_CX,Y+76); ctx.stroke();
+      const lampImg=imgs[GQ_IMG[19]];
+      if(lampImg&&lampImg.complete&&lampImg.naturalWidth) ctx.drawImage(lampImg,ROOM_CX-27,Y+72,54,54);
+      ctx.restore();
+      // CAMA (esquerda): estrutura, cabeceira, travesseiro, cobertor
+      ctx.save(); shadow(X+196,Y+392,150);
+      ctx.fillStyle='#5b3a1e'; rr(X+66,Y+238,34,150,10); ctx.fill();           // cabeceira
+      ctx.fillStyle='#7c4a24'; rr(X+74,Y+248,18,130,8); ctx.fill();
+      ctx.fillStyle='#8a5a33'; rr(X+66,Y+300,262,86,14); ctx.fill();          // estrado
+      ctx.strokeStyle='#5b3a1e'; ctx.lineWidth=4; rr(X+66,Y+300,262,86,14); ctx.stroke();
+      ctx.fillStyle='#f8fafc'; rr(X+96,Y+292,196,44,14); ctx.fill();          // lençol
+      ctx.fillStyle='#fff'; rr(X+104,Y+282,74,42,16); ctx.fill();             // travesseiro
+      ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=3; rr(X+104,Y+282,74,42,16); ctx.stroke();
+      ctx.fillStyle='#2563eb'; rr(X+168,Y+300,160,86,14); ctx.fill();         // cobertor
+      ctx.fillStyle='#1d4ed8'; rr(X+168,Y+300,160,26,12); ctx.fill();
+      ctx.strokeStyle='rgba(191,219,254,.7)'; ctx.lineWidth=3;
+      for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(X+186+i*38,Y+334); ctx.lineTo(X+200+i*38,Y+378); ctx.stroke(); }
+      ctx.fillStyle='#5b3a1e'; rr(X+312,Y+318,24,74,8); ctx.fill();           // pé da cama
+      ctx.beginPath(); ctx.arc(X+83,Y+232,13,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(X+324,Y+312,11,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawBadge(X+196,Y+416,'🛏️ Cama','rgba(30,58,138,.92)');
+      // FOGÃO de pedra com panela e fogo (centro-topo)
+      ctx.save(); shadow(X+520,Y+398,96);
+      ctx.fillStyle='#57534e'; rr(X+440,Y+268,160,122,14); ctx.fill();
+      ctx.fillStyle='#44403c'; rr(X+440,Y+268,160,30,14); ctx.fill();
+      ctx.strokeStyle='rgba(214,211,209,.35)';
+      for(let i=0;i<3;i++){ rr(X+456+i*50,Y+310,42,30,8); ctx.stroke(); rr(X+481+i*50,Y+346,42,30,8); ctx.stroke(); }
+      ctx.fillStyle='#292524'; rr(X+486,Y+330,68,52,26); ctx.fill();          // boca do fogão
+      const flame=1+Math.sin(timeSec*11)*0.16;
+      ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.ellipse(X+520,Y+366,20*flame,15*flame,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.ellipse(X+520,Y+370,10*flame,8*flame,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#6b421f'; rr(X+492,Y+376,56,10,5); ctx.fill();           // lenha
+      // panela no fogão
+      ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.ellipse(X+520,Y+266,44,15,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#374151'; rr(X+478,Y+238,84,32,12); ctx.fill();
+      ctx.fillStyle='#92400e'; ctx.beginPath(); ctx.ellipse(X+520,Y+240,38,11,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#4ade80'; [[500,238],[522,234],[540,240]].forEach(o=>{ ctx.beginPath(); ctx.arc(X+o[0],Y+o[1],5,0,Math.PI*2); ctx.fill(); });
+      ctx.strokeStyle='rgba(226,232,240,.75)'; ctx.lineWidth=4; ctx.lineCap='round';
+      for(let i=-1;i<=1;i++){ const sx=X+520+i*20, ph=(timeSec*0.7+i*0.33)%1;
+        ctx.beginPath(); ctx.moveTo(sx,Y+228-ph*36); ctx.quadraticCurveTo(sx+8,Y+214-ph*36,sx,Y+200-ph*36); ctx.stroke(); }
+      ctx.restore();
+      drawBadge(X+520,Y+416,'🍲 Fogão','rgba(51,65,85,.92)');
+      // MESA DE MAPAS (direita): tampo, pernas, mapa aberto, rolo, bússola
+      ctx.save(); shadow(X+844,Y+402,168);
+      ctx.fillStyle='#5b3a1e';
+      rr(X+716,Y+344,22,58,6); ctx.fill(); rr(X+950,Y+344,22,58,6); ctx.fill();
+      woodBox(X+700,Y+282,288,74,'#9a6a35','#5b3a1e');
+      ctx.fillStyle='#fef3c7'; rr(X+724,Y+252,240,66,8); ctx.fill();
+      ctx.strokeStyle='#d97706'; ctx.lineWidth=3; rr(X+724,Y+252,240,66,8); ctx.stroke();
+      ctx.strokeStyle='#38bdf8'; ctx.lineWidth=8; ctx.beginPath();
+      ctx.moveTo(X+838,Y+254); ctx.quadraticCurveTo(X+824,Y+286,X+842,Y+316); ctx.stroke();
+      ctx.fillStyle='#86efac'; ctx.beginPath(); ctx.ellipse(X+772,Y+282,34,18,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(X+916,Y+292,38,20,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#92400e'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
+      ctx.beginPath(); ctx.moveTo(X+756,Y+306); ctx.quadraticCurveTo(X+840,Y+268,X+922,Y+272); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#dc2626'; ctx.font='700 18px sans-serif'; ctx.textAlign='center'; ctx.fillText('✕',X+922,Y+276);
+      const mapImg=imgs[GQ_IMG[20]], compImg=imgs[GQ_IMG[18]];
+      if(mapImg&&mapImg.complete&&mapImg.naturalWidth) ctx.drawImage(mapImg,X+716,Y+306,58,58);
+      if(compImg&&compImg.complete&&compImg.naturalWidth) ctx.drawImage(compImg,X+918,Y+300,52,52);
+      ctx.restore();
+      drawBadge(X+844,Y+428,'🗺️ Mesa de mapas','rgba(120,53,15,.92)');
+      // baú, barril e planta (cantos)
+      ctx.save(); shadow(X+150,Y+668,86);
+      woodBox(X+78,Y+592,144,72,'#7c4a24','#4a2c14');
+      ctx.fillStyle='#5b3a1e'; rr(X+78,Y+592,144,24,10); ctx.fill();
+      ctx.fillStyle='#f59e0b'; rr(X+140,Y+612,20,26,5); ctx.fill();
+      ctx.fillStyle='#78350f'; ctx.beginPath(); ctx.arc(X+150,Y+624,5,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      ctx.save(); shadow(X+W-110,Y+676,58);
+      ctx.fillStyle='#8a5a33'; ctx.beginPath(); ctx.ellipse(X+W-110,Y+618,44,56,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#5b3a1e'; ctx.lineWidth=4;
+      [-34,0,34].forEach(dy=>{ ctx.beginPath(); ctx.ellipse(X+W-110,Y+618+dy,44-Math.abs(dy)*0.28,12,0,0,Math.PI); ctx.stroke(); });
+      ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.ellipse(X+W-110,Y+566,36,12,0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      ctx.save(); shadow(X+W-210,Y+676,44);
+      ctx.fillStyle='#b45309'; ctx.beginPath(); ctx.moveTo(X+W-238,Y+624); ctx.lineTo(X+W-182,Y+624); ctx.lineTo(X+W-192,Y+672); ctx.lineTo(X+W-228,Y+672); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#15803d'; ctx.lineWidth=7; ctx.lineCap='round';
+      [[-24,-52],[-8,-66],[10,-60],[24,-44]].forEach(o=>{ ctx.beginPath(); ctx.moveTo(X+W-210,Y+626);
+        ctx.quadraticCurveTo(X+W-210+o[0]*0.5,Y+626+o[1]*0.6,X+W-210+o[0],Y+626+o[1]); ctx.stroke(); });
+      ctx.restore();
+      // porta de saída (sul) com tapetinho e luz
+      ctx.save();
+      ctx.fillStyle='#3f2d20'; rr(ROOM_CX-62,Y+H-128,124,128,10); ctx.fill();
+      ctx.fillStyle='#7c4a24'; rr(ROOM_CX-52,Y+H-118,104,118,8); ctx.fill();
+      ctx.strokeStyle='#4a2c14'; ctx.lineWidth=4; rr(ROOM_CX-52,Y+H-118,104,118,8); ctx.stroke();
+      ctx.strokeStyle='rgba(74,44,20,.7)'; ctx.lineWidth=3;
+      [-26,0,26].forEach(dx=>{ ctx.beginPath(); ctx.moveTo(ROOM_CX+dx,Y+H-112); ctx.lineTo(ROOM_CX+dx,Y+H-6); ctx.stroke(); });
+      ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(ROOM_CX+34,Y+H-58,8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(254,249,195,.30)'; rr(ROOM_CX-40,Y+H-108,80,34,8); ctx.fill();
+      ctx.fillStyle='#166534'; rr(ROOM_CX-84,Y+H-34,168,28,10); ctx.fill();
+      ctx.strokeStyle='#fde047'; ctx.lineWidth=3; rr(ROOM_CX-76,Y+H-28,152,16,8); ctx.stroke();
+      ctx.restore();
+      // moldura da sala
+      ctx.strokeStyle='#3f2d20'; ctx.lineWidth=14; rr(X+7,Y+7,W-14,H-14,16); ctx.stroke();
+      ctx.restore();
+      drawBadge(ROOM_CX+168,Y+H-64,'🚪 Porta de saída','rgba(5,150,105,.95)');
+    }
+    function crystalCluster(cx,cy,s,timeSec,i){
+      ctx.save(); shadow(cx,cy+8,52*s);
+      const pulse=0.85+Math.sin(timeSec*3.4+i*1.7)*0.15;
+      const glow=ctx.createRadialGradient(cx,cy-40*s,6,cx,cy-40*s,120*s*pulse);
+      glow.addColorStop(0,'rgba(125,211,252,.45)'); glow.addColorStop(1,'rgba(125,211,252,0)');
+      ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(cx,cy-40*s,120*s*pulse,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#44403c';
+      ctx.beginPath(); ctx.ellipse(cx,cy,58*s,20*s,0,0,Math.PI*2); ctx.fill();
+      const shards=[[-34,0,52,-0.35],[0,0,88,0],[34,0,60,0.32],[-16,0,38,-0.18],[18,0,42,0.16]];
+      shards.forEach(sh=>{
+        ctx.save(); ctx.translate(cx+sh[0]*s,cy); ctx.rotate(sh[3]);
+        const hh=sh[2]*s, ww=17*s;
+        const g=ctx.createLinearGradient(0,-hh,0,0);
+        g.addColorStop(0,'#e0f2fe'); g.addColorStop(0.45,'#38bdf8'); g.addColorStop(1,'#0369a1');
+        ctx.fillStyle=g; ctx.strokeStyle='#bae6fd'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(0,-hh); ctx.lineTo(ww,-hh*0.28); ctx.lineTo(ww*0.7,0);
+        ctx.lineTo(-ww*0.7,0); ctx.lineTo(-ww,-hh*0.28); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,.75)';
+        ctx.beginPath(); ctx.moveTo(0,-hh); ctx.lineTo(0,0); ctx.stroke();
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    function drawCaveInterior(timeSec){
+      const {x:X,y:Y,w:W,h:H}=ROOM;
+      ctx.fillStyle='#0c0a09'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      ctx.save(); rr(X,Y,W,H,26); ctx.clip();
+      // chão de pedra
+      ctx.fillStyle='#3a3532'; ctx.fillRect(X,Y,W,H);
+      for(let i=0;i<130;i++){
+        const px=X+((i*173)%W), py=Y+170+((i*269)%(H-190));
+        ctx.fillStyle=i%3?'rgba(255,255,255,.045)':'rgba(0,0,0,.16)';
+        ctx.beginPath(); ctx.ellipse(px,py,26+(i%4)*13,13+(i%3)*7,(i%5)*0.4,0,Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=3;
+      for(let i=0;i<9;i++){ const px=X+90+i*112, py=Y+250+((i*137)%420);
+        ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px+44,py+16); ctx.lineTo(px+76,py+4); ctx.stroke(); }
+      // paredes de rocha (topo e laterais irregulares)
+      ctx.fillStyle='#292524';
+      ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+W,Y); ctx.lineTo(X+W,Y+150);
+      for(let xx=X+W;xx>X;xx-=86) ctx.lineTo(xx-43,Y+150+((xx*7)%46));
+      ctx.lineTo(X,Y+150); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.05)';
+      for(let i=0;i<26;i++){ const px=X+((i*211)%W), py=Y+((i*97)%150);
+        ctx.beginPath(); ctx.ellipse(px,py,34,15,(i%4)*0.5,0,Math.PI*2); ctx.fill(); }
+      ctx.fillStyle='#1c1917';
+      ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+64,Y); ctx.lineTo(X+38,Y+H); ctx.lineTo(X,Y+H); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(X+W,Y); ctx.lineTo(X+W-64,Y); ctx.lineTo(X+W-38,Y+H); ctx.lineTo(X+W,Y+H); ctx.closePath(); ctx.fill();
+      // estalactites
+      for(let i=0;i<11;i++){
+        const sx=X+70+i*92, len=78+((i*53)%86), wid=25+((i*29)%17);
+        const g=ctx.createLinearGradient(sx,Y,sx,Y+len);
+        g.addColorStop(0,'#57534e'); g.addColorStop(1,'#292524');
+        ctx.fillStyle=g; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(sx-wid,Y+118); ctx.lineTo(sx+wid,Y+118); ctx.lineTo(sx,Y+118+len); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if(i%3===0){ const drip=((timeSec*0.35+i*0.27)%1);
+          ctx.fillStyle='rgba(186,230,253,.9)';
+          ctx.beginPath(); ctx.arc(sx,Y+124+len+drip*120,4,0,Math.PI*2); ctx.fill(); }
+      }
+      // estalagmites no chão
+      [[150,690,86],[W-150,676,104],[250,724,58],[W-262,726,64]].forEach(o=>{
+        const g=ctx.createLinearGradient(0,Y+o[1]-o[2],0,Y+o[1]);
+        g.addColorStop(0,'#57534e'); g.addColorStop(1,'#292524');
+        ctx.fillStyle=g; shadow(X+o[0],Y+o[1]+6,44);
+        ctx.beginPath(); ctx.moveTo(X+o[0]-34,Y+o[1]); ctx.lineTo(X+o[0],Y+o[1]-o[2]); ctx.lineTo(X+o[0]+34,Y+o[1]); ctx.closePath(); ctx.fill();
+      });
+      // poça refletindo cristal
+      ctx.save();
+      ctx.fillStyle='rgba(14,116,233,.5)';
+      ctx.beginPath(); ctx.ellipse(ROOM_CX-250,Y+620,130,34,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(186,230,253,.65)'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.ellipse(ROOM_CX-250,Y+620,86+Math.sin(timeSec*2.4)*8,20,0,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+      // pedra da pergunta (centro-topo)
+      ctx.save(); shadow(ROOM_CX,Y+386,104);
+      ctx.fillStyle='#44403c'; rr(ROOM_CX-80,Y+252,160,124,20); ctx.fill();
+      ctx.strokeStyle='#1c1917'; ctx.lineWidth=5; rr(ROOM_CX-80,Y+252,160,124,20); ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.06)'; rr(ROOM_CX-68,Y+264,136,44,14); ctx.fill();
+      ctx.strokeStyle='rgba(253,224,71,.9)'; ctx.lineWidth=4; ctx.lineCap='round';
+      ctx.beginPath(); ctx.arc(ROOM_CX,Y+292,26,Math.PI*0.85,Math.PI*2.05); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ROOM_CX,Y+318); ctx.lineTo(ROOM_CX,Y+336); ctx.stroke();
+      ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(ROOM_CX,Y+354,6,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      drawBadge(ROOM_CX,Y+412,'🪨 Pergunta gravada na pedra','rgba(28,25,23,.92)');
+      // cristais coletáveis
+      CAVE_CRYSTALS.forEach((pos,i)=>{
+        if(state.caveCrystals.includes(i)) return;
+        crystalCluster(pos.x,pos.y,1.05,timeSec,i);
+      });
+      // pedras de minério
+      [[ROOM.x+196,ROOM.y+520],[ROOM.x+ROOM.w-196,ROOM.y+500]].forEach(o=>{
+        ctx.save(); shadow(o[0],o[1]+34,66);
+        ctx.fillStyle='#57534e';
+        ctx.beginPath(); ctx.ellipse(o[0],o[1],62,42,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#44403c'; ctx.beginPath(); ctx.ellipse(o[0]-18,o[1]-16,36,24,-0.4,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#f59e0b';
+        [[-24,-8],[8,-20],[26,4],[-4,12]].forEach(d=>{ ctx.beginPath(); ctx.arc(o[0]+d[0],o[1]+d[1],6,0,Math.PI*2); ctx.fill(); });
+        ctx.restore();
+      });
+      // saída sul com luz do dia
+      ctx.save();
+      const light=ctx.createRadialGradient(ROOM_CX,Y+H,20,ROOM_CX,Y+H,300);
+      light.addColorStop(0,'rgba(254,249,195,.55)'); light.addColorStop(1,'rgba(254,249,195,0)');
+      ctx.fillStyle=light; ctx.beginPath(); ctx.arc(ROOM_CX,Y+H,300,Math.PI,0); ctx.fill();
+      ctx.fillStyle='#fef9c3';
+      ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+H+6,86,104,0,Math.PI,0); ctx.fill();
+      ctx.fillStyle='#86efac';
+      ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+H+8,86,30,0,Math.PI,0); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle='#0c0a09'; ctx.lineWidth=16; rr(X+8,Y+8,W-16,H-16,24); ctx.stroke();
+      ctx.restore();
+      drawBadge(ROOM_CX+168,Y+H-64,'☀️ Saída da caverna','rgba(5,150,105,.95)');
+    }
+    const CAVE_CRYSTALS=[
+      {x:ROOM.x+230,y:ROOM.y+430},{x:ROOM.x+ROOM.w-230,y:ROOM.y+420},{x:ROOM_CX,y:ROOM.y+580}
+    ];
+    function drawInteriorGround(timeSec){
+      if(state.map==='cave') drawCaveInterior(timeSec); else drawHouseInterior(timeSec);
+    }
+
     function addExpansionDrawables(drawables,timeSec){
       if(state.map==='island'){
         FARM_PLOTS.forEach((plot,i)=>{
@@ -2470,12 +2790,12 @@
       }
     }
     function drawMinimap(){
-      const w=canvas.width<640?118:158, h=w*0.56, x=canvas.width-w-10, y=canvas.height-h-10;
+      const w=canvas.width<640?96:158, h=w*0.56, x=canvas.width-w-10, y=canvas.height-h-10;
       ctx.save();
       ctx.fillStyle='rgba(15,23,42,.82)'; ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1;
       ctx.beginPath(); ctx.roundRect(x,y,w,h+20,12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle='#fde68a'; ctx.font='700 10px sans-serif'; ctx.textAlign='left';
-      ctx.fillText(zoneName(),x+8,y+14);
+      ctx.fillStyle='#fde68a'; ctx.font='700 9px sans-serif'; ctx.textAlign='left';
+      ctx.fillText(state.map==='house'?'🏠 Casa':state.map==='cave'?'🕳️ Caverna':zoneName(),x+8,y+14);
       const mx=x+6,my=y+20,mw=w-12,mh=h-6;
       ctx.fillStyle=state.map==='cave'?'#44403c':state.map==='house'?'#8a5a33':'#166534';
       ctx.beginPath(); ctx.roundRect(mx,my,mw,mh,8); ctx.fill();
@@ -2518,9 +2838,14 @@
       ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot);
       ctx.drawImage(img,sx,sy,sw,sh,-anchorX*w,-anchorY*h,w,h); ctx.restore();
     }
-    function drawEquippedGear(x,y,facing,layer){
+    function drawEquippedGear(x,y,facing,layer,gearScale=1){
       const eq=id=>state.equipped.includes(id);
       const dir=facing<0?-1:1;
+      // Escala junto com o personagem (interior maior) sem soltar as âncoras.
+      ctx.save(); ctx.translate(x,y); ctx.scale(gearScale,gearScale); x=0; y=0;
+      try { drawEquippedGearInner(x,y,dir,layer,eq); } finally { ctx.restore(); }
+    }
+    function drawEquippedGearInner(x,y,dir,layer,eq){
       const itemImg=id=>{const e=EQUIPMENT.find(v=>v.id===id);return e?imgs[e.img]:null;};
       if(layer==='back'){
         // Atrás do corpo: capa e mochila espiando pelas costas/ombro.
@@ -2599,12 +2924,13 @@
       el.querySelectorAll('[data-trade]').forEach(b=>b.addEventListener('click',()=>doTrade(npc,b.dataset.trade)));
     }
     // Objetos pegáveis na casa -> mochila -> equipar
+    // Posições absolutas na sala, cada item apoiado num suporte (nada flutuando).
     const HOUSE_PICKUPS=[
-      {id:'pick_espada',item:'espada',icon:'🗡️',label:'Pegar a Espada Dourada encostada na parede',x:0.80,y:0.62},
-      {id:'pick_chapeu',item:'chapeu',icon:'🤠',label:'Pegar o Chapéu de Explorador no cabide',x:0.20,y:0.66},
-      {id:'pick_mochila',item:'mochila',icon:'🎒',label:'Pegar a Mochila de Campo no canto',x:0.84,y:0.42},
-      {id:'pick_bota',item:'bota',icon:'🥾',label:'Pegar a Bota de Trilha ao lado da porta',x:0.38,y:0.80},
-      {id:'pick_capa',item:'capa',icon:'🧥',label:'Pegar a Capa Azul no armário',x:0.16,y:0.44}
+      {id:'pick_espada',item:'espada',icon:'🗡️',label:'Pegar a Espada Dourada no suporte da parede',x:ROOM.x+958,y:ROOM.y+500,support:'wall'},
+      {id:'pick_chapeu',item:'chapeu',icon:'🤠',label:'Pegar o Chapéu de Explorador no cabideiro',x:ROOM.x+96,y:ROOM.y+492,support:'rack'},
+      {id:'pick_mochila',item:'mochila',icon:'🎒',label:'Pegar a Mochila de Campo no banquinho',x:ROOM.x+884,y:ROOM.y+624,support:'bench'},
+      {id:'pick_bota',item:'bota',icon:'🥾',label:'Pegar a Bota de Trilha ao lado da porta',x:ROOM.x+392,y:ROOM.y+706,support:'floor'},
+      {id:'pick_capa',item:'capa',icon:'🧥',label:'Pegar a Capa Azul pendurada no gancho',x:ROOM.x+196,y:ROOM.y+500,support:'hook'}
     ];
     function housePickup(pick){
       if(state.pickedHouse.includes(pick.id)) return;
@@ -2656,11 +2982,11 @@
         add('dock','Olhar o porto e os barcos ⛵',0.82*W,0.86*H,()=>openInfoModal('⛵ Porto','<p>Barcos ligam ilha e continente levando gente, peixe e colheita. Porto é a porta da cidade para o mundo.</p>'));
       } else if(state.map==='house'){
         HOUSE_PICKUPS.forEach(pick=>{ if(!state.pickedHouse.includes(pick.id))
-          add(pick.id,pick.label,pick.x*W,pick.y*H,()=>housePickup(pick),90); });
+          add(pick.id,pick.label,pick.x,pick.y,()=>housePickup(pick),95); });
       } else if(state.map==='cave'){
-        [[0.24,0.62],[0.76,0.60]].forEach((pos,i)=>add('caverock_'+i,'Quebrar pedra da caverna ⛏️',pos[0]*W,pos[1]*H,()=>
+        [[ROOM.x+196,ROOM.y+520],[ROOM.x+ROOM.w-196,ROOM.y+500]].forEach((pos,i)=>add('caverock_'+i,'Quebrar pedra da caverna ⛏️',pos[0],pos[1],()=>
           sceneryReward('caverock_'+i,()=>{state.coins+=16;state.xp+=6;SFX.build();showToast('⛏️ Cristalzinho no meio da pedra: +16 moedas!');},120000)));
-        add('stalactite','Examinar as estalactites 🕳️',0.62*W,0.34*H,()=>openInfoModal('🕳️ Estalactites','<p>Elas crescem do teto para baixo, gota a gota de água com calcário, levando milhares de anos. A caverna é um livro de pedra da história da Terra.</p>'));
+        add('stalactite','Examinar as estalactites 🕳️',ROOM_CX+220,ROOM.y+300,()=>openInfoModal('🕳️ Estalactites','<p>Elas crescem do teto para baixo, gota a gota de água com calcário, levando milhares de anos. A caverna é um livro de pedra da história da Terra.</p>'));
       }
       return list;
     }
@@ -2670,9 +2996,37 @@
       _origAddDrawables(drawables,timeSec);
       if(state.map==='house'){
         HOUSE_PICKUPS.forEach(pick=>{ if(state.pickedHouse.includes(pick.id)) return;
-          drawables.push({y:pick.y*WORLD_H,draw:()=>{ctx.save();ctx.font='42px sans-serif';ctx.textAlign='center';
-            ctx.fillText(pick.icon,pick.x*WORLD_W,pick.y*WORLD_H+Math.sin(timeSec*4)*4);ctx.restore();
-            drawBadge(pick.x*WORLD_W,pick.y*WORLD_H+34,'Pegar (E)','rgba(5,150,105,.92)');}});});
+          drawables.push({y:pick.y+44,draw:()=>{
+            const eq=EQUIPMENT.find(e=>e.id===pick.item);
+            const img=eq?imgs[eq.img]:null;
+            ctx.save();
+            // suporte do item
+            if(pick.support==='rack'||pick.support==='hook'){
+              ctx.strokeStyle='#4a2c14'; ctx.lineWidth=9; ctx.lineCap='round';
+              ctx.beginPath(); ctx.moveTo(pick.x,pick.y+78); ctx.lineTo(pick.x,pick.y-46); ctx.stroke();
+              ctx.lineWidth=7;
+              ctx.beginPath(); ctx.moveTo(pick.x-24,pick.y-34); ctx.quadraticCurveTo(pick.x,pick.y-52,pick.x+24,pick.y-34); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(pick.x-26,pick.y+80); ctx.lineTo(pick.x+26,pick.y+80); ctx.stroke();
+            } else if(pick.support==='bench'){
+              ctx.fillStyle='#6b421f'; rr(pick.x-52,pick.y+30,104,16,6); ctx.fill();
+              ctx.fillRect(pick.x-44,pick.y+46,13,34); ctx.fillRect(pick.x+31,pick.y+46,13,34);
+            } else if(pick.support==='wall'){
+              ctx.fillStyle='#5b3a1e'; rr(pick.x-34,pick.y-58,68,116,10); ctx.fill();
+              ctx.strokeStyle='#3f2d20'; ctx.lineWidth=4; rr(pick.x-34,pick.y-58,68,116,10); ctx.stroke();
+            }
+            shadow(pick.x,pick.y+42,40);
+            const bob=Math.sin(timeSec*3.2)*2;
+            if(img&&img.complete&&img.naturalWidth){
+              const w=pick.item==='espada'?54:66, h=w*img.naturalHeight/img.naturalWidth;
+              ctx.save(); ctx.translate(pick.x,pick.y+bob);
+              if(pick.item==='espada') ctx.rotate(0.5);
+              ctx.drawImage(img,-w/2,-h/2,w,h); ctx.restore();
+            } else {
+              ctx.font='44px sans-serif'; ctx.textAlign='center'; ctx.fillText(pick.icon,pick.x,pick.y+16+bob);
+            }
+            ctx.restore();
+            drawBadge(pick.x,pick.y+66,'Pegar (E)','rgba(5,150,105,.92)');
+          }});});
       }
       if(state.map==='island'){
         drawables.push({y:0.60*WORLD_H,draw:()=>{ctx.save();ctx.font='46px sans-serif';ctx.textAlign='center';ctx.fillText('⛲',0.58*WORLD_W,0.60*WORLD_H);ctx.restore();drawBadge(0.58*WORLD_W,0.60*WORLD_H+30,'Poço da Vila','rgba(2,132,199,.92)');}});
@@ -2694,7 +3048,7 @@
       bindEvents();
       updateHUD();
       renderSetupTeams();
-      if (state.map === 'cave' || state.map === 'house') { player.x = 0.5 * WORLD_W; player.y = 0.78 * WORLD_H; }
+      if (state.map === 'cave' || state.map === 'house') { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; }
       if (state.setupDone) {
         closeModal('modalSetup');
         showToast(state.map === 'island' ? '🏝️ Ilha do Explorador' : state.map === 'cave' ? '🕳️ Caverna dos Cristais' : state.map === 'house' ? '🏠 Casa do Explorador' : '🗺️ Continente da Geografia');
