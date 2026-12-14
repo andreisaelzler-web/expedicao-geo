@@ -72,6 +72,7 @@
           <span class="text-[10px] text-emerald-300 font-semibold whitespace-nowrap"><span id="hudXpStep">0</span>/100 XP</span>
           <span class="text-yellow-300 font-bold whitespace-nowrap">🪙 <span id="hudCoins">60</span></span>
           <span class="text-emerald-300 font-bold whitespace-nowrap" title="Colheitas na mochila para vender/trocar">🌾 <span id="hudProduce">0</span></span>
+          <span id="hudClock" class="text-sky-200 font-bold whitespace-nowrap" title="Hora na ilha">☀️ 08:30</span>
           <span class="hidden md:inline text-slate-400 text-[10px]">(<span id="hudXp">0</span> total)</span>
         </div>
       </div>
@@ -146,6 +147,10 @@
   </div>
 
   <!-- Touch D-Pad (Mobile & Tablet) -->
+  <div id="sleepOverlay" style="position:fixed;inset:0;z-index:35;background:radial-gradient(circle at 50% 42%,rgba(30,41,82,.88),rgba(2,6,23,.97));display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none">
+    <div><div style="font-size:54px">🌙</div><div id="sleepClock" style="color:#fef9c3;font-weight:900;font-size:34px;text-shadow:0 3px 12px #000">22:00</div>
+    <div id="sleepText" style="color:#cbd5e1;font-weight:800;margin-top:6px">Anoitecendo... o explorador dorme</div></div>
+  </div>
   <div id="touchControls" class="fixed bottom-4 left-4 z-20 sm:hidden grid grid-cols-3 gap-1 w-28 h-28 opacity-85">
     <div></div>
     <button data-dir="up" class="dpad-btn glass rounded-xl flex items-center justify-center text-base active:bg-amber-500/40">▲</button>
@@ -628,7 +633,9 @@
       caveCrystals: [],
       produce: 0,
       pickedHouse: [],
-      sceneryAt: {}
+      sceneryAt: {},
+      clockHour: 8.5,
+      dayCount: 1
     };
 
     function loadState() {
@@ -643,6 +650,8 @@
         if (typeof state.produce !== 'number') state.produce = 0;
         if (!Array.isArray(state.pickedHouse)) state.pickedHouse = [];
         if (!state.sceneryAt) state.sceneryAt = {};
+        if (typeof state.clockHour !== 'number') state.clockHour = 8.5;
+        if (typeof state.dayCount !== 'number') state.dayCount = 1;
       } catch (e) {}
     }
 
@@ -903,7 +912,8 @@
     // Rio pintado no fundo: caminho real da água (frações do mundo)
     const RIVER_PATH = [[0.345,0.265],[0.385,0.345],[0.43,0.415],[0.515,0.45],[0.595,0.475],[0.665,0.535],[0.74,0.62],[0.795,0.695]];
     const RIVER_PATH_NE = [[0.865,0.27],[0.805,0.355],[0.735,0.42],[0.665,0.475]];
-    const BRIDGE = { x: 0.695 * WORLD_W, y: 0.565 * WORLD_H, w: 280, h: 94 };
+    const BRIDGE = { x: 0.688 * WORLD_W, y: 0.552 * WORLD_H, w: 210, h: 64 };
+    const WELL = { x: 0.452 * WORLD_W, y: 0.565 * WORLD_H };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
     const FARM_PLOTS = [0,1,2,3,4,5].map(i => ({ x: (0.485 + (i%3)*0.055) * WORLD_W, y: (0.615 + Math.floor(i/3)*0.06) * WORLD_H }));
@@ -1266,7 +1276,7 @@
         // Rio pintado bloqueia; só atravessa pela ponte (com bordas/corrimao)
         // corredor da ponte inclui as rampas de acesso nas duas margens
         const bridgeLaneY = BRIDGE.y + 18 + (nx - BRIDGE.x) * 0.05;
-        const onBridge = nx > BRIDGE.x - 330 && nx < BRIDGE.x + 190 && Math.abs(ny - bridgeLaneY) < 36;
+        const onBridge = nx > BRIDGE.x - 190 && nx < BRIDGE.x + 150 && Math.abs(ny - bridgeLaneY) < 30;
         if (!onBridge && riverDistance(nx, ny) < 46) { nx = player.x; ny = player.y; }
         // Mar ao redor da ilha: nao anda sobre a agua do oceano
         if (!onIslandLand(nx, ny)) { nx = player.x; ny = player.y; }
@@ -1344,7 +1354,7 @@
         player.x = nx;
         player.y = ny;
         // ciclo de passos proporcional ao deslocamento real; amplitude entra suave
-        player.animTime += movedDist * 0.055;
+        player.animTime += movedDist * 0.075;
         player.walkAmp += (1 - player.walkAmp) * Math.min(1, dt * 10);
         player.stepTimer += dt;
         if (player.stepTimer > 0.32) {
@@ -1374,7 +1384,7 @@
         npc.dirY = spd > 1 ? vy / spd : (npc.dirY || 1);
         const targetAmp = Math.min(1, spd / 26);
         npc.walkAmp = (npc.walkAmp || 0) + (targetAmp - (npc.walkAmp || 0)) * Math.min(1, dt * 6);
-        npc.animTime = (npc.animTime || 0) + dt * (2 + spd * 0.16) * Math.max(0.15, npc.walkAmp);
+        npc.animTime = (npc.animTime || 0) + dt * (2.6 + spd * 0.22) * Math.max(0.15, npc.walkAmp);
       });
 
       // Collectibles auto-pickup
@@ -1429,6 +1439,12 @@
         if (p.y < 0) { p.y = WORLD_H; p.x = Math.random() * WORLD_W; }
       });
 
+      // Relógio da ilha: 1 dia de jogo = 6 minutos reais; noite escurece de verdade
+      if (!sleepAnim) {
+        state.clockHour = (state.clockHour + dt * 24 / 360) % 24;
+        if (state.clockHour < 0.02 && dt > 0) state.dayCount = (state.dayCount || 1) + 1;
+      }
+      updateClockHUD();
       updateExpansion(dt, timeSec);
       // Check nearest interactable
       const items = getMapInteractables();
@@ -1713,6 +1729,7 @@
       }
 
       ctx.restore();
+      drawDayNightOverlay(timeSec);
       drawMinimap();
     }
 
@@ -1721,39 +1738,56 @@
     // Pernas (metades inferiores) alternam avanco/levantamento, tronco e cabeca
     // balancam em contrafase com inclinacao leve; sombra pulsa com o passo.
     // amp 0..1 entra/sai suave (parar sem congelar). Nada de estatua deslizando.
-    function walkPose(phase, amp) {
+    function walkPose(phase, amp, timeSec = 0) {
       const s = Math.sin(phase), c = Math.cos(phase);
+      const idle = 1 - amp;
       return {
-        step: s * amp,                    // -1..1 alternancia das pernas
-        liftL: Math.max(0, s) * amp,      // perna esquerda no ar
-        liftR: Math.max(0, -s) * amp,     // perna direita no ar
-        bob: Math.abs(c) * 5 * amp,       // sobe/desce 2x por ciclo
-        sway: s * 2.6 * amp,              // balanco lateral do tronco
-        tilt: s * 0.045 * amp,            // inclinacao do tronco
-        headTilt: -s * 0.03 * amp,
-        shadowScale: 1 - Math.abs(c) * 0.10 * amp
+        step: s * amp,
+        bob: Math.abs(c) * 6.5 * amp + Math.sin(timeSec * 2.1) * 1.7 * idle, // passo + respiração parado
+        sway: s * 3.4 * amp + Math.sin(timeSec * 1.35) * 1.1 * idle,
+        tilt: s * 0.055 * amp + Math.sin(timeSec * 1.1) * 0.012 * idle,
+        squash: 1 + Math.abs(c) * 0.035 * amp + Math.sin(timeSec * 2.1) * 0.012 * idle,
+        stretch: 1 - Math.abs(c) * 0.028 * amp,
+        hairSway: Math.sin(timeSec * 2.7) * 0.02 * idle + s * 0.03 * amp,
+        shadowScale: 1 - Math.abs(c) * 0.12 * amp
       };
     }
-    function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0) {
-      // Corpo inteiro sempre: nada de recortar pernas/ferramentas.
-      // Andar = balanco, inclinacao, sobe/desce e sombra do sprite completo.
-      const pose = walkPose(phase, amp);
+    function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec = performance.now() / 1000) {
+      // Corpo inteiro sempre, sem recorte: pernas e ferramentas nunca somem.
+      // Andar convincente = 2 balanços por ciclo, inclinação para frente,
+      // squash/stretch, pés alternando no chão e poeira leve; parado = respiração,
+      // balanço de cabelo/roupa e micro-movimento (idle vivo).
+      const pose = walkPose(phase, amp, timeSec + x * 0.001);
       const k = h / 130;
       ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      // sombra que pulsa com o passo
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 6 * k, w * 0.30 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 7 * k, w * 0.31 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.translate(x + pose.sway * k + leanX * 2 * k, y + 8 * k - pose.bob * k);
+      // pés alternando: marcas de passo sob o corpo, sem apagar a perna do sprite
+      if (amp > 0.08) {
+        const stepOff = Math.sin(phase) * 15 * k * amp;
+        const liftL = Math.max(0, Math.sin(phase)) * amp, liftR = Math.max(0, -Math.sin(phase)) * amp;
+        ctx.fillStyle = 'rgba(60,40,20,.5)';
+        ctx.beginPath(); ctx.ellipse(x - 11 * k + stepOff * (facing < 0 ? -1 : 1), y + 7 * k - liftL * 5 * k, 10 * k, 4.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + 11 * k - stepOff * (facing < 0 ? -1 : 1), y + 7 * k - liftR * 5 * k, 10 * k, 4.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+        // poeira leve no pé que apoia
+        ctx.fillStyle = 'rgba(214,190,150,.4)';
+        const dust = Math.abs(Math.cos(phase));
+        ctx.beginPath(); ctx.arc(x - Math.sin(phase) * 18 * k, y + 5 * k, (3 + dust * 4) * k, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.translate(x + pose.sway * k + leanX * 3.2 * k, y + 8 * k - pose.bob * k);
       if (facing < 0) ctx.scale(-1, 1);
-      ctx.rotate(pose.tilt + leanX * 0.02 * amp);
+      ctx.rotate(pose.tilt + pose.hairSway + leanX * 0.045 * amp);
+      ctx.scale(pose.stretch, pose.squash);
       ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h, w, h);
       ctx.restore();
       return pose;
     }
-    function drawWalkSprite(img, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0) {
+    function drawWalkSprite(img, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0, timeSec) {
       if (!img || !img.complete || !img.naturalWidth) return walkPose(phase, amp);
-      return drawWalkBands(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, facing, phase, amp, leanX, leanY);
+      return drawWalkBands(img, 0, 0, img.naturalWidth, img.naturalHeight, x, y, w, h, facing, phase, amp, leanX, leanY, timeSec);
     }
 
     // Morador ilustrado (imagem RPG própria, corpo inteiro) com sombra e balanço de andar
@@ -1764,7 +1798,7 @@
       if (img && img.complete && img.naturalWidth > 0) {
         const w = H * img.naturalWidth / img.naturalHeight;
         const pose = drawWalkSprite(img, x, y, w, H, npc.facing || 1,
-          npc.animTime || 0, npc.walkAmp || 0, npc.dirX || 0, npc.dirY || 0);
+          npc.animTime || 0, npc.walkAmp || 0, npc.dirX || 0, npc.dirY || 0, timeSec);
         bob = pose.bob;
       }
       drawBadge(x, y - H - 14 - bob, `💬 ${npc.name}`, 'rgba(15, 23, 42, 0.88)');
@@ -2640,6 +2674,159 @@
       SFX.coin();
       openInfoModal(`${a.emoji||'🐾'} ${a.name}`, `<p>${a.fact}</p><p class="mt-2 text-amber-300 font-bold">${first?'+8 XP por conhecer um novo animal da ilha!':`Você já conhece este vizinho. Animais conhecidos: ${state.metAnimals.length}/${ANIMALS.length}.`}</p>`);
     }
+
+    // ===== Relógio, ciclo dia/noite e dormir =====
+    let sleepAnim = null;
+    function clockLabel(h = state.clockHour) {
+      const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
+      return String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
+    }
+    function nightAmount(h = state.clockHour) {
+      // 0 = dia claro, 1 = noite fechada (anoitece 17h30-19h30, amanhece 5h30-7h30)
+      if (h >= 19.5 || h < 5.5) return 1;
+      if (h >= 17.5) return (h - 17.5) / 2;
+      if (h < 7.5) return 1 - (h - 5.5) / 2;
+      return 0;
+    }
+    let lastClockMinute = -1;
+    function updateClockHUD() {
+      const minute = Math.floor(state.clockHour * 60);
+      if (minute === lastClockMinute) return;
+      lastClockMinute = minute;
+      const el = document.getElementById('hudClock');
+      if (el) el.textContent = (nightAmount() > 0.55 ? '🌙 ' : nightAmount() > 0.1 ? '🌇 ' : '☀️ ') + clockLabel() + ' · Dia ' + (state.dayCount || 1);
+    }
+    function drawDayNightOverlay(timeSec) {
+      let n = nightAmount();
+      if (sleepAnim) n = Math.max(n, sleepAnim.dark);
+      if (n <= 0.02) return;
+      ctx.save();
+      // entardecer alaranjado virando azul-noite
+      const dusk = n < 0.6 ? (0.6 - n) / 0.6 : 0;
+      ctx.fillStyle = `rgba(249,115,22,${(dusk * 0.16).toFixed(3)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = `rgba(10,16,48,${(n * 0.52).toFixed(3)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (n > 0.45) { // estrelas e lua
+        ctx.fillStyle = `rgba(255,255,255,${((n - 0.45) * 1.4).toFixed(3)})`;
+        for (let i = 0; i < 70; i++) {
+          const sx = (i * 173.3) % canvas.width, sy = (i * 97.7) % (canvas.height * 0.55);
+          const tw = 0.6 + 0.4 * Math.sin(timeSec * 2 + i * 1.9);
+          ctx.globalAlpha = tw; ctx.beginPath(); ctx.arc(sx, sy, i % 5 === 0 ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(canvas.width - 74, 128, 21, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(10,16,48,.92)'; ctx.beginPath(); ctx.arc(canvas.width - 64, 121, 18, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    function sleepInBed() {
+      if (sleepAnim) return;
+      const now = Date.now();
+      const canReward = now - (state.restedAt || 0) > 60000;
+      const overlay = document.getElementById('sleepOverlay');
+      const clockEl = document.getElementById('sleepClock');
+      const textEl = document.getElementById('sleepText');
+      const startHour = state.clockHour;
+      // dorme até as 7h do dia seguinte, passando pela noite
+      let target = 7; if (startHour < 7) target = 7; else target = 24 + 7;
+      sleepAnim = { dark: nightAmount(), t0: performance.now(), dur: 4200, startHour, target };
+      overlay.style.display = 'flex'; overlay.style.opacity = '0';
+      SFX.open();
+      const step = () => {
+        if (!sleepAnim) return;
+        const k = Math.min(1, (performance.now() - sleepAnim.t0) / sleepAnim.dur);
+        const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const hour = sleepAnim.startHour + (sleepAnim.target - sleepAnim.startHour) * eased;
+        state.clockHour = hour % 24;
+        // escurece no começo, clareia no fim (amanhecer)
+        sleepAnim.dark = k < 0.35 ? k / 0.35 : k > 0.78 ? Math.max(0, 1 - (k - 0.78) / 0.22) : 1;
+        overlay.style.opacity = String(Math.min(1, sleepAnim.dark * 1.15));
+        clockEl.textContent = clockLabel();
+        textEl.textContent = k < 0.35 ? '🌇 Anoitecendo... o explorador deita na cama'
+          : k < 0.78 ? '🌙 Noite na ilha... contando o tempo, zzz'
+          : '🌅 Amanhecendo... um novo dia de exploração!';
+        lastClockMinute = -1; updateClockHUD();
+        if (k < 1) { requestAnimationFrame(step); return; }
+        state.clockHour = 7; state.dayCount = (state.dayCount || 1) + 1;
+        sleepAnim = null; overlay.style.display = 'none';
+        if (canReward) { state.restedAt = now; state.xp += 10;
+          spawnFloatingText(ROOM.x + 196, ROOM.y + 270, '🌅 +10 XP', '#fda4af'); SFX.win(); }
+        showToast('🌅 Amanheceu! Dia ' + state.dayCount + ' na Ilha do Explorador.' + (canReward ? ' Você acordou renovado: +10 XP' : ''));
+        saveState(); updateHUD(); lastClockMinute = -1; updateClockHUD();
+      };
+      requestAnimationFrame(step);
+    }
+    // ===== Mesa de mapas: tela de mapas RPG navegável =====
+    function openMapTable() {
+      SFX.open();
+      const islandSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa da Ilha do Explorador">
+        <defs><radialGradient id="sea" cx="50%" cy="45%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
+        <linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="60%" stop-color="#86efac"/><stop offset="100%" stop-color="#4ade80"/></linearGradient></defs>
+        <rect width="640" height="400" fill="url(#sea)"/>
+        <path d="M70 210 Q60 110 170 78 Q300 38 430 66 Q560 92 578 190 Q592 300 470 342 Q330 388 196 352 Q82 322 70 210Z" fill="url(#land)" stroke="#a16207" stroke-width="5"/>
+        <path d="M70 210 Q60 110 170 78 Q300 38 430 66 Q560 92 578 190 Q592 300 470 342 Q330 388 196 352 Q82 322 70 210Z" fill="none" stroke="#fef3c7" stroke-width="10" stroke-dasharray="3 14" opacity=".8"/>
+        <path d="M205 105 Q265 150 330 185 Q400 222 455 300" fill="none" stroke="#0284c7" stroke-width="17" stroke-linecap="round"/>
+        <path d="M205 105 Q265 150 330 185 Q400 222 455 300" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-dasharray="12 16" stroke-linecap="round"/>
+        <ellipse cx="352" cy="198" rx="52" ry="27" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+        <g stroke="#92400e" stroke-width="5" stroke-linecap="round"><path d="M382 226 L452 252"/><path d="M390 214 L460 240"/></g>
+        <g fill="#b45309"><rect x="392" y="216" width="58" height="24" rx="4" transform="rotate(20 421 228)"/></g>
+        <text x="428" y="270" font-size="15" font-weight="800" fill="#78350f" text-anchor="middle">Ponte do Rio</text>
+        <text x="160" y="130" font-size="24">🕳️</text><text x="160" y="156" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Caverna</text>
+        <text x="190" y="300" font-size="24">🏠</text><text x="190" y="326" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Casa</text>
+        <text x="330" y="300" font-size="24">🌾</text><text x="330" y="326" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Horta</text>
+        <text x="500" y="150" font-size="26">🏫</text><text x="500" y="178" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Escola antiga</text>
+        <text x="520" y="285" font-size="24">⛵</text><text x="520" y="311" font-size="15" font-weight="800" fill="#075985" text-anchor="middle">Porto</text>
+        <text x="352" y="205" font-size="15" font-weight="800" fill="#075985" text-anchor="middle">Lagoa</text>
+        <path d="M190 292 Q300 250 420 238 Q470 205 496 168" fill="none" stroke="#92400e" stroke-width="4" stroke-dasharray="9 8"/>
+        <text x="500" y="132" font-size="22" fill="#dc2626" font-weight="900">✕</text>
+        <g transform="translate(578 62)"><circle r="34" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
+        <path d="M0 -30 L7 0 L0 30 L-7 0Z" fill="#dc2626"/><path d="M-30 0 L0 -7 L30 0 L0 7Z" fill="#d97706"/>
+        <text y="-40" font-size="17" font-weight="900" fill="#78350f" text-anchor="middle">N</text></g>
+        <g font-size="13" font-weight="700" fill="#78350f"><rect x="42" y="356" width="180" height="30" rx="8" fill="#fef3c7" stroke="#92400e"/>
+        <path d="M58 371 H202" stroke="#78350f" stroke-width="5"/><path d="M58 363 V379 M130 363 V379 M202 363 V379" stroke="#78350f" stroke-width="4"/>
+        <text x="58" y="352">0</text><text x="118" y="352">500 m</text><text x="188" y="352">1 km</text></g>
+      </svg>`;
+      const worldSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa-múndi antigo">
+        <rect width="640" height="400" fill="#0c4a6e"/>
+        <g fill="#86efac" stroke="#a16207" stroke-width="4">
+        <path d="M55 92 Q130 45 205 82 Q245 118 205 168 Q170 205 150 250 Q128 300 105 268 Q72 218 58 160Z"/>
+        <path d="M255 78 Q350 38 455 70 Q560 96 575 165 Q560 238 470 262 Q390 285 330 240 Q262 190 255 78Z"/>
+        <path d="M300 255 Q370 238 405 282 Q390 345 330 352 Q292 315 300 255Z"/>
+        <path d="M492 300 Q560 282 592 322 Q565 366 505 352 Q478 328 492 300Z"/></g>
+        <g stroke="#fde68a" stroke-width="3" stroke-dasharray="8 9" fill="none">
+        <path d="M150 205 Q285 130 420 150"/><path d="M420 150 Q520 220 545 315"/><path d="M150 205 Q250 300 345 300"/></g>
+        <g font-size="16" font-weight="800" fill="#fef9c3" text-anchor="middle">
+        <text x="132" y="150">América</text><text x="425" y="145">Europa · Ásia</text>
+        <text x="348" y="305">África</text><text x="540" y="330">Oceania</text></g>
+        <text x="320" y="52" font-size="21" font-weight="900" fill="#fef3c7" text-anchor="middle">Rotas dos exploradores</text>
+        <g transform="translate(578 62)"><circle r="32" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
+        <path d="M0 -28 L6 0 L0 28 L-6 0Z" fill="#dc2626"/><path d="M-28 0 L0 -6 L28 0 L0 6Z" fill="#d97706"/>
+        <text y="-38" font-size="16" font-weight="900" fill="#fef3c7" text-anchor="middle">N</text></g>
+        <text x="320" y="382" font-size="14" fill="#bae6fd" text-anchor="middle">Projeção antiga: todo mapa deforma um pouco — por isso existem escala, legenda e norte.</text>
+      </svg>`;
+      openInfoModal('🗺️ Mesa de Mapas do Explorador', `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button data-maptab="island" style="background:#f59e0b;color:#1c1005;font-weight:900;border-radius:12px;padding:9px 14px">🏝️ Mapa da Ilha</button>
+          <button data-maptab="world" style="background:#1e293b;color:#fde68a;font-weight:900;border-radius:12px;padding:9px 14px;border:1px solid rgba(251,191,36,.45)">🌍 Mapa-Múndi e Rotas</button>
+        </div>
+        <div id="mapTableView" style="border:6px solid #7c4a24;border-radius:16px;overflow:hidden;background:#fef3c7;box-shadow:inset 0 0 0 3px #d97706">${islandSvg}</div>
+        <p id="mapTableCaption" style="margin-top:9px;color:#fde68a;font-weight:700">Ilha do Explorador: rio e lagoa no meio, ponte ligando as margens, caverna e casa a oeste, horta, escola antiga e porto a leste. A linha tracejada é a rota do explorador.</p>
+        <p style="margin-top:5px">Cartógrafo bom observa, mede e só depois desenha: <strong>escala</strong> mostra a redução, <strong>legenda</strong> explica os símbolos e a <strong>rosa dos ventos</strong> aponta o norte.</p>`);
+      document.querySelectorAll('[data-maptab]').forEach(btn => btn.addEventListener('click', () => {
+        const world = btn.dataset.maptab === 'world';
+        document.getElementById('mapTableView').innerHTML = world ? worldSvg : islandSvg;
+        document.getElementById('mapTableCaption').textContent = world
+          ? 'Mapa-múndi antigo com as rotas tracejadas dos exploradores entre os continentes.'
+          : 'Ilha do Explorador: rio e lagoa no meio, ponte ligando as margens, caverna e casa a oeste, horta, escola antiga e porto a leste. A linha tracejada é a rota do explorador.';
+        document.querySelectorAll('[data-maptab]').forEach(b => {
+          const on = b === btn;
+          b.style.background = on ? '#f59e0b' : '#1e293b';
+          b.style.color = on ? '#1c1005' : '#fde68a';
+        });
+        SFX.open();
+      }));
+    }
     function expansionInteractables(){
       const list=[];
       if(state.map==='island'){
@@ -2668,13 +2855,8 @@
           onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
-        list.push({id:'house_bed',label:'Descansar na cama',x:ROOM.x+196,y:ROOM.y+360,radius:110,
-          onInteract:()=>{ const now=Date.now();
-            if(now-(state.restedAt||0)>60000){ state.restedAt=now; state.xp+=10; SFX.win(); spawnFloatingText(ROOM.x+196,ROOM.y+270,'😴 +10 XP','#fda4af'); showToast('😴 Você descansou e acordou renovado! +10 XP'); }
-            else showToast('😴 Você já descansou há pouco. A ilha espera lá fora!');
-            saveState(); updateHUD(); }});
-        list.push({id:'house_map',label:'Estudar a mesa de mapas',x:ROOM.x+844,y:ROOM.y+340,radius:115,
-          onInteract:()=>openInfoModal('🗺️ Mesa de Mapas','<p>Na mesa estão a ilha inteira desenhada: rio no meio, ponte, bosque e caverna a oeste, vila, horta e praia a leste.</p><p class="mt-2">Cartógrafo bom observa, mede e só depois desenha. É assim que nasce um mapa de verdade.</p>')});
+        list.push({id:'house_bed',label:'Deitar na cama e dormir 🌙',x:ROOM.x+196,y:ROOM.y+360,radius:110,onInteract:sleepInBed});
+        list.push({id:'house_map',label:'Abrir os mapas na mesa 🗺️',x:ROOM.x+844,y:ROOM.y+340,radius:115,onInteract:openMapTable});
         list.push({id:'house_stove',label:'Cozinhar com a colheita',x:ROOM.x+520,y:ROOM.y+350,radius:105,
           onInteract:()=>{ const fs=farmStatus(); openInfoModal('🍲 Fogão da Casa',`<p>Panela no fogo com o que a horta e o rio deram.</p><p class="mt-2">Sua horta agora: <strong>${fs.ready}</strong> canteiros prontos, <strong>${fs.growing}</strong> crescendo, <strong>${state.seeds}</strong> sementes guardadas.</p>`); }});
       }
@@ -2737,7 +2919,8 @@
       // cima, tabuas no sentido da travessia, corrimao baixo, sombra na agua.
       (function drawBridge() {
         const cx = BRIDGE.x, cy = BRIDGE.y;
-        const bw = 236, bh = 62, skew = -20; // deck menor que o canal, inclinado como a arte
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.10); ctx.translate(-cx, -cy);
+        const bw = 196, bh = 50, skew = -13; // deck menor que o canal, inclinado como a arte
         const deck = [[cx-bw/2+skew,cy-bh/2],[cx+bw/2+skew,cy-bh/2],[cx+bw/2-skew,cy+bh/2],[cx-bw/2-skew,cy+bh/2]];
         ctx.save();
         // sombra suave na agua, deslocada para baixo
@@ -2794,7 +2977,7 @@
             ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.arc(px,yRail-1,4.6,0,Math.PI*2); ctx.fill();
           }
         });
-        ctx.restore();
+        ctx.restore(); ctx.restore();
         drawBadge(cx, cy-bh/2-26, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
       })();
       // Boca da caverna
@@ -2984,8 +3167,9 @@
       ctx.fillStyle='#f8fafc'; rr(X+96,Y+292,196,44,14); ctx.fill();          // lençol
       ctx.fillStyle='#fff'; rr(X+104,Y+282,74,42,16); ctx.fill();             // travesseiro
       ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=3; rr(X+104,Y+282,74,42,16); ctx.stroke();
-      ctx.fillStyle='#2563eb'; rr(X+168,Y+300,160,86,14); ctx.fill();         // cobertor
-      ctx.fillStyle='#1d4ed8'; rr(X+168,Y+300,160,26,12); ctx.fill();
+      ctx.fillStyle='#31556e'; rr(X+168,Y+300,160,86,14); ctx.fill();         // cobertor de lã antiga
+      ctx.fillStyle='#27465c'; rr(X+168,Y+300,160,26,12); ctx.fill();
+      ctx.strokeStyle='rgba(254,243,199,.65)'; ctx.lineWidth=3; rr(X+178,Y+310,140,66,10); ctx.stroke();
       ctx.strokeStyle='rgba(191,219,254,.7)'; ctx.lineWidth=3;
       for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(X+186+i*38,Y+334); ctx.lineTo(X+200+i*38,Y+378); ctx.stroke(); }
       ctx.fillStyle='#5b3a1e'; rr(X+312,Y+318,24,74,8); ctx.fill();           // pé da cama
@@ -3519,7 +3703,7 @@
       ctx.strokeStyle = 'rgba(140,105,60,.6)'; ctx.lineWidth = 2.4; ctx.stroke();
       // parede frontal com textura
       const wall = ctx.createLinearGradient(x, y - 126, x, y + 14);
-      wall.addColorStop(0, '#f7e7c3'); wall.addColorStop(0.65, '#eed9ae'); wall.addColorStop(1, '#dec493');
+      wall.addColorStop(0, '#d8c39a'); wall.addColorStop(0.65, '#c3a878'); wall.addColorStop(1, '#a98a5c');
       ctx.fillStyle = wall;
       ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.fill();
       ctx.strokeStyle = '#a97c50'; ctx.lineWidth = 3.4; ctx.stroke();
@@ -3532,11 +3716,31 @@
       shade.addColorStop(0, 'rgba(120,80,35,.16)'); shade.addColorStop(0.5, 'rgba(255,255,255,.10)'); shade.addColorStop(1, 'rgba(120,80,35,.22)');
       ctx.fillStyle = shade; ctx.fillRect(x - 112, y - 126, 216, 140);
       ctx.restore();
+      // pedras antigas aparentes na base + musgo (construção clássica)
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.clip();
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 7; col++) {
+        const sx2 = x - 104 + col * 31 + (row % 2) * 14, sy2 = y - 34 + row * 17;
+        ctx.fillStyle = ['#9b8a72','#8a7962','#a8977c'][(row + col) % 3];
+        ctx.beginPath(); ctx.roundRect(sx2, sy2, 27, 14, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(70,55,35,.6)'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(74,124,58,.55)';
+      [[-96,-8],[-70,4],[78,-14],[96,2],[-20,-20]].forEach(o=>{
+        ctx.beginPath(); ctx.ellipse(x+o[0],y+o[1],17,8,0.3,0,Math.PI*2); ctx.fill(); });
+      // vigas de madeira antiga (enxaimel)
+      ctx.strokeStyle = 'rgba(84,51,26,.85)'; ctx.lineWidth = 7;
+      [[-112,-126,-112,14],[104,-126,104,14],[-112,-126,104,-126]].forEach(l=>{
+        ctx.beginPath(); ctx.moveTo(x+l[0],y+l[1]); ctx.lineTo(x+l[2],y+l[3]); ctx.stroke(); });
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x-112,y-62); ctx.lineTo(x-58,y-126); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+104,y-62); ctx.lineTo(x+50,y-126); ctx.stroke();
+      ctx.restore();
       // telhado de telhas com beiral e sombra
       ctx.fillStyle = 'rgba(90,45,15,.35)';
       ctx.beginPath(); ctx.moveTo(x - 132, y - 116); ctx.lineTo(x + 132, y - 116); ctx.lineTo(x + 118, y - 96); ctx.lineTo(x - 118, y - 96); ctx.closePath(); ctx.fill();
       const roof = ctx.createLinearGradient(x, y - 205, x, y - 112);
-      roof.addColorStop(0, '#c65f21'); roof.addColorStop(0.6, '#a84a16'); roof.addColorStop(1, '#84380f');
+      roof.addColorStop(0, '#7a4a2e'); roof.addColorStop(0.6, '#5f3820'); roof.addColorStop(1, '#452712');
       ctx.fillStyle = roof;
       ctx.beginPath();
       ctx.moveTo(x - 138, y - 112); ctx.lineTo(x - 8, y - 208); ctx.lineTo(x + 150, y - 112);
@@ -3631,10 +3835,15 @@
       const X = ROOM.x, Y = ROOM.y, W = ROOM.w, H = ROOM.h;
       ctx.save();
       ctx.fillStyle = '#2f2418'; ctx.fillRect(X - 160, Y - 160, W + 320, H + 320);
-      ctx.fillStyle = '#c99a5e'; ctx.fillRect(X, Y, W, H);
+      ctx.fillStyle = '#8f6a42'; ctx.fillRect(X, Y, W, H);
       ctx.strokeStyle = 'rgba(120,72,20,.35)'; ctx.lineWidth = 3;
       for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.moveTo(X, Y + i * H / 10); ctx.lineTo(X + W, Y + i * H / 10); ctx.stroke(); }
-      ctx.fillStyle = '#f7e8c8'; ctx.fillRect(X, Y, W, 240);
+      const swall = ctx.createLinearGradient(0,Y,0,Y+240);
+      swall.addColorStop(0,'#e6d3ab'); swall.addColorStop(1,'#cdb287');
+      ctx.fillStyle = swall; ctx.fillRect(X, Y, W, 240);
+      ctx.strokeStyle='rgba(120,90,55,.35)'; ctx.lineWidth=2;
+      for(let xx=X+58;xx<X+W;xx+=58){ctx.beginPath();ctx.moveTo(xx,Y);ctx.lineTo(xx,Y+240);ctx.stroke();}
+      ctx.fillStyle='rgba(90,60,30,.18)'; ctx.fillRect(X,Y+196,W,44);
       ctx.fillStyle = '#a97c50'; ctx.fillRect(X, Y + 228, W, 14);
       ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.roundRect(X + 230, Y + 42, 580, 168, 12); ctx.fill();
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 10; ctx.stroke();
@@ -3686,16 +3895,6 @@
       ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 6; ctx.stroke();
       ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + W - 150, Y + 96, 34, 22, .4, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(X + W - 96, Y + 122, 26, 17, -.3, 0, Math.PI * 2); ctx.fill();
-      // Professor Andrei (homem) atrás da mesa, tronco/cabeça acima do tampo
-      const profImg = imgs[GQ_IMG[48]];
-      if (profImg && profImg.complete && profImg.naturalWidth > 0) {
-        const ph = 196, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(X + W / 2 + 168, Y + 96, 180, 196); ctx.clip();
-        ctx.drawImage(profImg, X + W / 2 + 258 - pw / 2, Y + 292 - ph, pw, ph + 44);
-        ctx.restore();
-      }
-      drawBadge(X + W / 2 + 258, Y + 112, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
       shadow(X + W / 2, Y + 348, 190);
       woodBox(X + W / 2 - 180, Y + 282, 360, 62, '#9a6a35', '#5b3a1e');
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + W / 2 - 120, Y + 252, 30, 0, Math.PI * 2); ctx.fill();
@@ -3707,6 +3906,22 @@
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 252, 104, 30, 5); ctx.fill();
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
       drawBadge(X + W / 2, Y + 382, '👨‍🏫 Mesa do Professor Andrei — ver atividades (E)', 'rgba(146,64,14,.94)');
+      // Professor Andrei (homem) de corpo inteiro ao lado da mesa, pernas visíveis
+      const profImg = imgs[GQ_IMG[48]];
+      if (profImg && profImg.complete && profImg.naturalWidth > 0) {
+        const ph = 212, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
+        const profX = X + W / 2 + 214, profFeet = Y + 356;
+        const idleBob = Math.sin(timeSec * 2.1) * 1.8;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,.32)';
+        ctx.beginPath(); ctx.ellipse(profX, profFeet + 6, pw * 0.32, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(profX, profFeet - idleBob);
+        ctx.rotate(Math.sin(timeSec * 1.15) * 0.014);
+        ctx.scale(1, 1 + Math.sin(timeSec * 2.1) * 0.011);
+        ctx.drawImage(profImg, -pw / 2, -ph, pw, ph);
+        ctx.restore();
+        drawBadge(profX, profFeet - ph - 18, '👨‍🏫 Professor Andrei', 'rgba(20,83,45,.95)');
+      }
       const deskCols = [X + 170, X + 400, X + 640, X + 870];
       const classStudents = [
         { img: 42, name: 'Iara' }, { img: 44, name: 'Lúcia' }, { img: 45, name: 'Caio' }, { img: 46, name: 'Marina' },
@@ -3744,10 +3959,37 @@
         ctx.fillStyle = ['#ef4444','#3b82f6','#22c55e','#f59e0b'][(row + col) % 4];
         ctx.beginPath(); ctx.roundRect(dx + 42, dy - 14, 20, 30, 4); ctx.fill();
       }));
-      woodBox(X + 52, Y + 300, 120, 210, '#8a5a33', '#5b3a1e');
-      ['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'].forEach((c, i) => {
-        ctx.fillStyle = c; ctx.fillRect(X + 66 + (i % 3) * 34, Y + 326 + Math.floor(i / 3) * 82, 26, 62);
+      // Estante antiga de madeira com livros de lombada, globo e vela
+      ctx.save(); shadow(X + 112, Y + 518, 72);
+      ctx.fillStyle = '#4a2c14'; rr(X + 48, Y + 292, 128, 222, 9); ctx.fill();
+      ctx.fillStyle = '#6b421f'; rr(X + 58, Y + 302, 108, 202, 7); ctx.fill();
+      const spineCols = ['#7c2d12','#713f12','#365314','#1e3a5f','#581c87','#7f1d1d','#134e4a','#78350f'];
+      [318, 382, 446].forEach((sy, shelf) => {
+        ctx.fillStyle = '#3f2410'; ctx.fillRect(X + 58, Y + sy + 48, 108, 9);
+        let bx = X + 66;
+        for (let i = 0; i < 6; i++) {
+          const bw2 = 13 + ((i * 7 + shelf * 3) % 6), bh2 = 42 - ((i * 5 + shelf) % 9);
+          ctx.fillStyle = spineCols[(i + shelf * 3) % spineCols.length];
+          rr(bx, Y + sy + 48 - bh2, bw2, bh2, 3); ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.strokeStyle = 'rgba(253,224,71,.75)'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(bx + 2, Y + sy + 56 - bh2); ctx.lineTo(bx + bw2 - 2, Y + sy + 56 - bh2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bx + 2, Y + sy + 42); ctx.lineTo(bx + bw2 - 2, Y + sy + 42); ctx.stroke();
+          bx += bw2 + 3;
+        }
       });
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(X + 92, Y + 282, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.ellipse(X + 86, Y + 278, 8, 5, .5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(X + 92, Y + 298); ctx.lineTo(X + 92, Y + 308); ctx.stroke();
+      const candleGlow = ctx.createRadialGradient(X + 140, Y + 286, 3, X + 140, Y + 286, 44);
+      candleGlow.addColorStop(0, 'rgba(253,224,71,.55)'); candleGlow.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = candleGlow; ctx.beginPath(); ctx.arc(X + 140, Y + 286, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef3c7'; rr(X + 134, Y + 288, 12, 20, 3); ctx.fill();
+      ctx.fillStyle = '#f97316'; ctx.beginPath();
+      ctx.ellipse(X + 140, Y + 282 + Math.sin(timeSec * 10) * 1.4, 4.4, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawBadge(X + 112, Y + 540, '📚 Biblioteca', 'rgba(74,44,20,.92)');
       ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(ROOM_CX - 52, Y + H - 92, 104, 92, 10); ctx.fill();
       ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 5; ctx.stroke();
       ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(ROOM_CX + 34, Y + H - 46, 6, 0, Math.PI * 2); ctx.fill();
@@ -4029,14 +4271,14 @@
         [[0.30,0.24],[0.185,0.34]].forEach((pos,i)=>add('rock_'+i,'Quebrar a pedra com minério ⛏️',pos[0]*W,pos[1]*H,()=>
           sceneryReward('rock_'+i,()=>{state.coins+=14;state.xp+=6;SFX.build();spawnFloatingText(pos[0]*W,pos[1]*H-50,'⛏️ +14 🪙','#fde047');showToast('⛏️ Minério bom! +14 moedas. Rocha também é recurso da Geografia.');},120000)));
         // poço da vila
-        add('well','Beber água do poço da vila 💧',0.50*W,0.63*H,()=>sceneryReward('well',()=>{state.xp+=5;SFX.coin();showToast('💧 Água fresca do lençol freático! +5 XP. Poço bom é onde o aquífero está perto da superfície.');},60000));
+        add('well','Beber água da fonte da vila 💧',WELL.x,WELL.y,()=>sceneryReward('well',()=>{state.xp+=5;SFX.coin();showToast('💧 Água fresca do lençol freático! +5 XP. Poço bom é onde o aquífero está perto da superfície.');},60000));
         // fogueira: cozinhar colheita
         add('campfire','Cozinhar na fogueira 🔥',0.66*W,0.30*H,()=>{
           if((state.produce||0)>=1){state.produce-=1;state.coins+=24;state.xp+=8;SFX.win();showToast('🍲 Cozinhou 1 colheita e vendeu a marmita na vila: +24 moedas!');saveState();updateHUD();}
           else openInfoModal('🔥 Fogueira do Acampamento','<p>O fogo aquece, espanta bicho e cozinha. Traga <strong>1 colheita</strong> da horta e cozinhe aqui para vender por <strong>24 moedas</strong>.</p>');});
         // placas e construções
         add('sign_bridge','Ler a placa da ponte 🪧',BRIDGE.x+190,BRIDGE.y-70,()=>openInfoModal('🪧 Placa da Ponte','<p><em>"Ponte do Rio — a oeste: Bosque, Caverna e Casa do Explorador. A leste: Vila, Horta e Praia. Fora da ponte, o rio não deixa passar."</em></p>'));
-        add('sign_farm','Ler a placa da horta 🪧',0.515*W,0.635*H,()=>openInfoModal('🪧 Placa da Horta','<p><em>"Plante, regue, colha e venda aos moradores. O Zé do Mercado, no Continente, paga o melhor preço: 20 moedas por maço."</em></p>'));
+        add('sign_farm','Ler a placa da horta 🪧',0.472*W,0.705*H,()=>openInfoModal('🪧 Placa da Horta','<p><em>"Plante, regue, colha e venda aos moradores. O Zé do Mercado, no Continente, paga o melhor preço: 20 moedas por maço."</em></p>'));
         BUILDINGS.forEach(b=>{ if(state.built.includes(b.id)&&b.id!=='portal')
           add('bld_'+b.id,`Examinar: ${b.name}`,b.x*W,b.y*H+30,()=>openInfoModal(`🏠 ${b.name}`,`<p>${b.desc}</p>${b.id==='casa'?'<p class="mt-2">Aperte <strong>E na porta</strong> para entrar, pegar objetos e descansar.</p>':''}`),80); });
         // praia: conchas
@@ -4101,7 +4343,43 @@
           }});});
       }
       if(state.map==='island'){
-        drawables.push({y:0.60*WORLD_H,draw:()=>{ctx.save();ctx.font='46px sans-serif';ctx.textAlign='center';ctx.fillText('⛲',0.58*WORLD_W,0.60*WORLD_H);ctx.restore();drawBadge(0.58*WORLD_W,0.60*WORLD_H+30,'Poço da Vila','rgba(2,132,199,.92)');}});
+        drawables.push({y:WELL.y+24,draw:()=>{
+          // Fonte/poço de pedra RPG, fora da horta, na margem da trilha
+          const x=WELL.x, y=WELL.y, t=timeSec;
+          ctx.save();
+          ctx.fillStyle='rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(x,y+30,58,15,0,0,Math.PI*2); ctx.fill();
+          // bacia de pedra em perspectiva
+          ctx.fillStyle='#78716c'; ctx.beginPath(); ctx.ellipse(x,y+14,54,26,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='#a8a29e'; ctx.beginPath(); ctx.ellipse(x,y+6,54,25,0,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle='#57534e'; ctx.lineWidth=3; ctx.stroke();
+          ctx.strokeStyle='rgba(87,83,78,.65)'; ctx.lineWidth=2.4;
+          [-36,-12,12,36].forEach(dx=>{ctx.beginPath();ctx.moveTo(x+dx,y+18);ctx.lineTo(x+dx*0.92,y+34);ctx.stroke();});
+          // água com ondulação
+          const wg=ctx.createRadialGradient(x-10,y,4,x,y+5,44);
+          wg.addColorStop(0,'#bae6fd'); wg.addColorStop(1,'#0284c7');
+          ctx.fillStyle=wg; ctx.beginPath(); ctx.ellipse(x,y+5,43,18,0,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=2.4;
+          ctx.beginPath(); ctx.ellipse(x,y+5,20+Math.sin(t*2.6)*4,8,0,0,Math.PI*2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(x,y+5,32+Math.cos(t*2.2)*4,13,0,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+          // coluna central com bica e jato
+          ctx.fillStyle='#8a8378'; rr(x-9,y-38,18,46,6); ctx.fill();
+          ctx.strokeStyle='#57534e'; ctx.lineWidth=2.6; rr(x-9,y-38,18,46,6); ctx.stroke();
+          ctx.fillStyle='#a8a29e'; ctx.beginPath(); ctx.ellipse(x,y-42,20,10,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.ellipse(x,y-44,13,6,0,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle='rgba(125,211,252,.9)'; ctx.lineWidth=3.4; ctx.lineCap='round';
+          [-14,14].forEach(dx=>{ctx.beginPath();ctx.moveTo(x+dx*0.4,y-38);
+            ctx.quadraticCurveTo(x+dx*1.7,y-22,x+dx*1.9,y+2);ctx.stroke();});
+          ctx.fillStyle='rgba(224,242,254,.95)';
+          for(let i=0;i<6;i++){const ph=(t*0.9+i/6)%1;
+            ctx.beginPath();ctx.arc(x+(i%2?26:-26)+Math.sin(ph*6)*3,y-24+ph*28,2.4,0,Math.PI*2);ctx.fill();}
+          // balde de madeira ao lado
+          ctx.fillStyle='#8a5a33'; ctx.beginPath();
+          ctx.moveTo(x+48,y+12);ctx.lineTo(x+76,y+12);ctx.lineTo(x+71,y+36);ctx.lineTo(x+53,y+36);ctx.closePath();ctx.fill();
+          ctx.strokeStyle='#5b3a1e';ctx.lineWidth=2.6;ctx.stroke();
+          ctx.strokeStyle='#44403c';ctx.beginPath();ctx.arc(x+62,y+12,13,Math.PI,0);ctx.stroke();
+          ctx.restore();
+          drawBadge(x,y+52,'⛲ Fonte da Vila','rgba(2,132,199,.92)');
+        }});
       }
     };
     window.__GQ__.equipItem=equipItem;
@@ -4110,6 +4388,12 @@
     window.__GQ__.housePickup=housePickup;
     window.__GQ__.HOUSE_PICKUPS=HOUSE_PICKUPS;
     window.__GQ__.openEquipModal=openEquipModal;
+    window.__GQ__.openMapTable=openMapTable;
+    window.__GQ__.sleepInBed=sleepInBed;
+    window.__GQ__.clockLabel=clockLabel;
+    window.__GQ__.nightAmount=nightAmount;
+    window.__GQ__.WELL=WELL;
+    window.__GQ__.getSleepAnim=()=>sleepAnim;
 
 
     // --- Boot ---
