@@ -917,7 +917,7 @@
         choices:[{label:'Onde fica a ponte?', reply:()=>'Segue a trilha até o rio e atravessa pela ponte de madeira, bem no meio da ilha. Do outro lado fica o bosque e a caverna.'},
                  {label:'Curiosidade do rio', reply:()=>'Rio não é só água: ele carrega sedimento, alimenta a horta e desenha o relevo. Quem mora na margem aprende a ler a correnteza.'}] },
       { id:'npc_raimundo', map:'island', name:'Seu Raimundo', role:'Agricultor da Horta', sheet:GQ_IMG[43],
-        baseX:0.615*2880, baseY:0.685*1620, patrolDx:70, patrolDy:20, speed:0.6,
+        baseX:0.562*2880, baseY:0.602*1620, patrolDx:42, patrolDy:20, speed:0.6,
         persona:{job:'agricultor', trait:'animado e orgulhoso da horta', home:'a casa ao lado dos canteiros', topic:'agricultura e solo', routine:'cuida dos canteiros de manhã e colhe no fim da tarde'},
         greeting:'Ô, explorador! Chegou na hora boa: a terra está cheirosa e os canteiros esperando semente. Quer aprender a plantar?',
         choices:[{label:'Como planto e colho?', reply:()=>'Vai até um canteiro vazio da horta, aperta E para plantar, rega para acelerar e volta quando estiver dourado para colher moedas e XP.'},
@@ -992,9 +992,9 @@
     // Rotina de cada morador: casa, almoço, entardecer, acordar/dormir
     const NPC_SCHEDULES = {
       npc_guia:          { wake: 5.5, sleep: 21.5, home: [0.605,0.295], lunch: [0.66,0.315], evening: [0.66,0.325], work: 'cuidando da fogueira e das cartas do acampamento' },
-      npc_botanica_ilha: { wake: 6,   sleep: 20.5, home: [0.725,0.295], lunch: [0.70,0.36],  evening: [0.715,0.32], work: 'catalogando plantas no bosque' },
-      npc_iara:          { wake: 4.5, sleep: 20,   home: [0.505,0.63],  lunch: [0.545,0.61], evening: [0.52,0.625], work: 'pescando na margem do rio' },
-      npc_raimundo:      { wake: 5,   sleep: 20.5, home: [0.665,0.725], lunch: [0.64,0.705], evening: [0.655,0.715], work: 'cuidando dos canteiros da horta' },
+      npc_botanica_ilha: { wake: 6,   sleep: 20.5, home: [0.692,0.278], lunch: [0.70,0.36],  evening: [0.715,0.32], work: 'catalogando plantas no bosque' },
+      npc_iara:          { wake: 4.5, sleep: 20,   home: [0.435,0.735], lunch: [0.52,0.585], evening: [0.445,0.728], work: 'pescando na margem do rio' },
+      npc_raimundo:      { wake: 5,   sleep: 20.5, home: [0.632,0.768], lunch: [0.598,0.722], evening: [0.618,0.756], work: 'cuidando dos canteiros da horta' },
       npc_lucia:         { wake: 6,   sleep: 21,   home: [0.805,0.475], lunch: [0.77,0.43],  evening: [0.79,0.46],  work: 'na escola, entre a sala e a vila', workAt: [0.735,0.42] },
       npc_caio:          { wake: 6,   sleep: 21,   home: [0.785,0.605], lunch: [0.75,0.585], evening: [0.77,0.595], work: 'consertando a ponte e as casas' },
       npc_guardiao_vila: { wake: 5.5, sleep: 22,   home: [0.175,0.815], lunch: [0.24,0.78],  evening: [0.21,0.80],  work: 'fazendo ronda pela vila' },
@@ -1043,7 +1043,7 @@
     // Rio pintado no fundo: caminho real da água (frações do mundo)
     const RIVER_PATH = [[0.345,0.265],[0.375,0.35],[0.405,0.415],[0.445,0.445],[0.52,0.46],[0.575,0.49],[0.625,0.525],[0.67,0.56],[0.705,0.615],[0.74,0.665],[0.765,0.715]];
     const RIVER_PATH_NE = [[0.725,0.245],[0.71,0.325],[0.688,0.40],[0.66,0.45],[0.63,0.495]];
-    const BRIDGE = { x: 0.675 * WORLD_W, y: 0.562 * WORLD_H, w: 200, h: 60 };
+    const BRIDGE = { x: 0.683 * WORLD_W, y: 0.566 * WORLD_H, w: 158, h: 44 };
     const WELL = { x: 0.452 * WORLD_W, y: 0.565 * WORLD_H };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
@@ -1381,7 +1381,7 @@
     // pontezinha da cachoeira (oeste), ponte do riacho nordeste (perto da
     // escola) e ponte do arco da lagoa (principal). Rio bloqueia só fora delas.
     const BRIDGE_CORRIDORS = [
-      [0.437, 0.39, 0.437, 0.495, 46],
+      [0.462, 0.392, 0.462, 0.492, 44],
       [0.64, 0.40, 0.73, 0.40, 46],
       [0.62, 0.578, 0.735, 0.558, 48]
     ];
@@ -1446,8 +1446,10 @@
           if (tryX && Math.abs(nx - player.x) > 0.01) { ny = player.y; }
           else if (tryY && Math.abs(ny - player.y) > 0.01) { nx = player.x; }
           else { nx = player.x; ny = player.y; }
+          player.target = null; // destino inalcançável: marcador não fica solto no rio
           const nowMs = Date.now();
-          if (nowMs - (window.__lastRiverToast || 0) > 3500) {
+          const nearBridge = BRIDGE_CORRIDORS.some(c => distToSegment(player.x, player.y, c[0]*WORLD_W, c[1]*WORLD_H, c[2]*WORLD_W, c[3]*WORLD_H) < 95);
+          if (!nearBridge && nowMs - (window.__lastRiverToast || 0) > 3500) {
             window.__lastRiverToast = nowMs;
             showToast('🌊 O rio é fundo aqui, explorador — atravesse pela ponte de madeira!');
           }
@@ -1700,10 +1702,10 @@
       // Click target ring
       if (player.target) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(player.target.x, player.target.y, 14 + Math.sin(timeSec * 8) * 3, 0, Math.PI * 2);
+        ctx.ellipse(player.target.x, player.target.y + 6, 15 + Math.sin(timeSec * 8) * 2.5, 6.5, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -3272,18 +3274,19 @@
       }
       [[0.475,0.435],[0.555,0.56],[0.735,0.60],[0.415,0.40]].forEach(pt => {
         const X = pt[0] * WORLD_W, Y = pt[1] * WORLD_H;
-        ctx.fillStyle = '#8a8f7a'; ctx.beginPath(); ctx.ellipse(X, Y, 26, 15, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#b7bda6'; ctx.beginPath(); ctx.ellipse(X - 6, Y - 5, 15, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#6f7263'; ctx.beginPath(); ctx.ellipse(X, Y, 15, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9aa184'; ctx.beginPath(); ctx.ellipse(X - 4, Y - 3, 9, 5, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(101,163,13,.65)'; ctx.beginPath(); ctx.ellipse(X + 5, Y - 4, 6, 3, 0.4, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(224,242,254,.8)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(X, Y + 8, 34 + Math.sin(timeSec * 3 + X) * 4, 9, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(X, Y + 6, 21 + Math.sin(timeSec * 3 + X) * 3, 6, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       });
       ctx.restore();
       // Ponte RPG top-down/diagonal sobre o canal pintado: deck baixo visto de
       // cima, tabuas no sentido da travessia, corrimao baixo, sombra na agua.
       (function drawBridge() {
         const cx = BRIDGE.x, cy = BRIDGE.y;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.10); ctx.translate(-cx, -cy);
-        const bw = 196, bh = 50, skew = -13; // deck menor que o canal, inclinado como a arte
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.16); ctx.translate(-cx, -cy);
+        const bw = 158, bh = 42, skew = -10; // deck menor que o canal, inclinado como a arte
         const deck = [[cx-bw/2+skew,cy-bh/2],[cx+bw/2+skew,cy-bh/2],[cx+bw/2-skew,cy+bh/2],[cx-bw/2-skew,cy+bh/2]];
         ctx.save();
         // sombra suave na agua, deslocada para baixo
@@ -3341,7 +3344,44 @@
           }
         });
         ctx.restore(); ctx.restore();
-        drawBadge(cx, cy-bh/2-26, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
+        drawBadge(cx+72, cy-bh/2-30, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
+      })();
+      // Pontezinhas de madeira sobre os riachos pintados (cachoeira e nordeste),
+      // alinhadas ao corredor atravessável de cada uma.
+      (function drawSmallBridges() {
+        const deckAt = (cx, cy, len, wid, rot) => {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+          ctx.fillStyle = 'rgba(8,47,73,.28)';
+          ctx.beginPath(); ctx.roundRect(-len/2+5, -wid/2+10, len, wid, 8); ctx.fill();
+          const g = ctx.createLinearGradient(0, -wid/2, 0, wid/2);
+          g.addColorStop(0, '#a9763f'); g.addColorStop(0.55, '#8f612f'); g.addColorStop(1, '#73501f');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-len/2, -wid/2, len, wid, 7); ctx.fill();
+          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.save(); ctx.beginPath(); ctx.roundRect(-len/2, -wid/2, len, wid, 7); ctx.clip();
+          const n = Math.max(5, Math.round(len / 15));
+          for (let i = 1; i < n; i++) {
+            const x = -len/2 + len * i / n;
+            ctx.strokeStyle = 'rgba(74,44,20,.65)'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(x, -wid/2); ctx.lineTo(x, wid/2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(232,197,145,.4)'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(x + 4, -wid/2 + 3); ctx.lineTo(x + 4, wid/2 - 3); ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(255,236,190,.13)'; ctx.fillRect(-len/2, -7, len, 13);
+          ctx.restore();
+          [-1, 1].forEach(side => {
+            const yE = side * (wid/2 - 2), yR = yE - 10;
+            ctx.strokeStyle = '#7c5226'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-len/2 + 6, yR); ctx.lineTo(len/2 - 6, yR); ctx.stroke();
+            for (let i = 0; i <= 3; i++) {
+              const x = -len/2 + 8 + (len - 16) * i / 3;
+              ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.roundRect(x - 3, yR, 6, 12, 2.5); ctx.fill();
+              ctx.fillStyle = '#a9713a'; ctx.beginPath(); ctx.arc(x, yR - 1, 3.8, 0, Math.PI * 2); ctx.fill();
+            }
+          });
+          ctx.restore();
+        };
+        // cachoeira e nordeste já têm ponte pintada na arte: nada desenhado por
+        // cima, só o corredor atravessável alinhado a elas (BRIDGE_CORRIDORS).
       })();
       // Boca da caverna RPG: morro de pedra irregular, entrada escura, cristais e trilha
       ctx.save();
@@ -3392,22 +3432,29 @@
         for(let x=fx0;x<=fx1;x+=46){ [fy0,fy1].forEach(y=>{
           ctx.fillStyle='#6b421f'; ctx.beginPath(); ctx.roundRect(x-3,y-9,7,18,3); ctx.fill();
           ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.arc(x,y-10,4.4,0,Math.PI*2); ctx.fill(); }); }
-        // regador encostado na cerca
-        const wx=fx1-6, wy=fy1+16;
-        ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(wx,wy+12,20,6,0,0,Math.PI*2); ctx.fill();
-        ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.roundRect(wx-13,wy-12,26,24,7); ctx.fill();
-        ctx.strokeStyle='#0369a1'; ctx.lineWidth=3; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(wx+12,wy-4); ctx.lineTo(wx+30,wy-14); ctx.stroke();
-        ctx.fillStyle='#0369a1'; ctx.beginPath(); ctx.ellipse(wx+32,wy-15,6,4,-0.6,0,Math.PI*2); ctx.fill();
-        ctx.strokeStyle='#0369a1'; ctx.lineWidth=3.4;
-        ctx.beginPath(); ctx.arc(wx,wy-14,10,Math.PI,0); ctx.stroke();
+        // regador de metal fosco dentro da cerca, no canto da horta
+        const wx=fx1-28, wy=fy0+20;
+        ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(wx,wy+10,17,5,0,0,Math.PI*2); ctx.fill();
+        const canGrad=ctx.createLinearGradient(wx-11,wy-10,wx+11,wy+10);
+        canGrad.addColorStop(0,'#5f8f8a'); canGrad.addColorStop(0.55,'#3f6f6a'); canGrad.addColorStop(1,'#2c4f4b');
+        ctx.fillStyle=canGrad; ctx.beginPath(); ctx.roundRect(wx-11,wy-9,22,19,5); ctx.fill();
+        ctx.strokeStyle='#213f3b'; ctx.lineWidth=2.2; ctx.stroke();
+        ctx.strokeStyle='rgba(220,240,235,.55)'; ctx.lineWidth=1.6;
+        ctx.beginPath(); ctx.moveTo(wx-7,wy-6); ctx.lineTo(wx-7,wy+7); ctx.stroke();
+        ctx.strokeStyle='#2c4f4b'; ctx.lineWidth=3.4; ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(wx+10,wy-2); ctx.quadraticCurveTo(wx+20,wy-7,wx+26,wy-13); ctx.stroke();
+        ctx.fillStyle='#3f6f6a'; ctx.beginPath(); ctx.ellipse(wx+28,wy-14,5.5,3.6,-0.7,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#213f3b'; ctx.lineWidth=1.8; ctx.stroke();
+        ctx.strokeStyle='#2c4f4b'; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(wx-2,wy-10,8.5,Math.PI*0.95,Math.PI*1.95); ctx.stroke();
+        ctx.fillStyle='#213f3b'; ctx.beginPath(); ctx.ellipse(wx,wy-9,7,2.6,0,0,Math.PI*2); ctx.fill();
         ctx.restore();
         drawBadge(FARM_PLOTS[1].x,FARM_PLOTS[0].y-92,'🌾 Horta da Vila','rgba(21,101,52,.92)');
         FARM_PLOTS.forEach((plot)=>{
           ctx.save();
-          ctx.fillStyle='rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(plot.x,plot.y+30,66,13,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='rgba(0,0,0,.26)'; ctx.beginPath(); ctx.ellipse(plot.x,plot.y+26,58,11,0,0,Math.PI*2); ctx.fill();
           // trapezio em perspectiva: fundo mais estreito que a frente
-          const tw=112,bw2=132,hh=58;
+          const tw=98,bw2=116,hh=50;
           const trap=(w,h)=>{ctx.beginPath();
             ctx.moveTo(plot.x-w*0.44,plot.y-h/2); ctx.lineTo(plot.x+w*0.44,plot.y-h/2);
             ctx.lineTo(plot.x+w/2,plot.y+h/2); ctx.lineTo(plot.x-w/2,plot.y+h/2); ctx.closePath();};
@@ -3425,7 +3472,7 @@
           // terra fofa com sulcos em perspectiva
           trap(tw,hh-16);
           const soilGrad=ctx.createLinearGradient(plot.x,plot.y-hh/2,plot.x,plot.y+hh/2);
-          soilGrad.addColorStop(0,'#7a5230'); soilGrad.addColorStop(0.6,'#5b3a1e'); soilGrad.addColorStop(1,'#4a2c14');
+          soilGrad.addColorStop(0,'#8f6539'); soilGrad.addColorStop(0.6,'#714a26'); soilGrad.addColorStop(1,'#57371a');
           ctx.fillStyle=soilGrad; ctx.fill();
           ctx.save(); trap(tw,hh-16); ctx.clip();
           [-15,-5,5,15].forEach((dy,i)=>{
@@ -3442,7 +3489,7 @@
           ctx.restore();
           // estacas dos cantos
           ctx.fillStyle='#54331a';
-          [[-58,-26],[50,-26],[-64,18],[56,18]].forEach(o=>{
+          [[-52,-22],[44,-22],[-56,15],[48,15]].forEach(o=>{
             ctx.beginPath(); ctx.roundRect(plot.x+o[0],plot.y+o[1],8,15,3); ctx.fill();
             ctx.fillStyle='#8a5a33'; ctx.beginPath(); ctx.arc(plot.x+o[0]+4,plot.y+o[1],4.2,0,Math.PI*2); ctx.fill();
             ctx.fillStyle='#54331a'; });
@@ -3450,6 +3497,84 @@
         });
       })();
       drawBadge(HOUSE_DOOR.x,HOUSE_DOOR.y+52,'🏠 Entrar em casa','rgba(120,53,15,.92)');
+      // Casinhas dos moradores desenhadas em terra firme, porta virada para o
+      // caminho e placa junto à casa (nada de placa solta sobre a água).
+      (function drawNpcCottages() {
+        if (typeof NPC_HOUSES === 'undefined') return;
+        NPC_HOUSES.filter(hh => hh.map === 'island').forEach(hh => {
+          const cx = hh.x * WORLD_W, base = hh.y * WORLD_H + 42;
+          const w = 138, wallH = 62, roofH = 46;
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,.30)';
+          ctx.beginPath(); ctx.ellipse(cx, base + 8, w * 0.56, 13, 0, 0, Math.PI * 2); ctx.fill();
+          // caminho de pedras até a porta
+          ctx.fillStyle = 'rgba(214,188,140,.9)';
+          [[-6,26],[8,48],[-4,70]].forEach(o => { ctx.beginPath(); ctx.ellipse(cx + o[0], base + o[1], 17, 6.5, 0.15, 0, Math.PI * 2); ctx.fill(); });
+          // parede de barro claro com vigas
+          const wallG = ctx.createLinearGradient(cx, base - wallH, cx, base);
+          wallG.addColorStop(0, '#f0dcb4'); wallG.addColorStop(1, '#d9bd8a');
+          ctx.fillStyle = wallG; ctx.beginPath(); ctx.roundRect(cx - w/2, base - wallH, w, wallH, 6); ctx.fill();
+          ctx.strokeStyle = '#8a6a42'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = 'rgba(122,84,44,.75)'; ctx.lineWidth = 5;
+          [-w/2 + 8, w/2 - 8].forEach(dx => { ctx.beginPath(); ctx.moveTo(cx + dx, base - wallH + 4); ctx.lineTo(cx + dx, base - 3); ctx.stroke(); });
+          ctx.beginPath(); ctx.moveTo(cx - w/2 + 4, base - 10); ctx.lineTo(cx + w/2 - 4, base - 10); ctx.stroke();
+          // telhado de telhas na cor do morador, com beiral e sombra
+          const roofG = ctx.createLinearGradient(cx, base - wallH - roofH, cx, base - wallH + 8);
+          roofG.addColorStop(0, '#b06a42'); roofG.addColorStop(0.6, '#8a4f2e'); roofG.addColorStop(1, '#653a20');
+          ctx.fillStyle = roofG; ctx.beginPath();
+          ctx.moveTo(cx - w/2 - 16, base - wallH + 6);
+          ctx.lineTo(cx - w * 0.30, base - wallH - roofH);
+          ctx.lineTo(cx + w * 0.30, base - wallH - roofH);
+          ctx.lineTo(cx + w/2 + 16, base - wallH + 6);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3.4; ctx.stroke();
+          ctx.save(); ctx.clip();
+          ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.4;
+          for (let i = 1; i <= 3; i++) {
+            const yy = base - wallH - roofH + i * (roofH + 6) / 4;
+            ctx.beginPath(); ctx.moveTo(cx - w/2 - 18, yy); ctx.lineTo(cx + w/2 + 18, yy); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(255,240,210,.35)'; ctx.lineWidth = 1.6;
+          for (let i = 0; i < 7; i++) {
+            const xx = cx - w/2 + 12 + i * (w - 24) / 6;
+            ctx.beginPath(); ctx.moveTo(xx, base - wallH - roofH + 6); ctx.lineTo(xx + 10, base - wallH + 4); ctx.stroke();
+          }
+          ctx.restore();
+          // chaminé com fumacinha
+          ctx.fillStyle = '#8d8674'; ctx.beginPath(); ctx.roundRect(cx + w * 0.24, base - wallH - roofH - 12, 17, 26, 3); ctx.fill();
+          ctx.strokeStyle = '#57534e'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,.55)';
+          for (let i = 0; i < 3; i++) {
+            const ph = (timeSec * 0.35 + i / 3) % 1;
+            ctx.beginPath(); ctx.arc(cx + w * 0.24 + 8 + ph * 12, base - wallH - roofH - 20 - ph * 26, 5 + ph * 6, 0, Math.PI * 2); ctx.fill();
+          }
+          // porta de madeira no centro e janela com luz conforme a hora
+          ctx.fillStyle = hh.color; ctx.beginPath(); ctx.roundRect(cx - 21, base - 52, 42, 8, 4); ctx.fill();
+          ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(cx - 17, base - 46, 34, 46, 8); ctx.fill();
+          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = 'rgba(232,197,145,.5)'; ctx.lineWidth = 1.8;
+          [-8, 0, 8].forEach(dx => { ctx.beginPath(); ctx.moveTo(cx + dx, base - 42); ctx.lineTo(cx + dx, base - 4); ctx.stroke(); });
+          ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx + 10, base - 22, 3.6, 0, Math.PI * 2); ctx.fill();
+          const lit = darknessAt() > 0.35;
+          [-46, 46].forEach(dx => {
+            ctx.fillStyle = lit ? '#fde68a' : '#a5d8e8';
+            ctx.beginPath(); ctx.roundRect(cx + dx - 13, base - 44, 26, 26, 5); ctx.fill();
+            ctx.strokeStyle = '#6b421f'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + dx, base - 44); ctx.lineTo(cx + dx, base - 18);
+            ctx.moveTo(cx + dx - 13, base - 31); ctx.lineTo(cx + dx + 13, base - 31); ctx.stroke();
+            ctx.fillStyle = '#7c5226'; ctx.beginPath(); ctx.roundRect(cx + dx - 15, base - 17, 30, 6, 3); ctx.fill();
+            ctx.fillStyle = '#e11d48'; [-8, 0, 8].forEach(fx => { ctx.beginPath(); ctx.arc(cx + dx + fx, base - 18, 3, 0, Math.PI * 2); ctx.fill(); });
+          });
+          // arbustos na base
+          ctx.fillStyle = '#3f7a34';
+          [[-w/2 + 4, 2],[w/2 - 4, 2]].forEach(o => {
+            ctx.beginPath(); ctx.ellipse(cx + o[0], base + o[1], 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#57a047'; ctx.beginPath(); ctx.ellipse(cx + o[0] - 4, base + o[1] - 4, 11, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#3f7a34';
+          });
+          ctx.restore();
+        });
+      })();
       drawSchoolBuilding();
     }
     // --- Interiores RPG: casa e caverna desenhadas em canvas, escala do boneco ---
@@ -3804,11 +3929,11 @@
                 [[-7,-16],[7,-19],[0,-24]].forEach(o=>{ctx.beginPath();
                   ctx.ellipse(px+sway+o[0],py+o[1],6.4,3.6,o[0]*0.06,0,Math.PI*2); ctx.fill();});
               } else {
-                const tall=st==='ready'?31:23, gold=st==='ready';
-                ctx.strokeStyle=gold?'#d97706':'#16a34a'; ctx.lineWidth=3; ctx.lineCap='round';
+                const tall=st==='ready'?21:17, gold=st==='ready';
+                ctx.strokeStyle=gold?'#a8a03a':'#16a34a'; ctx.lineWidth=3; ctx.lineCap='round';
                 ctx.beginPath(); ctx.moveTo(px,py);
                 ctx.quadraticCurveTo(px+sway,py-tall*0.6,px+sway*1.6,py-tall); ctx.stroke();
-                ctx.fillStyle=gold?'#fbbf24':'#4ade80';
+                ctx.fillStyle=gold?'#e7b958':'#4ade80';
                 for(let s2=0;s2<3;s2++){ const gy=py-tall+5+s2*7;
                   ctx.beginPath(); ctx.ellipse(px+sway*1.6-3.8,gy,4.2,2.3,-0.6,0,Math.PI*2); ctx.fill();
                   ctx.beginPath(); ctx.ellipse(px+sway*1.6+3.8,gy,4.2,2.3,0.6,0,Math.PI*2); ctx.fill(); }
@@ -4801,26 +4926,28 @@
           // Fonte/poço de pedra RPG, fora da horta, na margem da trilha
           const x=WELL.x, y=WELL.y, t=timeSec;
           ctx.save();
-          ctx.fillStyle='rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(x,y+30,58,15,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(x,y+26,50,13,0,0,Math.PI*2); ctx.fill();
           // bacia de pedra em perspectiva
-          ctx.fillStyle='#78716c'; ctx.beginPath(); ctx.ellipse(x,y+14,54,26,0,0,Math.PI*2); ctx.fill();
-          ctx.fillStyle='#a8a29e'; ctx.beginPath(); ctx.ellipse(x,y+6,54,25,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='#655e4c'; ctx.beginPath(); ctx.ellipse(x,y+13,47,23,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='#97907a'; ctx.beginPath(); ctx.ellipse(x,y+5,47,22,0,0,Math.PI*2); ctx.fill();
           ctx.strokeStyle='#57534e'; ctx.lineWidth=3; ctx.stroke();
           ctx.strokeStyle='rgba(87,83,78,.65)'; ctx.lineWidth=2.4;
           [-36,-12,12,36].forEach(dx=>{ctx.beginPath();ctx.moveTo(x+dx,y+18);ctx.lineTo(x+dx*0.92,y+34);ctx.stroke();});
           // água com ondulação
           const wg=ctx.createRadialGradient(x-10,y,4,x,y+5,44);
-          wg.addColorStop(0,'#bae6fd'); wg.addColorStop(1,'#0284c7');
-          ctx.fillStyle=wg; ctx.beginPath(); ctx.ellipse(x,y+5,43,18,0,0,Math.PI*2); ctx.fill();
+          wg.addColorStop(0,'#b7dde8'); wg.addColorStop(1,'#4a93b4');
+          ctx.fillStyle=wg; ctx.beginPath(); ctx.ellipse(x,y+5,37,15,0,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle='rgba(101,163,13,.55)'; [[-38,10],[30,16],[8,20]].forEach(o=>{ctx.beginPath();ctx.ellipse(x+o[0],y+o[1],9,4,0.4,0,Math.PI*2);ctx.fill();});
           ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=2.4;
           ctx.beginPath(); ctx.ellipse(x,y+5,20+Math.sin(t*2.6)*4,8,0,0,Math.PI*2); ctx.stroke();
           ctx.beginPath(); ctx.ellipse(x,y+5,32+Math.cos(t*2.2)*4,13,0,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
           // coluna central com bica e jato
-          ctx.fillStyle='#8a8378'; rr(x-9,y-38,18,46,6); ctx.fill();
-          ctx.strokeStyle='#57534e'; ctx.lineWidth=2.6; rr(x-9,y-38,18,46,6); ctx.stroke();
-          ctx.fillStyle='#a8a29e'; ctx.beginPath(); ctx.ellipse(x,y-42,20,10,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.ellipse(x,y-44,13,6,0,0,Math.PI*2); ctx.fill();
-          ctx.strokeStyle='rgba(125,211,252,.9)'; ctx.lineWidth=3.4; ctx.lineCap='round';
+          ctx.fillStyle='#7a7260'; rr(x-8,y-34,16,42,6); ctx.fill();
+          ctx.fillStyle='rgba(101,163,13,.5)'; ctx.beginPath(); ctx.ellipse(x-5,y-16,5,9,0.3,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle='#4c4638'; ctx.lineWidth=2.6; rr(x-8,y-34,16,42,6); ctx.stroke();
+          ctx.fillStyle='#8d8674'; ctx.beginPath(); ctx.ellipse(x,y-38,18,9,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle='#5fb3d4'; ctx.beginPath(); ctx.ellipse(x,y-40,12,5.5,0,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle='rgba(165,216,232,.9)'; ctx.lineWidth=3; ctx.lineCap='round';
           [-14,14].forEach(dx=>{ctx.beginPath();ctx.moveTo(x+dx*0.4,y-38);
             ctx.quadraticCurveTo(x+dx*1.7,y-22,x+dx*1.9,y+2);ctx.stroke();});
           ctx.fillStyle='rgba(224,242,254,.95)';
@@ -4894,12 +5021,12 @@
     function currentContinent(){ return continentById(state.continentId); }
     // Casas dos moradores: posição = casa da rotina; interior com a cara do dono
     const NPC_HOUSES = [
-      { npc:'npc_iara', map:'island', x:0.505, y:0.63, title:'Casa da Dona Iara', color:'#0e7490', items:[['🎣','Rede e vara de pesca','Rede bem cuidada é peixe garantido. A Iara lê o rio como quem lê um livro.'],['🐟','Peixes no varal','Peixe secando ao sol: técnica antiga de conservar comida sem geladeira.'],['🛶','Canoa encostada','Canoa é o ônibus do rio: leva gente, peixe e recado de margem em margem.']] },
-      { npc:'npc_raimundo', map:'island', x:0.665, y:0.725, title:'Casa do Seu Raimundo', color:'#65a30d', items:[['⛏️','Ferramentas da roça','Enxada, foice e enxadão: cada ferramenta tem seu trabalho no solo.'],['🌱','Sacos de sementes','Semente guardada é a colheita do ano que vem. O Raimundo escolhe as melhores.'],['🧺','Cesta da colheita','Da horta para a feira: o campo alimenta a vila inteira.']] },
+      { npc:'npc_iara', map:'island', x:0.435, y:0.705, title:'Casa da Dona Iara', color:'#0e7490', items:[['🎣','Rede e vara de pesca','Rede bem cuidada é peixe garantido. A Iara lê o rio como quem lê um livro.'],['🐟','Peixes no varal','Peixe secando ao sol: técnica antiga de conservar comida sem geladeira.'],['🛶','Canoa encostada','Canoa é o ônibus do rio: leva gente, peixe e recado de margem em margem.']] },
+      { npc:'npc_raimundo', map:'island', x:0.632, y:0.712, title:'Casa do Seu Raimundo', color:'#65a30d', items:[['⛏️','Ferramentas da roça','Enxada, foice e enxadão: cada ferramenta tem seu trabalho no solo.'],['🌱','Sacos de sementes','Semente guardada é a colheita do ano que vem. O Raimundo escolhe as melhores.'],['🧺','Cesta da colheita','Da horta para a feira: o campo alimenta a vila inteira.']] },
       { npc:'npc_lucia', map:'island', x:0.805, y:0.475, title:'Casa da Professora Lúcia', color:'#7c3aed', items:[['📚','Estante de livros','Livro de Geografia, atlas e histórias: a Lúcia lê um capítulo toda noite.'],['🗺️','Mapa na parede','Mapa com escala, legenda e rosa dos ventos, do jeitinho que ela ensina.'],['✏️','Mesa de correção','Cadernos dos alunos esperando nota e um recado carinhoso.']] },
       { npc:'npc_caio', map:'island', x:0.785, y:0.605, title:'Oficina do Caio', color:'#b45309', items:[['🔨','Bancada de carpintaria','Serrote, martelo e tábua medida duas vezes antes de cortar uma.'],['🌉','Maquete da ponte','A maquete da Ponte do Rio, orgulho do Caio, com cada tábua no lugar.'],['🪵','Pilhas de madeira','Madeira de reflorestamento: construir sem derrubar a mata da ilha.']] },
       { npc:'npc_guia', map:'island', x:0.605, y:0.295, title:'Cabana do Mestre Cartógrafo', color:'#92400e', items:[['🧭','Coleção de bússolas','Bússola aponta o norte magnético. Sem ela, explorador anda em círculo.'],['📜','Cartas náuticas','Cartas antigas das rotas entre ilha, continente e os sete continentes.'],['🔥','Lareira acesa','Fogo bom para esquentar, cozinhar e contar história de viagem.']] },
-      { npc:'npc_botanica_ilha', map:'island', x:0.725, y:0.295, title:'Cabana da Botânica Clara', color:'#16a34a', items:[['🌿','Vasos de mudas','Mudas dos biomas brasileiros esperando o lugar certo para plantar.'],['🔬','Lupa e caderno','Observar folha, flor e semente: ciência começa olhando de perto.'],['🍄','Cogumelos do bosque','Nem todo cogumelo é comida! A Clara sabe quais só se olha.']] },
+      { npc:'npc_botanica_ilha', map:'island', x:0.692, y:0.25, title:'Cabana da Botânica Clara', color:'#16a34a', items:[['🌿','Vasos de mudas','Mudas dos biomas brasileiros esperando o lugar certo para plantar.'],['🔬','Lupa e caderno','Observar folha, flor e semente: ciência começa olhando de perto.'],['🍄','Cogumelos do bosque','Nem todo cogumelo é comida! A Clara sabe quais só se olha.']] },
       { npc:'npc_marina_vila', map:'world', x:0.845, y:0.775, title:'Barco-casa da Capitã Marina', color:'#0369a1', items:[['🧭','Mapa náutico','Rotas, correntes e faróis: o mar também tem estrada, só que de água.'],['⚓','Âncora e cordas','Nó de marinheiro bem feito segura barco e salva carga.'],['🔭','Luneta da capitã','Com a luneta a Marina vê terra, nuvem de chuva e boto ao longe.']] },
       { npc:'npc_ze', map:'world', x:0.345, y:0.74, title:'Casa do Zé do Mercado', color:'#d97706', items:[['📦','Caixas da feira','Caixa empilhada é estoque: fruta, verdura e artesanato da vila.'],['⚖️','Balança antiga','Pesou, pagou: comércio justo mantém a feira cheia de freguês.'],['🍎','Frutas da estação','Fruta da estação é mais barata e mais gostosa: o clima manda no cardápio.']] },
       { npc:'npc_guardiao_vila', map:'world', x:0.175, y:0.815, title:'Casa do Guardião Breno', color:'#475569', items:[['🛡️','Escudo da guarda','O Breno protege a vila e os portais das Escape Rooms.'],['🗝️','Chaves dos portais','Cada chave abre uma região: Amazônia, Saara, Himalaia e mais.'],['🏮','Lamparina de ronda','À noite ele faz a ronda com a lamparina acesa, igual vagalume grande.']] },
@@ -5360,7 +5487,7 @@
       LOST_ITEMS.filter(lostItemAvailable).forEach((it,i)=>{
         const x=it.x*WORLD_W,y=it.y*WORLD_H;
         ctx.save(); shadow(x,y+16,34);
-        ctx.font='42px sans-serif'; ctx.textAlign='center';
+        ctx.font='33px sans-serif'; ctx.textAlign='center';
         ctx.fillText(it.icon,x,y+Math.sin(timeSec*3+i)*3);
         ctx.fillStyle='rgba(253,224,71,.95)'; ctx.font='17px sans-serif';
         ctx.fillText('✨',x+26,y-24+Math.sin(timeSec*4+i)*3);
