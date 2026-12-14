@@ -1735,40 +1735,19 @@
       };
     }
     function drawWalkBands(img, sx, sy, sw, sh, x, y, w, h, facing, phase, amp, leanX = 0, leanY = 0) {
+      // Corpo inteiro sempre: nada de recortar pernas/ferramentas.
+      // Andar = balanco, inclinacao, sobe/desce e sombra do sprite completo.
       const pose = walkPose(phase, amp);
       const k = h / 130;
       ctx.save();
-      // sombra acompanhando o passo
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
       ctx.ellipse(x, y + 6 * k, w * 0.30 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.translate(x, y + 8 * k - pose.bob * k);
+      ctx.translate(x + pose.sway * k + leanX * 2 * k, y + 8 * k - pose.bob * k);
       if (facing < 0) ctx.scale(-1, 1);
-      const band = (fy0, fy1, dx, dy, rot) => {
-        const by = -h + fy0 * h, bh = (fy1 - fy0) * h;
-        ctx.save();
-        ctx.translate(dx, by + bh / 2 + dy);
-        if (rot) ctx.rotate(rot);
-        ctx.drawImage(img, sx, sy + fy0 * sh, sw, (fy1 - fy0) * sh, -w / 2, -bh / 2, w, bh);
-        ctx.restore();
-      };
-      const legBand = (side) => { // side -1 esquerda, +1 direita
-        const fy0 = 0.66, fy1 = 1.0;
-        const by = -h + fy0 * h, bh = (fy1 - fy0) * h;
-        const lift = side < 0 ? pose.liftL : pose.liftR;
-        const adv = (side < 0 ? pose.step : -pose.step) * 7 * k + leanX * 3 * k;
-        ctx.save();
-        ctx.translate(adv, by + bh / 2 - lift * 7 * k);
-        ctx.rotate((side < 0 ? pose.step : -pose.step) * 0.06 * amp);
-        ctx.drawImage(img, sx + (side < 0 ? 0 : sw / 2), sy + fy0 * sh, sw / 2, (fy1 - fy0) * sh,
-          side < 0 ? -w / 2 : 0, -bh / 2, w / 2, bh);
-        ctx.restore();
-      };
-      // ordem: pernas, tronco/braços (contrafase), cabeca
-      legBand(-1); legBand(1);
-      band(0.36, 0.72, pose.sway * k + leanX * 2 * k, leanY * 1.5 * k, pose.tilt + leanX * 0.03 * amp);
-      band(0.0, 0.42, pose.sway * 0.6 * k, -pose.bob * 0.25 * k, pose.headTilt);
+      ctx.rotate(pose.tilt + leanX * 0.02 * amp);
+      ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h, w, h);
       ctx.restore();
       return pose;
     }
@@ -3374,15 +3353,20 @@
       let list = [];
       try { list = JSON.parse(localStorage.getItem('geoquest_deliveries') || '[]'); } catch (e) {}
       const seen = new Set(); const out = [];
-      list.filter(d => d && d.activityId === activityId && d.student).forEach(d => {
+      let removed = new Set();
+      try { removed = new Set(JSON.parse(localStorage.getItem('geoquest_deliveries_removed') || '[]')); } catch (e) {}
+      list.filter(d => d && d.activityId === activityId && d.student &&
+        !removed.has(activityId + '|' + String(d.student).trim().toLowerCase())).forEach(d => {
         const key = String(d.student).trim().toLowerCase();
         if (!seen.has(key)) { seen.add(key); out.push(d); } });
       // notas ja lancadas tambem contam como entrega
-      (state.schoolGrades || []).filter(x => x.activityId === activityId).forEach(x => {
+      (state.schoolGrades || []).filter(x => x.activityId === activityId &&
+        !removed.has(activityId + '|' + String(x.student).trim().toLowerCase())).forEach(x => {
         const key = String(x.student).trim().toLowerCase();
         if (!seen.has(key)) { seen.add(key); out.push({ activityId, student: x.student, nota: x.nota, at: x.at }); } });
       try { JSON.parse(localStorage.getItem('geoquest_teacher_grades_extra') || '[]')
-        .filter(x => x.activityId === activityId).forEach(x => {
+        .filter(x => x.activityId === activityId &&
+          !removed.has(activityId + '|' + String(x.student).trim().toLowerCase())).forEach(x => {
           const key = String(x.student).trim().toLowerCase();
           if (!seen.has(key)) { seen.add(key); out.push({ activityId, student: x.student, nota: x.nota, at: x.at }); } }); } catch (e) {}
       return out;
@@ -3393,6 +3377,9 @@
       try { list = JSON.parse(localStorage.getItem('geoquest_deliveries') || '[]'); } catch (e) {}
       const exists = list.some(d => d.activityId === activity.id &&
         String(d.student).trim().toLowerCase() === String(student).trim().toLowerCase());
+      try { const rem = JSON.parse(localStorage.getItem('geoquest_deliveries_removed') || '[]')
+        .filter(k => k !== activity.id + '|' + String(student).trim().toLowerCase());
+        localStorage.setItem('geoquest_deliveries_removed', JSON.stringify(rem)); } catch (e) {}
       if (!exists) { list.push({ activityId: activity.id, activityTitle: activity.title, student, nota: nota ?? null, at: Date.now() });
         try { localStorage.setItem('geoquest_deliveries', JSON.stringify(list)); } catch (e) {} }
       return !exists;
@@ -3415,17 +3402,9 @@
             <div style="font-weight:900;color:#fef9c3;word-break:break-word">${escHtml(d.student)}</div>
             <div style="font-size:12px;color:#bbf7d0;margin-top:2px">${d.nota != null ? `nota ${Number(d.nota).toFixed(1)} de 8` : 'entregue ✓'}</div>
           </div>`).join('')}</div>`
-          : '<p style="margin-top:4px;color:#cbd5e1">Ninguém entregou ainda. Seja o primeiro a entrar num quadrinho do quadro!</p>'}
-        ${mine ? '<p style="margin-top:12px;color:#4ade80;font-weight:900">✅ Você já entregou esta atividade. Seu nome está no quadro!</p>'
-          : `<button id="btnDeliverActivity" style="margin-top:12px;width:100%;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;font-weight:900;border-radius:12px;padding:12px">📥 Entregar minha atividade do caderno</button>`}`);
-      const btn = document.getElementById('btnDeliverActivity');
-      if (btn) btn.addEventListener('click', () => {
-        registerDelivery(act, state.heroName);
-        if (!(state.schoolDone || []).includes(act.id)) state.schoolDone = [...(state.schoolDone || []), act.id];
-        SFX.win(); saveState(); updateHUD();
-        openSchoolBoard();
-        showToast('✅ Entrega registrada! Seu nome entrou no quadro da sala.');
-      });
+          : '<p style="margin-top:4px;color:#cbd5e1">Ninguém foi marcado como entregue ainda. Só o Professor Andrei marca a entrega no painel dele.</p>'}
+        ${mine ? '<p style="margin-top:12px;color:#4ade80;font-weight:900">✅ O Professor Andrei já marcou sua entrega. Seu nome está no quadro!</p>'
+          : '<p style="margin-top:12px;color:#fde68a;font-weight:800">👨‍🏫 Faça no caderno e entregue ao Professor Andrei. Só ele pode marcar sua entrega no quadro.</p>'}`);
     }
     function openSchoolActivities() {
       loadTeacherActivities();
@@ -3442,14 +3421,13 @@
       const deliveredNow = deliveriesFor(current.id);
       openInfoModal('🏫 Sala de Escola — Atividades do Professor Andrei',
         `<p>📌 <strong>Atividade atual no quadro:</strong> ${escHtml(current.title)} (${escHtml(current.turma)} · ${escHtml(current.bim)}) — ✅ ${deliveredNow.length} já entregaram${deliveredNow.length ? ': ' + deliveredNow.map(d => escHtml(d.student)).join(', ') : ''}.</p>
-         <p style="margin-top:6px">O Professor Andrei passa as atividades aqui. Tarefa de caderno vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota. Toque no quadro para ver a atividade completa e entregar.</p>${cards}`);
+         <p style="margin-top:6px">O Professor Andrei passa as atividades aqui. Tarefa de caderno vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota. Toque no quadro para ver a atividade completa. Só o Professor Andrei marca quem entregou.</p>${cards}`);
       document.querySelectorAll('[data-school-quiz]').forEach(btn => btn.addEventListener('click', () => {
         const [id, idx] = btn.dataset.schoolQuiz.split(':');
         const a = SCHOOL_ACTIVITIES.find(x => x.id === id);
         if (!a || (state.schoolDone || []).includes(id)) return;
         if (Number(idx) === a.quiz.ans) {
           state.schoolDone = [...(state.schoolDone || []), id];
-          registerDelivery(a, state.heroName, 8);
           const r = schoolReward(8); state.coins += r.coins; state.xp += r.xp;
           SFX.win(); saveState(); updateHUD();
           openInfoModal('✅ Atividade concluída!', `<p>Resposta certa, explorador! Nota <strong>8,0</strong> nesta atividade do jogo.</p><p class="mt-2">Recompensa: <strong>+${r.coins} moedas</strong> e <strong>+${r.xp} XP</strong>.</p>`);
@@ -3676,7 +3654,7 @@
       const namesY = Y + 136 + titleLines.length * 30 + 2;
       ctx.font = '800 16px sans-serif'; ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center';
       if (!boardDelivered.length) {
-        ctx.fillText('Entregaram: ninguém ainda — faça no caderno e entregue!', X + W / 2, namesY + 16);
+        ctx.fillText('Entregaram: ninguém ainda — só o Professor Andrei marca!', X + W / 2, namesY + 16);
       } else {
         // quadrinhos organizados com nome e marca de entregue
         const cols = Math.min(4, boardDelivered.length);

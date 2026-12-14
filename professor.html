@@ -1,266 +1,141 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
+<html lang="pt-BR"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GeoQuest — Painel do Professor Andrei</title>
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
-  header{background:linear-gradient(135deg,#14532d,#166534);padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-  h1{margin:0;font-size:22px} main{max-width:980px;margin:0 auto;padding:16px}
-  .card{background:#1e293b;border:1px solid rgba(251,191,36,.35);border-radius:16px;padding:16px;margin-bottom:16px}
-  h2{margin:0 0 10px;color:#fde68a;font-size:18px}
-  input,select,textarea{width:100%;background:#020617;border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:9px;color:#fff;margin:4px 0 10px}
-  button{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:900;border:0;border-radius:12px;padding:11px 16px;cursor:pointer}
-  button.ghost{background:#334155;color:#e2e8f0}
-  table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:8px;border-bottom:1px solid #334155;text-align:left}
-  th{color:#fde68a} .muted{color:#94a3b8;font-size:13px} .ok{color:#4ade80;font-weight:800}
-  #preview{display:none;width:100%;max-height:300px;object-fit:contain;border-radius:14px;border:1px solid rgba(251,191,36,.4)}
-  label.rub{display:flex;gap:8px;align-items:center;margin:6px 0} label.rub input{width:auto;margin:0}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:640px){.grid{grid-template-columns:1fr}}
-  #lock{max-width:420px;margin:60px auto;text-align:center}
-</style>
-</head>
-<body>
-<header>
-  <h1>👨‍🏫 GeoQuest — Painel do Professor Andrei</h1>
-  <a href="geoquest.html" style="color:#fde68a;font-weight:800">← Voltar ao jogo</a>
-</header>
-
-<div id="lock" class="card">
-  <h2>🔒 Área do Professor Andrei</h2>
-  <p class="muted">Digite o PIN do Professor Andrei para acompanhar os alunos.</p>
-  <input id="pin" type="password" inputmode="numeric" placeholder="PIN">
-  <button id="btnUnlock" style="width:100%">Entrar</button>
-  <p id="pinError" style="color:#f87171"></p>
-</div>
-
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+header{background:linear-gradient(135deg,#14532d,#166534);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:20px}main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#1e293b;border:1px solid rgba(251,191,36,.35);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;color:#fde68a;font-size:19px}
+input,textarea{width:100%;background:#020617;border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:13px;color:#fff;margin:4px 0 10px;font-size:16px}
+button{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:900;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;font-size:16px}
+button.ghost{background:#334155;color:#e2e8f0}button.green{background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16}
+button.red{background:#7f1d1d;color:#fecaca}.muted{color:#94a3b8}.ok{color:#4ade80;font-weight:800}
+#preview{display:none;width:100%;max-height:300px;object-fit:contain;border-radius:14px}
+.turmas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.turmas button{padding:16px 4px;font-size:17px}
+.turmas button.on,.notas button.on{outline:3px solid #4ade80}
+.alunos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.aluno{background:#0b2e1a;border:2px solid rgba(74,222,128,.55);border-radius:16px;padding:16px 10px;text-align:center;color:#fef9c3;font-weight:900;font-size:17px;word-break:break-word}
+.aluno small{display:block;margin-top:8px}.aluno.nao{background:#1e293b;border-color:rgba(251,191,36,.4);color:#e2e8f0}
+.notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.notas button{padding:16px 2px;font-size:18px}
+.row{display:flex;gap:8px}.row button{flex:1}#lock{max-width:420px;margin:60px auto;text-align:center}
+details summary{cursor:pointer;font-weight:900;color:#fde68a;font-size:17px}
+</style></head><body>
+<header><h1>👨‍🏫 Professor Andrei</h1><a href="geoquest.html" style="color:#fde68a;font-weight:800">← Jogo</a></header>
+<div id="lock" class="card"><h2>🔒 Painel do Professor Andrei</h2>
+<input id="pin" type="password" inputmode="numeric" placeholder="PIN">
+<button id="btnUnlock" style="width:100%">Entrar</button><p id="pinError" style="color:#f87171"></p></div>
 <main id="panel" style="display:none">
-  <div class="card">
-    <h2>ℹ️ Como funciona hoje</h2>
-    <p>Este painel é <strong>separado da tela do aluno</strong>. Hoje ele lê o progresso salvo <strong>neste aparelho</strong>
-    (localStorage do jogo) e o cadastro de alunos feito aqui. Para acompanhar <strong>todos os alunos, cada um no seu aparelho</strong>,
-    entra depois a ponte com servidor/Supabase — a estrutura de dados abaixo já está pronta para sincronizar
-    (<code>window.GQ_SYNC_ENDPOINT</code>). A análise da foto por IA de visão também entra com o servidor;
-    por enquanto a nota sugerida vem da rubrica e o Professor Andrei confirma.</p>
-  </div>
-
-  <div class="card">
-    <h2>🧑‍🎓 Alunos cadastrados</h2>
-    <div class="grid">
-      <div><label>Nome do aluno<input id="stuName" placeholder="Nome completo"></label></div>
-      <div><label>Turma
-        <select id="stuClass"><option>6º ano</option><option>7º ano</option><option>8º ano</option>
-        <option>1º EM</option><option>2º EM</option><option>3º EM</option></select></label></div>
-    </div>
-    <button id="btnAddStudent">➕ Cadastrar aluno</button>
-    <div style="overflow-x:auto;margin-top:12px"><table>
-      <thead><tr><th>Aluno</th><th>Turma</th><th>Nível</th><th>XP</th><th>Moedas</th><th>Salas</th><th>Atividades</th><th>Notas (0–8)</th><th></th></tr></thead>
-      <tbody id="studentsBody"></tbody>
-    </table></div>
-    <p class="muted" id="localNote"></p>
-  </div>
-
-  <div class="card">
-    <h2>📸 Fotografar tarefa e lançar nota (0 a 8)</h2>
-    <div class="grid">
-      <div><label>Aluno<select id="gradeStudent"></select></label></div>
-      <div><label>Atividade<select id="gradeActivity"></select></label></div>
-    </div>
-    <label>Foto da tarefa do caderno
-      <input id="photo" type="file" accept="image/*" capture="environment"></label>
-    <img id="preview" alt="Foto da tarefa">
-    <h2 style="margin-top:14px">Rubrica de análise (nota sugerida)</h2>
-    <label class="rub"><input type="checkbox" data-rubric="2"> Respondeu tudo o que foi pedido <strong>(até 2,0)</strong></label>
-    <label class="rub"><input type="checkbox" data-rubric="3"> Conceitos de Geografia corretos <strong>(até 3,0)</strong></label>
-    <label class="rub"><input type="checkbox" data-rubric="2"> Usou exemplos / explicou com as próprias palavras <strong>(até 2,0)</strong></label>
-    <label class="rub"><input type="checkbox" data-rubric="1"> Organização e capricho no caderno <strong>(até 1,0)</strong></label>
-    <label>Nota final (0 a 8)<input id="grade" type="number" min="0" max="8" step="0.5" value="0" style="width:130px"></label>
-    <p class="ok" id="reward"></p>
-    <button id="btnGrade">✅ Confirmar nota e dar moedas + XP</button>
-    <p id="gradeMsg"></p>
-  </div>
-
-  <div class="card">
-    <h2>📚 Passar atividade nova para a turma</h2>
-    <div class="grid">
-      <div><label>Turma<select id="actClass"><option>6º ano</option><option>7º ano</option><option>8º ano</option>
-        <option>1º EM</option><option>2º EM</option><option>3º EM</option></select></label></div>
-      <div><label>Bimestre<select id="actBim"><option>1º bimestre</option><option>2º bimestre</option>
-        <option>3º bimestre</option><option>4º bimestre</option></select></label></div>
-    </div>
-    <label>Título<input id="actTitle" placeholder="Ex.: Rios voadores da Amazônia"></label>
-    <label>Descrição da tarefa<textarea id="actDesc" rows="3" placeholder="O que o aluno deve fazer no caderno..."></textarea></label>
-    <button id="btnActivity">📤 Publicar atividade na Sala de Escola</button>
-    <p id="actMsg"></p>
-    <div id="activityList"></div>
-  </div>
-
-  <div class="card">
-    <h2>📝 Notas lançadas</h2>
-    <div id="gradesList"><p class="muted">Nenhuma nota lançada ainda.</p></div>
-  </div>
-</main>
-
+<div class="card"><h2>1️⃣ Escolha a turma</h2><div class="turmas" id="turmas"></div>
+<p class="muted" id="atividadeAtual"></p></div>
+<div class="card"><h2>2️⃣ Toque no aluno</h2><div class="alunos" id="alunos"></div>
+<p class="muted" id="semAlunos"></p></div>
+<div class="card" id="alunoCard" style="display:none"><h2 id="alunoNome"></h2>
+<label>📸 Fotografar a tarefa<input id="photo" type="file" accept="image/*" capture="environment"></label>
+<img id="preview" alt="Foto da tarefa">
+<h2 style="margin-top:14px">Nota</h2><div class="notas" id="notas"></div><p class="ok" id="reward"></p>
+<div class="row"><button class="green" id="btnEntregue">✅ Marcar entregue</button>
+<button class="red" id="btnDesmarcar">Desmarcar</button></div>
+<button id="btnSalvar" style="width:100%;margin-top:8px">💾 Salvar nota</button><p id="msg"></p></div>
+<div class="card"><h2>3️⃣ Passar atividade nova</h2>
+<input id="actTitle" placeholder="Título da atividade">
+<textarea id="actDesc" rows="2" placeholder="O que fazer no caderno"></textarea>
+<button id="btnActivity" style="width:100%">📤 Colocar no quadro</button><p id="actMsg"></p></div>
+<div class="card"><details><summary>Ver mais</summary>
+<h2 style="margin-top:12px">Cadastrar aluno</h2>
+<input id="stuName" placeholder="Nome do aluno">
+<button id="btnAddStudent" style="width:100%">➕ Cadastrar na turma escolhida</button>
+<h2 style="margin-top:16px">Notas lançadas</h2><div id="gradesList"></div>
+<p class="muted">Hoje os dados ficam neste aparelho. Acompanhar todos os alunos e a IA da foto entram depois, com servidor.</p>
+</details></div></main>
 <script>
-// Estrutura pronta para sincronizar com servidor/Supabase depois:
-// defina window.GQ_SYNC_ENDPOINT e syncToServer() envia alunos/notas/atividades.
-window.GQ_SYNC_ENDPOINT = window.GQ_SYNC_ENDPOINT || '';
-async function syncToServer(payload) {
-  if (!window.GQ_SYNC_ENDPOINT) return { local: true };
-  const r = await fetch(window.GQ_SYNC_ENDPOINT, { method: 'POST',
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  if (!r.ok) throw new Error('sync falhou');
-  return r.json();
-}
-// IA de visão real (foto -> nota) também entra com o servidor:
-async function analyzePhotoWithAI(dataUrl, activityTitle) {
-  if (!window.GQ_AI_ENDPOINT) return null;
-  const r = await fetch(window.GQ_AI_ENDPOINT, { method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image: dataUrl, activity: activityTitle }) });
-  if (!r.ok) throw new Error('IA indisponível');
-  return r.json();
-}
-
-const $ = id => document.getElementById(id);
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const BASE_ACTIVITIES = [
-  { id:'atv_6_1', turma:'6º ano', bim:'1º bimestre', title:'Paisagem do meu bairro' },
-  { id:'atv_7_1', turma:'7º ano', bim:'1º bimestre', title:'Domínios morfoclimáticos' },
-  { id:'atv_8_1', turma:'8º ano', bim:'1º bimestre', title:'Migrações no mundo atual' },
-  { id:'atv_1em_1', turma:'1º EM', bim:'1º bimestre', title:'Mapa: escala, legenda e norte' },
-  { id:'atv_2em_1', turma:'2º EM', bim:'1º bimestre', title:'Água e bacias hidrográficas' },
-  { id:'atv_3em_1', turma:'3º EM', bim:'1º bimestre', title:'Urbanização brasileira' }
-];
-const reward = nota => ({ coins: Math.round(nota * 10), xp: Math.round(nota * 15) });
-let photoData = '';
-
-function gameState() { return load('geoquest_rpg_v2', null); }
-function students() { return load('geoquest_teacher_students', []); }
-function activities() { return [...BASE_ACTIVITIES, ...load('geoquest_teacher_activities', [])]; }
-function currentActivity() { return load('geoquest_current_activity', null); }
-function deliveriesFor(activityId) {
-  const seen = new Set(); const out = [];
-  [...load('geoquest_deliveries', []), ...grades().map(x => ({ activityId: x.activityId, student: x.student, nota: x.nota }))]
-    .filter(d => d && d.activityId === activityId && d.student).forEach(d => {
-      const key = String(d.student).trim().toLowerCase();
-      if (!seen.has(key)) { seen.add(key); out.push(d); } });
-  return out;
-}
-function registerDelivery(activity, student, nota) {
-  const list = load('geoquest_deliveries', []);
-  if (!list.some(d => d.activityId === activity.id && String(d.student).trim().toLowerCase() === String(student).trim().toLowerCase())) {
-    list.push({ activityId: activity.id, activityTitle: activity.title, student, nota: nota ?? null, at: Date.now() });
-    save('geoquest_deliveries', list);
-  }
-}
-function grades() {
-  const g = gameState();
-  return [...(g && g.schoolGrades ? g.schoolGrades : []), ...load('geoquest_teacher_grades_extra', [])];
-}
-
-function render() {
-  const g = gameState();
-  const list = students();
-  const allGrades = grades();
-  $('studentsBody').innerHTML = list.length ? list.map((st, i) => {
-    const mine = allGrades.filter(x => x.student === st.name);
-    const isLocalHero = g && g.heroName === st.name;
-    const level = isLocalHero ? Math.floor((g.xp || 0) / 100) + 1 : '—';
-    return `<tr><td><strong>${st.name}</strong>${isLocalHero ? ' 🎮' : ''}</td><td>${st.turma}</td>
-      <td>${level}</td><td>${isLocalHero ? g.xp : '—'}</td><td>${isLocalHero ? g.coins : '—'}</td>
-      <td>${isLocalHero ? (g.completedRooms || []).length + '/8' : '—'}</td>
-      <td>${isLocalHero ? (g.schoolDone || []).length : mine.length}</td>
-      <td>${mine.length ? mine.map(x => Number(x.nota).toFixed(1)).join(', ') : '—'}</td>
-      <td><button class="ghost" data-remove="${i}">Remover</button></td></tr>`;
-  }).join('') : '<tr><td colspan="9" class="muted">Nenhum aluno cadastrado ainda. Cadastre acima.</td></tr>';
-  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => {
-    const l = students(); l.splice(Number(b.dataset.remove), 1); save('geoquest_teacher_students', l); render();
-  });
-  $('localNote').textContent = g
-    ? `🎮 Progresso local neste aparelho: ${g.heroName} · nível ${Math.floor((g.xp||0)/100)+1} · ${g.xp} XP · ${g.coins} moedas · salas ${(g.completedRooms||[]).length}/8. Cadastre o aluno com o mesmo nome do explorador para ligar os dados.`
-    : 'Nenhum progresso do jogo encontrado neste aparelho ainda.';
-  $('gradeStudent').innerHTML = list.map(st => `<option>${st.name}</option>`).join('') ||
-    `<option>${g ? g.heroName : 'Explorador'}</option>`;
-  $('gradeActivity').innerHTML = activities().map(a =>
-    `<option value="${a.id}">${a.turma} · ${a.bim} — ${a.title}</option>`).join('');
-  const cur = currentActivity();
-  $('activityList').innerHTML = activities().map(a => {
-    const del = deliveriesFor(a.id);
-    return `<div>${cur && cur.id === a.id ? '📌 <strong>NO QUADRO AGORA</strong> · ' : '• '}<strong>${a.turma} · ${a.bim}</strong> — ${a.title}` +
-      ` · ✅ ${del.length} entregaram${del.length ? ': ' + del.map(d => d.student).join(', ') : ''}</div>`; }).join('');
-  $('gradesList').innerHTML = allGrades.length ? allGrades.slice().reverse().map(x =>
-    `<div>• <strong>${x.student}</strong> — ${x.activityTitle} (${x.turma || ''}): <strong>${Number(x.nota).toFixed(1)} de 8</strong> (+${x.coins} 🪙 +${x.xp} XP)</div>`).join('')
-    : '<p class="muted">Nenhuma nota lançada ainda.</p>';
-  refreshReward();
-}
-function refreshReward() {
-  const n = Math.max(0, Math.min(8, Number($('grade').value) || 0));
-  const r = reward(n);
-  $('reward').textContent = `Recompensa do aluno: +${r.coins} moedas · +${r.xp} XP`;
-}
-
-$('btnUnlock').onclick = () => {
-  if ($('pin').value !== '2026') { $('pinError').textContent = 'PIN incorreto.'; return; }
-  $('lock').style.display = 'none'; $('panel').style.display = 'block'; render();
-};
-$('btnAddStudent').onclick = () => {
-  const name = $('stuName').value.trim(); if (!name) return;
-  const l = students(); l.push({ name, turma: $('stuClass').value });
-  save('geoquest_teacher_students', l); $('stuName').value = '';
-  syncToServer({ type: 'student', name, turma: $('stuClass').value }).catch(() => {});
-  render();
-};
-document.querySelectorAll('[data-rubric]').forEach(cb => cb.onchange = () => {
-  let sum = 0; document.querySelectorAll('[data-rubric]:checked').forEach(c => sum += Number(c.dataset.rubric));
-  $('grade').value = sum; refreshReward();
-});
-$('grade').oninput = refreshReward;
-$('photo').onchange = async e => {
-  const file = e.target.files && e.target.files[0]; if (!file) return;
-  photoData = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
-  $('preview').src = photoData; $('preview').style.display = 'block';
-  try {
-    const act = activities().find(a => a.id === $('gradeActivity').value);
-    const ai = await analyzePhotoWithAI(photoData, act && act.title);
-    if (ai && typeof ai.nota === 'number') { $('grade').value = Math.max(0, Math.min(8, ai.nota)); refreshReward(); }
-  } catch (err) { /* sem servidor: rubrica manual */ }
-};
-$('btnGrade').onclick = () => {
-  if (!photoData) { $('gradeMsg').textContent = '📸 Fotografe/envie a foto da tarefa antes de confirmar.'; return; }
-  const student = $('gradeStudent').value;
-  const act = activities().find(a => a.id === $('gradeActivity').value);
-  const nota = Math.max(0, Math.min(8, Number($('grade').value) || 0));
-  const r = reward(nota);
-  const record = { student, activityId: act.id, activityTitle: act.title, turma: act.turma, bim: act.bim,
-    nota, coins: r.coins, xp: r.xp, at: Date.now() };
-  const g = gameState();
-  if (g && g.heroName === student) {
-    g.coins = (g.coins || 0) + r.coins; g.xp = (g.xp || 0) + r.xp;
-    g.schoolGrades = [...(g.schoolGrades || []), record];
-    g.schoolDone = [...new Set([...(g.schoolDone || []), act.id])];
-    save('geoquest_rpg_v2', g);
-  } else {
-    save('geoquest_teacher_grades_extra', [...load('geoquest_teacher_grades_extra', []), record]);
-  }
-  registerDelivery(act, student, nota);
-  syncToServer({ type: 'grade', ...record }).catch(() => {});
-  $('gradeMsg').innerHTML = `🎉 <strong>${student}</strong> tirou <strong>${nota.toFixed(1)} de 8</strong> — +${r.coins} moedas e +${r.xp} XP salvos. ✅ Nome entrou no quadro da sala como entregue.`;
-  render();
-};
-$('btnActivity').onclick = () => {
-  const title = $('actTitle').value.trim(); if (!title) return;
-  const act = { id: 'atv_prof_' + Date.now(), turma: $('actClass').value, bim: $('actBim').value,
-    title, type: 'caderno', desc: $('actDesc').value.trim() || 'Faça no caderno e fotografe no Painel do Professor Andrei.' };
-  save('geoquest_teacher_activities', [...load('geoquest_teacher_activities', []), act]);
-  save('geoquest_current_activity', act); // titulo novo no quadro; entregas dela comecam zeradas
-  syncToServer({ type: 'activity', ...act }).catch(() => {});
-  $('actMsg').textContent = '✅ Atividade publicada — o título já está no quadro da Sala de Escola e a lista de entregas dela começa zerada.';
-  $('actTitle').value = ''; $('actDesc').value = '';
-  render();
-};
-</script>
-</body>
-</html>
+window.GQ_SYNC_ENDPOINT=window.GQ_SYNC_ENDPOINT||'';
+async function syncToServer(p){if(!window.GQ_SYNC_ENDPOINT)return{local:true};
+const r=await fetch(window.GQ_SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+if(!r.ok)throw new Error('sync');return r.json();}
+async function analyzePhotoWithAI(d,t){if(!window.GQ_AI_ENDPOINT)return null;
+const r=await fetch(window.GQ_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:d,activity:t})});
+if(!r.ok)throw new Error('IA');return r.json();}
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const TURMAS=['6º ano','7º ano','8º ano','1º EM','2º EM','3º EM'];
+const BASE=[{id:'atv_6_1',turma:'6º ano',bim:'1º bimestre',title:'Paisagem do meu bairro'},
+{id:'atv_7_1',turma:'7º ano',bim:'1º bimestre',title:'Domínios morfoclimáticos'},
+{id:'atv_8_1',turma:'8º ano',bim:'1º bimestre',title:'Migrações no mundo atual'},
+{id:'atv_1em_1',turma:'1º EM',bim:'1º bimestre',title:'Mapa: escala, legenda e norte'},
+{id:'atv_2em_1',turma:'2º EM',bim:'1º bimestre',title:'Água e bacias hidrográficas'},
+{id:'atv_3em_1',turma:'3º EM',bim:'1º bimestre',title:'Urbanização brasileira'}];
+const reward=n=>({coins:Math.round(n*10),xp:Math.round(n*15)});
+let turma='8º ano',aluno='',nota=8,photoData='';
+const gameState=()=>load('geoquest_rpg_v2',null);
+const students=()=>load('geoquest_teacher_students',[]);
+const activities=()=>[...BASE,...load('geoquest_teacher_activities',[])];
+function currentActivity(){const c=load('geoquest_current_activity',null);
+if(c&&c.id)return c;return activities().find(a=>a.turma===turma)||BASE[2];}
+const keyOf=(a,s)=>a.id+'|'+String(s).trim().toLowerCase();
+function grades(){const g=gameState();return[...(g&&g.schoolGrades?g.schoolGrades:[]),...load('geoquest_teacher_grades_extra',[])];}
+function deliveredSet(act){const rem=new Set(load('geoquest_deliveries_removed',[]));const set=new Set();
+[...load('geoquest_deliveries',[]),...grades().map(x=>({activityId:x.activityId,student:x.student}))]
+.filter(d=>d&&d.activityId===act.id&&d.student&&!rem.has(keyOf(act,d.student)))
+.forEach(d=>set.add(String(d.student).trim().toLowerCase()));return set;}
+function markDelivered(act,student,n){save('geoquest_deliveries_removed',
+load('geoquest_deliveries_removed',[]).filter(k=>k!==keyOf(act,student)));
+const l=load('geoquest_deliveries',[]);
+if(!l.some(d=>d.activityId===act.id&&String(d.student).trim().toLowerCase()===String(student).trim().toLowerCase())){
+l.push({activityId:act.id,activityTitle:act.title,student,nota:n??null,at:Date.now()});save('geoquest_deliveries',l);}}
+function unmarkDelivered(act,student){save('geoquest_deliveries',load('geoquest_deliveries',[])
+.filter(d=>!(d.activityId===act.id&&String(d.student).trim().toLowerCase()===String(student).trim().toLowerCase())));
+const rem=new Set(load('geoquest_deliveries_removed',[]));rem.add(keyOf(act,student));
+save('geoquest_deliveries_removed',[...rem]);}
+function render(){const act=currentActivity();
+$('turmas').innerHTML=TURMAS.map(t=>`<button class="${t===turma?'on':'ghost'}" data-turma="${t}">${t}</button>`).join('');
+document.querySelectorAll('[data-turma]').forEach(b=>b.onclick=()=>{turma=b.dataset.turma;aluno='';$('alunoCard').style.display='none';render();});
+$('atividadeAtual').innerHTML=`📌 No quadro: <strong>${act.title}</strong> (${act.turma})`;
+const g=gameState();let list=students().filter(s=>s.turma===turma).map(s=>s.name);
+if(g&&g.heroName&&!list.includes(g.heroName))list=[g.heroName,...list];
+const done=deliveredSet(act);
+$('alunos').innerHTML=list.map(name=>{const ok=done.has(name.trim().toLowerCase());
+return `<button class="aluno ${ok?'':'nao'}" data-aluno="${name.replace(/"/g,'&quot;')}">${ok?'✅':'⬜'} ${name}<small>${ok?'entregue':'não entregue'}</small></button>`;}).join('');
+$('semAlunos').textContent=list.length?'Só você marca quem entregou.':'Nenhum aluno nesta turma. Cadastre em “Ver mais”.';
+document.querySelectorAll('[data-aluno]').forEach(b=>b.onclick=()=>abrirAluno(b.dataset.aluno));
+$('notas').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<button class="${n===nota?'on':'ghost'}" data-nota="${n}">${n}</button>`).join('');
+document.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{nota=Number(b.dataset.nota);render();});
+const r=reward(nota);$('reward').textContent=`Nota ${nota} = +${r.coins} moedas · +${r.xp} XP`;
+const all=grades();$('gradesList').innerHTML=all.length?all.slice().reverse().map(x=>
+`<div>• <strong>${x.student}</strong> — ${x.activityTitle}: <strong>${Number(x.nota).toFixed(1)}</strong></div>`).join('')
+:'<p class="muted">Nenhuma nota ainda.</p>';}
+function abrirAluno(name){aluno=name;photoData='';$('preview').style.display='none';$('photo').value='';$('msg').textContent='';
+$('alunoNome').textContent='🧑‍🎓 '+name;$('alunoCard').style.display='block';
+$('alunoCard').scrollIntoView({behavior:'smooth'});}
+$('btnUnlock').onclick=()=>{if($('pin').value!=='2026'){$('pinError').textContent='PIN incorreto.';return;}
+$('lock').style.display='none';$('panel').style.display='block';render();};
+$('btnAddStudent').onclick=()=>{const name=$('stuName').value.trim();if(!name)return;
+save('geoquest_teacher_students',[...students(),{name,turma}]);$('stuName').value='';render();};
+$('photo').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+photoData=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f);});
+$('preview').src=photoData;$('preview').style.display='block';
+try{const ai=await analyzePhotoWithAI(photoData,currentActivity().title);
+if(ai&&typeof ai.nota==='number'){nota=Math.max(0,Math.min(8,Math.round(ai.nota)));render();}}catch(e){}};
+$('btnEntregue').onclick=()=>{if(!aluno)return;markDelivered(currentActivity(),aluno,null);
+$('msg').innerHTML=`✅ <strong>${aluno}</strong> entregue. Nome no quadro.`;render();};
+$('btnDesmarcar').onclick=()=>{if(!aluno)return;unmarkDelivered(currentActivity(),aluno);
+$('msg').innerHTML=`⬜ <strong>${aluno}</strong> desmarcado. Nome fora do quadro.`;render();};
+$('btnSalvar').onclick=()=>{if(!aluno)return;
+if(!photoData){$('msg').textContent='📸 Fotografe a tarefa antes de salvar.';return;}
+const act=currentActivity(),r=reward(nota);
+const rec={student:aluno,activityId:act.id,activityTitle:act.title,turma:act.turma,bim:act.bim,nota,coins:r.coins,xp:r.xp,at:Date.now()};
+const g=gameState();
+if(g&&g.heroName===aluno){g.coins=(g.coins||0)+r.coins;g.xp=(g.xp||0)+r.xp;
+g.schoolGrades=[...(g.schoolGrades||[]),rec];g.schoolDone=[...new Set([...(g.schoolDone||[]),act.id])];
+save('geoquest_rpg_v2',g);}else save('geoquest_teacher_grades_extra',[...load('geoquest_teacher_grades_extra',[]),rec]);
+markDelivered(act,aluno,nota);syncToServer({type:'grade',...rec}).catch(()=>{});
+$('msg').innerHTML=`🎉 <strong>${aluno}</strong>: nota <strong>${nota} de 8</strong> (+${r.coins} moedas, +${r.xp} XP). ✅ Entregue.`;render();};
+$('btnActivity').onclick=()=>{const title=$('actTitle').value.trim();if(!title)return;
+const act={id:'atv_prof_'+Date.now(),turma,bim:'1º bimestre',title,type:'caderno',
+desc:$('actDesc').value.trim()||'Faça no caderno e entregue ao Professor Andrei.'};
+save('geoquest_teacher_activities',[...load('geoquest_teacher_activities',[]),act]);
+save('geoquest_current_activity',act);syncToServer({type:'activity',...act}).catch(()=>{});
+$('actMsg').textContent='✅ Atividade no quadro da sala.';$('actTitle').value='';$('actDesc').value='';render();};
+</script></body></html>
