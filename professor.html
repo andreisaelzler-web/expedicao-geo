@@ -43,8 +43,14 @@ details summary{cursor:pointer;font-weight:900;color:#fde68a;font-size:17px}
 <textarea id="actDesc" rows="2" placeholder="O que fazer no caderno"></textarea>
 <button id="btnActivity" style="width:100%">📤 Colocar no quadro</button><p id="actMsg"></p></div>
 <div class="card"><details><summary>Ver mais</summary>
-<h2 style="margin-top:12px">Cadastrar aluno</h2>
+<h2 style="margin-top:12px">📋 Subir lista da turma</h2>
+<p class="muted">Cole a lista ou envie arquivo texto/CSV. Um aluno por linha:<br><strong>Nome; Turma; Matrícula</strong> &nbsp;ou&nbsp; <strong>Nome; Matrícula</strong> (usa a turma escolhida acima). Sem lista, a sala fica com as carteiras vazias, sem aluno fictício.</p>
+<textarea id="importText" rows="6" placeholder="Maria Silva; 8º ano; 2026001&#10;João Santos; 8º ano; 2026002"></textarea>
+<input id="importFile" type="file" accept=".txt,.csv,text/plain,text/csv">
+<button id="btnImport" style="width:100%">📥 Importar lista</button><p id="importMsg"></p>
+<h2 style="margin-top:16px">Cadastrar aluno</h2>
 <input id="stuName" placeholder="Nome do aluno">
+<input id="stuMatricula" placeholder="Código de matrícula">
 <button id="btnAddStudent" style="width:100%">➕ Cadastrar na turma escolhida</button>
 <h2 style="margin-top:16px">Notas lançadas</h2><div id="gradesList"></div>
 <p class="muted">Hoje os dados ficam neste aparelho. Acompanhar todos os alunos e a IA da foto entram depois, com servidor.</p>
@@ -94,11 +100,12 @@ $('turmas').innerHTML=TURMAS.map(t=>`<button class="${t===turma?'on':'ghost'}" d
 document.querySelectorAll('[data-turma]').forEach(b=>b.onclick=()=>{turma=b.dataset.turma;aluno='';$('alunoCard').style.display='none';render();});
 $('atividadeAtual').innerHTML=`📌 No quadro: <strong>${act.title}</strong> (${act.turma})`;
 const g=gameState();let list=students().filter(s=>s.turma===turma).map(s=>s.name);
+const matByName={};students().forEach(s=>{if(s.matricula)matByName[String(s.name).trim().toLowerCase()]=s.matricula;});
 if(g&&g.heroName&&!list.includes(g.heroName))list=[g.heroName,...list];
 const done=deliveredSet(act);
 $('alunos').innerHTML=list.map(name=>{const ok=done.has(name.trim().toLowerCase());
-return `<button class="aluno ${ok?'':'nao'}" data-aluno="${name.replace(/"/g,'&quot;')}">${ok?'✅':'⬜'} ${name}<small>${ok?'entregue':'não entregue'}</small></button>`;}).join('');
-$('semAlunos').textContent=list.length?'Só você marca quem entregou.':'Nenhum aluno nesta turma. Cadastre em “Ver mais”.';
+return `<button class="aluno ${ok?'':'nao'}" data-aluno="${name.replace(/"/g,'&quot;')}">${ok?'✅':'⬜'} ${name}<small>${matByName[name.trim().toLowerCase()]?'matrícula '+matByName[name.trim().toLowerCase()]+' · ':''}${ok?'entregue':'não entregue'}</small></button>`;}).join('');
+$('semAlunos').textContent=list.length?'Só você marca quem entregou.':'Nenhum aluno nesta turma: a sala fica com as carteiras vazias. Suba a lista em “Ver mais”.';
 document.querySelectorAll('[data-aluno]').forEach(b=>b.onclick=()=>abrirAluno(b.dataset.aluno));
 $('notas').innerHTML=[0,1,2,3,4,5,6,7,8].map(n=>`<button class="${n===nota?'on':'ghost'}" data-nota="${n}">${n}</button>`).join('');
 document.querySelectorAll('[data-nota]').forEach(b=>b.onclick=()=>{nota=Number(b.dataset.nota);render();});
@@ -111,8 +118,31 @@ $('alunoNome').textContent='🧑‍🎓 '+name;$('alunoCard').style.display='blo
 $('alunoCard').scrollIntoView({behavior:'smooth'});}
 $('btnUnlock').onclick=()=>{if($('pin').value!=='2026'){$('pinError').textContent='PIN incorreto.';return;}
 $('lock').style.display='none';$('panel').style.display='block';render();};
+function addStudents(list){const cur=students();let added=0,updated=0;
+list.forEach(st=>{const name=String(st.name||'').trim();if(!name)return;
+const t=String(st.turma||turma).trim()||turma;const mat=String(st.matricula||'').trim();
+const i=cur.findIndex(s=>(mat&&String(s.matricula||'').trim().toLowerCase()===mat.toLowerCase())||
+(String(s.name).trim().toLowerCase()===name.toLowerCase()&&String(s.turma)===t));
+if(i>=0){cur[i]={...cur[i],name,turma:t,matricula:mat||cur[i].matricula||''};updated++;}
+else{cur.push({name,turma:t,matricula:mat});added++;}});
+save('geoquest_teacher_students',cur);return{added,updated,total:cur.length};}
+function parseList(text){return text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
+.filter(line=>!/^nome\s*[;,\t]/i.test(line)).map(line=>{
+const parts=line.split(/[;,\t]/).map(x=>x.trim()).filter(Boolean);
+if(parts.length>=3)return{name:parts[0],turma:parts[1],matricula:parts[2]};
+if(parts.length===2)return{name:parts[0],matricula:parts[1]};
+return{name:parts[0]};});}
+$('btnImport').onclick=async()=>{let text=$('importText').value;
+const f=$('importFile').files&&$('importFile').files[0];
+if(f)text=await f.text();
+const list=parseList(text||'');
+if(!list.length){$('importMsg').textContent='⚠️ Nenhum aluno na lista. Cole os nomes ou escolha o arquivo.';return;}
+const r=addStudents(list);
+$('importMsg').innerHTML=`✅ Lista importada: <strong>${r.added} novos</strong>, ${r.updated} atualizados. Total cadastrado: ${r.total}. Os alunos já aparecem nas carteiras da sala.`;
+$('importText').value='';$('importFile').value='';render();};
 $('btnAddStudent').onclick=()=>{const name=$('stuName').value.trim();if(!name)return;
-save('geoquest_teacher_students',[...students(),{name,turma}]);$('stuName').value='';render();};
+addStudents([{name,turma,matricula:$('stuMatricula').value.trim()}]);
+$('stuName').value='';$('stuMatricula').value='';render();};
 $('photo').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
 photoData=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f);});
 $('preview').src=photoData;$('preview').style.display='block';

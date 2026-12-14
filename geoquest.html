@@ -133,6 +133,7 @@
       <button id="btnOpenQuests" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-600/85 hover:bg-amber-500 active:scale-95 transition text-white">
         🧭 Salas <span id="hudRoomsDone" class="ml-0.5 opacity-90">0/8</span>
       </button>
+      <button id="btnLook" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-600/85 hover:bg-pink-500 active:scale-95 transition text-white">👕 Personagem</button>
       <button id="btnTeacher" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-700/85 hover:bg-emerald-600 active:scale-95 transition text-white">👨‍🏫 Prof. Andrei</button>
       <button id="btnZoom" title="Alternar Zoom da Câmera" class="px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-700/85 hover:bg-slate-600 transition text-slate-100">🔍</button>
       <button id="btnSound" title="Ativar/Desativar Som" class="px-2 py-1.5 rounded-xl text-xs bg-slate-700/85 hover:bg-slate-600 transition">🔊</button>
@@ -238,6 +239,7 @@
 
       <div class="mb-4">
         <label for="inputHeroName" class="block text-xs font-semibold text-slate-300 mb-1">Nome do seu Explorador</label>
+        <input id="inputMatricula" type="text" maxlength="24" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Código de matrícula (se o professor já subiu a lista)" style="margin-bottom:8px" />
         <input id="inputHeroName" type="text" maxlength="20" value="Explorador" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400" placeholder="Digite seu nome..." />
       </div>
 
@@ -249,6 +251,30 @@
       <button id="btnStartGame" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm shadow-lg active:scale-[0.99] transition">
         Começar Aventura na Ilha! 🚀
       </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Criar personagem -->
+  <div id="modalLook" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-3">
+    <div class="glass rounded-3xl max-w-3xl w-full shadow-2xl" style="display:flex;flex-direction:column;overflow:hidden;max-height:94dvh">
+      <div class="gq-modal-head" style="padding:14px 16px 8px">
+        <div>
+          <h2 class="text-lg font-extrabold text-amber-300">👕 Crie seu personagem</h2>
+          <p class="text-xs text-slate-300">Cada aluno cria o seu: pele, cabelo, roupa e petrechos. ⭐ = item top, compra uma vez com moedas e fica liberado. Saldo: <strong style="color:#facc15">🪙 <span id="lookCoins">60</span> moedas</strong></p>
+        </div>
+        <button id="btnCloseLook" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
+      </div>
+      <div class="rpg-scroll" style="display:flex;gap:14px;padding:6px 16px 14px;min-height:0;flex-wrap:wrap;overflow-y:auto">
+        <div style="flex:0 0 auto;margin:0 auto;text-align:center">
+          <canvas id="lookPreview" width="220" height="290" style="border-radius:18px;border:2px solid rgba(251,191,36,.5);width:168px;max-width:52vw;height:auto"></canvas>
+          <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+            <button id="btnLookRandom" style="padding:9px 13px;border-radius:12px;background:#334155;color:#fff;font-weight:800;font-size:13px">🎲 Surpreenda-me</button>
+            <button id="btnLookSave" style="padding:9px 16px;border-radius:12px;background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:900;font-size:13px">Salvar personagem ✓</button>
+          </div>
+          <p class="text-[11px] text-slate-400" style="margin-top:8px;max-width:220px">Ganhe moedas em atividades da escola, missões, Escape Rooms, horta e tesouros.</p>
+        </div>
+        <div id="lookCats" class="rpg-scroll" style="flex:1 1 300px;min-width:260px;overflow-y:auto;max-height:68dvh;padding-right:4px"></div>
       </div>
     </div>
   </div>
@@ -366,6 +392,7 @@
   <script src="geoquest-art2.js?v=geoquest-1"></script>
   <script src="geoquest-art3.js?v=geoquest-1"></script>
   <script src="geoquest-art4.js?v=geoquest-2"></script>
+  <script src="geoquest-art5.js?v=sprites-1"></script>
   <script>document.querySelectorAll("[data-gq-img]").forEach(function(el){el.src=GQ_IMG[+el.dataset.gqImg];});</script>
   <script>
   (() => {
@@ -697,7 +724,7 @@
       dayCount: 1,
       totalHours: 8.5,
       continentId: 'america_sul', visitedContinents: [], lostFound: {},
-      hotCold: null, coordMission: null, npcHouseId: null, caveCrystalAt: {}
+      hotCold: null, coordMission: null, npcHouseId: null, caveCrystalAt: {}, look: null, lookCreated: false, ownedLook: []
     };
 
     function loadState() {
@@ -719,6 +746,7 @@
         if (!state.lostFound) state.lostFound = {};
         if (!state.caveCrystalAt) state.caveCrystalAt = {};
         if (!state.continentId) state.continentId = 'america_sul';
+        if (!Array.isArray(state.ownedLook)) state.ownedLook = [];
       } catch (e) {}
     }
 
@@ -779,7 +807,7 @@
       loadImg(GQ_IMG[39]);
       loadImg(GQ_IMG[40]);
       loadImg(GQ_IMG[41]);
-      for (let i = 42; i <= 53; i++) loadImg(GQ_IMG[i]);
+      for (let i = 42; i <= 83; i++) loadImg(GQ_IMG[i]);
       loadImg(GQ_IMG[16]);
       BUILDINGS.forEach(b => loadImg(b.img));
       TEAMS.forEach(t => { loadImg(t.mascotImg); loadImg(t.towerImg); });
@@ -1078,27 +1106,27 @@
     // Sala de aula para ~35 alunos: 5 fileiras x 7 carteiras. A camera segue
     // o explorador, entao no celular ve-se parte da sala e anda-se entre as
     // fileiras; no computador a sala inteira cabe na tela.
-    const SCHOOL_DESK_COLS = [105, 243, 381, 519, 657, 795, 933];
-    const SCHOOL_DESK_ROWS = [318, 404, 490, 576, 662];
+    const SCHOOL_DESK_COLS = [86, 214, 342, 520, 698, 826, 954];
+    const SCHOOL_DESK_ROWS = [326, 412, 498, 584, 670];
     const SCHOOL_OWN_DESK = 17; // fileira do meio, carteira central
     function schoolDeskPos(i) {
       const row = Math.floor(i / 7), col = i % 7;
       return { x: ROOM.x + SCHOOL_DESK_COLS[col], y: ROOM.y + SCHOOL_DESK_ROWS[row], row, col };
     }
     const ANIMALS = [
-      { id:'arara', name:'Arara Vermelha', img:GQ_IMG[0], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
+      { id:'arara', name:'Arara Vermelha', img:GQ_IMG[70], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
         fact:'A arara-vermelha vive nas florestas e no Cerrado e espalha sementes voando — ela planta a floresta sem perceber!' },
-      { id:'boto', name:'Boto do Rio', img:GQ_IMG[2], map:'island', homeX:0.595*WORLD_W, homeY:0.51*WORLD_H, rx:95, ry:34, sp:0.35, size:80,
+      { id:'boto', name:'Boto do Rio', img:GQ_IMG[71], map:'island', homeX:0.595*WORLD_W, homeY:0.51*WORLD_H, rx:95, ry:34, sp:0.35, size:80,
         fact:'O boto vive nos rios da Amazônia e usa sons para se orientar na água escura, como um sonar natural.' },
-      { id:'preguica', name:'Preguiça do Bosque', img:GQ_IMG[4], map:'island', homeX:0.27*WORLD_W, homeY:0.56*WORLD_H, rx:60, ry:24, sp:0.12, size:78,
+      { id:'preguica', name:'Preguiça do Bosque', img:GQ_IMG[72], map:'island', homeX:0.27*WORLD_W, homeY:0.56*WORLD_H, rx:60, ry:24, sp:0.12, size:78,
         fact:'A preguiça se move devagar para gastar pouca energia e desce da árvore só de vez em quando. Paciência é a estratégia dela.' },
-      { id:'onca', name:'Onça-Pintada', img:GQ_IMG[6], map:'island', homeX:0.855*WORLD_W, homeY:0.545*WORLD_H, rx:70, ry:44, sp:0.3, size:88,
+      { id:'onca', name:'Onça-Pintada', img:GQ_IMG[73], map:'island', homeX:0.855*WORLD_W, homeY:0.545*WORLD_H, rx:70, ry:44, sp:0.3, size:88,
         fact:'A onça-pintada é o maior felino das Américas e precisa de mata grande e rio limpo para caçar. Proteger o bioma protege ela.' },
-      { id:'capivara', name:'Capivara da Ponte', emoji:'🦫', map:'island', homeX:0.545*WORLD_W, homeY:0.565*WORLD_H, rx:90, ry:36, sp:0.4, size:64,
+      { id:'capivara', name:'Capivara da Ponte', img:GQ_IMG[74], map:'island', homeX:0.545*WORLD_W, homeY:0.565*WORLD_H, rx:90, ry:36, sp:0.4, size:64,
         fact:'A capivara é o maior roedor do mundo, adora margem de rio e vive em grupo. Onde tem capivara tranquila, tem água por perto.' },
-      { id:'tartaruga', name:'Tartaruga da Praia', emoji:'🐢', map:'island', homeX:0.42*WORLD_W, homeY:0.845*WORLD_H, rx:120, ry:20, sp:0.18, size:60,
+      { id:'tartaruga', name:'Tartaruga da Praia', img:GQ_IMG[75], map:'island', homeX:0.42*WORLD_W, homeY:0.845*WORLD_H, rx:120, ry:20, sp:0.18, size:60,
         fact:'Tartarugas marinhas voltam à mesma praia onde nasceram para pôr ovos, guiadas pelo campo magnético da Terra.' },
-      { id:'coruja', name:'Coruja da Noite', emoji:'🦉', map:'island', homeX:0.30*WORLD_W, homeY:0.46*WORLD_H, rx:110, ry:42, sp:0.45, size:60,
+      { id:'coruja', name:'Coruja da Noite', img:GQ_IMG[76], map:'island', homeX:0.30*WORLD_W, homeY:0.46*WORLD_H, rx:110, ry:42, sp:0.45, size:60,
         fact:'A coruja caça à noite com audição e visão excelentes. Quando a vila dorme, ela faz a ronda do bosque.' }
     ];
     ANIMALS.forEach(a => { a.currX = a.homeX; a.currY = a.homeY; });
@@ -1759,7 +1787,7 @@
       const interior = isRoomMap();
       if (interior) {
         // Perto o bastante para o personagem ficar grande e legível no celular.
-        const scale = viewW < 640 ? 0.82 : 0.92;
+        const scale = state.map === 'school' ? (viewW < 640 ? 0.95 : 1.08) : (viewW < 640 ? 0.82 : 0.92);
         const visW = viewW / scale, visH = viewH / scale;
         let camX = player.x - visW / 2, camY = player.y - visH / 2;
         const minX = ROOM.x - 90, maxX = ROOM.x + ROOM.w + 90 - visW;
@@ -1941,7 +1969,7 @@
           // Sempre o mesmo personagem: equipamento veste peça a peça sobre o
           // corpo, sem trocar de sprite ao completar conjunto.
           drawEquippedGear(player.x, player.y, player.facing, 'back', hh/130);
-          drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName);
+          if (state.look) { drawCustomLook(ctx, player.x, player.y + 8, hh, player.facing, player.moving, player.animTime, state.look); drawBadge(player.x, player.y - hh - 14, state.heroName, 'rgba(15,23,42,.88)'); } else drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, hw, hh, player.facing, player.moving, player.animTime, state.heroName);
           drawEquippedGear(player.x, player.y, player.facing, 'front', hh/130); }
       });
 
@@ -2302,7 +2330,7 @@
       el.classList.add('hidden');
       el.classList.remove('flex');
     }
-    const MODAL_IDS = ['modalSetup','modalRoom','modalBuild','modalEquip','modalQuests','modalInfo','modalTrain'];
+    const MODAL_IDS = ['modalSetup','modalRoom','modalBuild','modalEquip','modalQuests','modalInfo','modalTrain','modalLook'];
     function closeAnyModal() {
       // Fecha a janela aberta (a ultima da lista que estiver visivel) ou a conversa.
       for (let i = MODAL_IDS.length - 1; i >= 0; i--) {
@@ -2588,7 +2616,7 @@
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         keys[e.code] = true;
         if ((e.code === 'KeyE' || e.code === 'Space') && nearestInteractable) {
-          const anyModal = ['modalSetup', 'modalRoom', 'modalBuild', 'modalEquip', 'modalQuests', 'modalInfo', 'modalTrain']
+          const anyModal = ['modalSetup', 'modalRoom', 'modalBuild', 'modalEquip', 'modalQuests', 'modalInfo', 'modalTrain', 'modalLook']
             .some(id => !document.getElementById(id).classList.contains('hidden'));
           if (!anyModal && !activeNpc) {
             e.preventDefault();
@@ -2699,13 +2727,23 @@
       document.getElementById('btnStartGame').addEventListener('click', () => {
         ensureAudio();
         const val = document.getElementById('inputHeroName').value.trim();
-        state.heroName = val || 'Explorador';
+        const mat = (document.getElementById('inputMatricula').value || '').trim();
+        if (mat) {
+          state.matricula = mat;
+          try {
+            const reg = JSON.parse(localStorage.getItem('geoquest_teacher_students') || '[]');
+            const found = reg.find(st => String(st.matricula || '').trim().toLowerCase() === mat.toLowerCase());
+            if (found) { state.heroName = found.name; state.turma = found.turma; }
+            else state.heroName = val || 'Explorador';
+          } catch (e) { state.heroName = val || 'Explorador'; }
+        } else state.heroName = val || 'Explorador';
         state.setupDone = true;
         SFX.win();
         saveState();
         updateHUD();
         closeModal('modalSetup');
         showToast(`🏝️ Bem-vindo, ${state.heroName}! Converse com o Mestre Cartógrafo.`);
+        if (!state.lookCreated) setTimeout(openLookCreator, 350);
       });
 
       document.getElementById('btnRoomHint').addEventListener('click', () => {
@@ -4069,13 +4107,13 @@
               if(img&&img.complete&&img.naturalWidth>0){
                 const h=a.size*img.naturalHeight/img.naturalWidth;
                 // arara bate asa (escala vertical), boto salta em arco, demais andam em camadas
-                if(a.id==='arara'){
+                if(a.id==='arara'||a.id==='coruja'){
                   const flap=1+Math.sin(phase*2.2)*0.10*Math.max(0.4,amp);
                   ctx.save();ctx.translate(a.currX,a.currY-h/2-Math.abs(Math.sin(phase))*10);
                   if((a.facing||1)<0)ctx.scale(-1,1);ctx.scale(1,flap);ctx.rotate(Math.sin(phase)*0.06);
                   ctx.drawImage(img,-a.size/2,-h/2,a.size,h);ctx.restore();
                   drawBadge(a.currX,a.currY+22,a.name,'rgba(15,23,42,.88)');
-                } else if(a.id==='boto'){
+                } else if(a.id==='boto'||a.id==='tartaruga'){
                   const jump=Math.abs(Math.sin(phase*0.9))*16;
                   ctx.save();ctx.translate(a.currX,a.currY-h/2-jump);
                   if((a.facing||1)<0)ctx.scale(-1,1);ctx.rotate(Math.cos(phase*0.9)*0.18);
@@ -4215,7 +4253,6 @@
     // no painel (geoquest_teacher_students). Sem cadastro, a sala mostra uma
     // turma de exemplo para nao ficar vazia; com cadastro, carteiras que
     // sobrarem ficam vazias. Capacidade: 35 carteiras (34 colegas + a sua).
-    const GENERIC_CLASSMATES = ['Ana Clara','Miguel','Maria Eduarda','Arthur','Alice','Davi','Laura','Bernardo','Manuela','Heitor','Sophia','Theo','Isabella','Lorenzo','Helena','Gabriel','Valentina','Samuel','Eloá','Benício','Lorena','Joaquim','Cecília','Otávio','Antonella','Gael','Ayla','Ravi','Pietra','Noah','Maitê','Levi','Liz','Enzo'];
     function classStudentsFor(activity) {
       let registered = [];
       try { registered = JSON.parse(localStorage.getItem('geoquest_teacher_students') || '[]'); } catch (e) {}
@@ -4227,8 +4264,8 @@
         if (seen.has(key) || key === String(state.heroName).trim().toLowerCase()) return;
         seen.add(key); names.push(name);
       });
-      if (names.length) return { names, generic: false, overflow: Math.max(0, names.length - 34) };
-      return { names: GENERIC_CLASSMATES.slice(), generic: true, overflow: 0 };
+      // Sem aluno cadastrado/importado, nenhum aluno fictício: carteiras vazias.
+      return { names, generic: false, overflow: Math.max(0, names.length - 34) };
     }
     function openSchoolBoard() {
       const act = currentActivity();
@@ -4500,6 +4537,17 @@
     // cabeca, cabelo, tronco de uniforme/camiseta, bracos sobre o caderno.
     // Aparencia varia de forma estavel pelo nome: pele, cabelo e roupa.
     function drawSeatedStudent(dx, dy, name, index, timeSec) {
+      let hash0 = 0; const seed0 = String(name) + '#' + index;
+      for (let i = 0; i < seed0.length; i++) hash0 = (hash0 * 31 + seed0.charCodeAt(i)) >>> 0;
+      const stuImg = imgs[GQ_IMG[62 + (hash0 % 8)]];
+      if (stuImg && stuImg.complete && stuImg.naturalWidth) {
+        const bob0 = Math.sin(timeSec * 1.9 + index * 1.37) * 1.6;
+        ctx.fillStyle = '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
+        const sw = 64, sh = sw * stuImg.naturalHeight / stuImg.naturalWidth;
+        ctx.save(); ctx.beginPath(); ctx.rect(dx - 42, dy - 96, 84, 82); ctx.clip();
+        ctx.drawImage(stuImg, dx - sw / 2, dy - 14 - sh + bob0, sw, sh); ctx.restore();
+        return { skin: '#eebd93', shirt: '#2563eb', bob: bob0 };
+      }
       let hash = 0;
       const seed = String(name) + '#' + index;
       for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
@@ -4660,7 +4708,7 @@
       if (!professorPresent()) {
         drawBadge(X + W / 2 + 214, Y + 222, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
       }
-      const profImg = professorPresent() ? imgs[GQ_IMG[48]] : null;
+      const profImg = professorPresent() ? imgs[GQ_IMG[54]] : null;
       if (profImg && profImg.complete && profImg.naturalWidth > 0) {
         const ph = 184, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
         const profX = X + W / 2 + 252, profFeet = Y + 246;
@@ -4695,9 +4743,10 @@
           // cadeira vazia atras da carteira
           ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
           ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 27, dy - 29, 54, 10, 6); ctx.fill();
-          if (own) {
-            ctx.font = '19px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('🎒', dx + 44, dy + 30);
+          if (own && state.look) {
+            ctx.save(); ctx.beginPath(); ctx.rect(dx - 44, dy - 104, 88, 90); ctx.clip();
+            drawCustomLook(ctx, dx, dy + 16, 112, 1, false, timeSec * 2, state.look);
+            ctx.restore();
           }
         }
         // tampo e frente da carteira
@@ -4751,8 +4800,8 @@
       // informacao da turma no fundo da sala
       const seatedCount = classmates.length + 1;
       drawBadge(X + 196, Y + H - 42,
-        turma.generic ? '👥 Turma de exemplo · cadastre os alunos no painel'
-          : `👥 ${boardAct.turma} · ${seatedCount} alunos · 35 carteiras${turma.overflow ? ` (+${turma.overflow} sem carteira)` : ''}`,
+        classmates.length ? `👥 ${boardAct.turma} · ${seatedCount} alunos · 35 carteiras${turma.overflow ? ` (+${turma.overflow} sem carteira)` : ''}`
+          : '👥 35 carteiras vazias · aguardando a lista da turma no painel do Professor Andrei',
         'rgba(15,23,42,.92)');
       // porta de saida no fundo, centro
       ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(ROOM_CX - 52, Y + H - 72, 104, 72, 10); ctx.fill();
@@ -5207,6 +5256,8 @@
         feature:'🧊 Geleira gigante', featureFact:'Se todo o gelo antártico derretesse, o nível do mar subiria dezenas de metros. Cuidado: aqui faz muito frio!',
         souvenir:'Foto da aurora austral', travelH:12 }
     ];
+    const CONT_SPRITES={america_sul:[55,77],america_norte:[56,78],africa:[57,79],europa:[58,80],asia:[59,81],oceania:[60,82],antartida:[61,83]};
+    CONTINENTS.forEach(c=>{const m=CONT_SPRITES[c.id]; if(m){c.npcImg=GQ_IMG[m[0]]; c.animalImg=GQ_IMG[m[1]];}});
     function continentById(id){ return CONTINENTS.find(c=>c.id===id) || CONTINENTS[0]; }
     function currentContinent(){ return continentById(state.continentId); }
     // Casas dos moradores: posição = casa da rotina; interior com a cara do dono
@@ -5655,10 +5706,16 @@
       ctx.font='800 20px sans-serif'; ctx.fillStyle='#fef3c7';
       ctx.fillText(c.place,ROOM_CX,Y+90);
       // morador e animal
-      ctx.font='76px sans-serif';
-      ctx.fillText(c.npc,ROOM_CX-250,Y+500+Math.sin(timeSec*2.4)*3);
+      const npcIm=imgs[c.npcImg], aniIm=imgs[c.animalImg];
+      if(npcIm&&npcIm.complete&&npcIm.naturalWidth){const hh=150,ww=hh*npcIm.naturalWidth/npcIm.naturalHeight;
+        drawWalkSprite(npcIm,ROOM_CX-250,Y+520,ww,hh,1,timeSec*2.2,0.25,0,1);}
       drawBadge(ROOM_CX-250,Y+536,c.npcName,'rgba(15,23,42,.9)');
-      ctx.fillText(c.animal,ROOM_CX+260,Y+520+Math.abs(Math.sin(timeSec*2.8))*8);
+      if(aniIm&&aniIm.complete&&aniIm.naturalWidth){const ww=170,hh=ww*aniIm.naturalHeight/aniIm.naturalWidth;
+        const hop=(c.id==='oceania'||c.id==='antartida')?Math.abs(Math.sin(timeSec*3.4))*14:Math.abs(Math.sin(timeSec*2.2))*5;
+        ctx.save();ctx.translate(ROOM_CX+260+Math.sin(timeSec*.7)*22,Y+520-hop);
+        if(Math.cos(timeSec*.7)<0)ctx.scale(-1,1);
+        ctx.rotate(Math.sin(timeSec*2.2)*0.03);
+        ctx.drawImage(aniIm,-ww/2,-hh,ww,hh);ctx.restore();}
       drawBadge(ROOM_CX+260,Y+556,c.animalName,'rgba(20,83,45,.92)');
       // lembrança escondida e globo
       ctx.font='52px sans-serif'; ctx.fillText('🎁',X+180,Y+620+Math.sin(timeSec*3)*3);
@@ -5700,18 +5757,385 @@
 
 
     Object.assign(window.__GQ__,{CONTINENTS,NPC_HOUSES,LOST_ITEMS,travelToContinent,returnToIsland,openGlobe,openTelescope,enterNpcHouse,exitNpcHouse,startHotCold,hotColdInfo,digHotCold,startCoordMission,checkCoordMission,coordOf,playerCoord,caveCrystalReady,extraInteractables,expansionInteractables,enterInterior,exitInterior,OBS_DOOR});
+
+    // ===== Criação de personagem: cada aluno cria o seu =====
+    const LOOK_CATS = [
+      { id:'skin', label:'Tom de pele', items:[['#ffe0bd','Clara'],['#f6cfa5','Clara 2'],['#eebd93','Morena clara'],['#d99e6a','Morena'],['#b97a4a','Morena escura'],['#8a5a33','Negra'],['#6f4423','Negra escura']] },
+      { id:'hairStyle', label:'Cabelo', items:[['curto','Curto'],['longo','Longo'],['cacheado','Cacheado'],['coque','Coque'],['rabo','Rabo de cavalo'],['moicano','Moicano'],['tranca','Tranças'],['careca','Careca']] },
+      { id:'hairColor', label:'Cor do cabelo', items:[['#2b1a10','Preto'],['#4a2c14','Castanho'],['#8a5a33','Castanho claro'],['#d9a441','Loiro'],['#b45309','Ruivo'],['#9ca3af','Cinza'],['#2563eb','Azul'],['#db2777','Rosa'],['#16a34a','Verde',80],['#facc15','Dourado brilhante',120]] },
+      { id:'face', label:'Rosto', items:[['feliz','Feliz'],['sorriso','Sorrisão'],['piscando','Piscando'],['determinado','Determinado'],['bochechas','Bochechas rosadas']] },
+      { id:'shirtStyle', label:'Roupa de cima', items:[['camiseta','Camiseta'],['polo','Polo'],['moletom','Moletom'],['camisa','Camisa xadrez'],['jaqueta','Jaqueta de couro',150],['armadura','Armadura dourada',300],['mago','Manto de mago',220]] },
+      { id:'shirtColor', label:'Cor da roupa', items:[['#2563eb','Azul'],['#16a34a','Verde'],['#dc2626','Vermelha'],['#f59e0b','Amarela'],['#7c3aed','Roxa'],['#db2777','Rosa'],['#0891b2','Turquesa'],['#f8fafc','Branca'],['#111827','Preta'],['#facc15','Dourada',100]] },
+      { id:'bottomStyle', label:'Calça / saia', items:[['calca','Calça'],['shorts','Shorts'],['saia','Saia'],['legging','Legging'],['jeans','Jeans rasgado',70],['ouro','Calça dourada',180]] },
+      { id:'bottomColor', label:'Cor de baixo', items:[['#374151','Cinza'],['#1d4ed8','Azul jeans'],['#78350f','Marrom'],['#14532d','Verde escuro'],['#7c2d12','Terracota'],['#db2777','Rosa'],['#111827','Preta'],['#f8fafc','Branca']] },
+      { id:'shoes', label:'Sapato / bota', items:[['tenis','Tênis'],['bota','Bota de trilha'],['sandalia','Sandália'],['tenisCor','Tênis colorido'],['ouro','Botas douradas',160],['luz','Tênis que brilha',200]] },
+      { id:'hat', label:'Chapéu / boné', items:[['nenhum','Nenhum'],['bone','Boné'],['explorador','Chapéu explorador'],['palha','Chapéu de palha'],['coroa','Coroa real',250],['capacete','Capacete de cavaleiro',220],['tiara','Tiara de flores',90]] },
+      { id:'glasses', label:'Óculos', items:[['nenhum','Nenhum'],['redondo','Redondo'],['quadrado','Quadrado'],['sol','Óculos de sol',80],['estrela','Óculos estrela',140]] },
+      { id:'necklace', label:'Colar', items:[['nenhum','Nenhum'],['cordao','Cordão'],['globo','Pingente globo',90],['ouro','Colar de ouro',170],['cristal','Cristal mágico',210]] },
+      { id:'bracelet', label:'Bracelete', items:[['nenhum','Nenhum'],['pulseira','Pulseira colorida'],['couro','Pulseira de couro'],['ouro','Bracelete de ouro',150],['cristal','Bracelete de cristal',190]] },
+      { id:'backpack', label:'Mochila', items:[['nenhum','Nenhuma'],['azul','Mochila azul'],['verde','Mochila verde'],['rosa','Mochila rosa'],['explorador','Mochila de explorador',110],['asas','Mochila com asas',280]] },
+      { id:'cape', label:'Capa', items:[['nenhum','Nenhuma'],['azul','Capa azul'],['vermelha','Capa vermelha'],['verde','Capa verde'],['real','Capa real roxa',200],['galaxia','Capa galáxia',320]] }
+    ];
+    const LOOK_DEFAULT = { skin:'#eebd93', hairStyle:'curto', hairColor:'#4a2c14', face:'feliz', shirtStyle:'camiseta', shirtColor:'#2563eb', bottomStyle:'calca', bottomColor:'#374151', shoes:'tenis', hat:'nenhum', glasses:'nenhum', necklace:'nenhum', bracelet:'nenhum', backpack:'azul', cape:'nenhum' };
+    function lookItem(catId, val) {
+      const cat = LOOK_CATS.find(c => c.id === catId);
+      return cat ? cat.items.find(i => i[0] === val) : null;
+    }
+    function lookOwned(catId, val) {
+      const it = lookItem(catId, val);
+      if (!it || !it[2]) return true;
+      return (state.ownedLook || []).includes(catId + ':' + val);
+    }
+    function shade(hex, f) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
+      const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * f)));
+      const b = Math.min(255, Math.max(0, Math.round((n & 255) * f)));
+      return `rgb(${r},${g},${b})`;
+    }
+    // Sprite do aluno em camadas: pele, cabelo, roupa, petrechos.
+    // Andar com pernas/braços alternando; parado respirando. Nada some.
+    function drawCustomLook(c, x, y, h, facing, moving, animTime, look) {
+      const L = { ...LOOK_DEFAULT, ...(look || {}) };
+      const u = h / 130, t = animTime || 0;
+      const amp = moving ? 1 : 0;
+      const swing = Math.sin(t * 2.4) * amp;
+      const bob = Math.abs(Math.cos(t * 2.4)) * 5 * u * amp + Math.sin(t * 1.6) * 1.4 * u * (1 - amp);
+      c.save();
+      c.fillStyle = 'rgba(0,0,0,.32)';
+      c.beginPath(); c.ellipse(x, y + 5 * u, 30 * u, 8 * u, 0, 0, Math.PI * 2); c.fill();
+      c.translate(x, y - bob);
+      if (facing < 0) c.scale(-1, 1);
+      const R = (rx, ry, rw, rh, r) => { c.beginPath(); c.roundRect(rx * u, ry * u, rw * u, rh * u, r * u); };
+      const EL = (ex, ey, rx, ry, rot) => { c.beginPath(); c.ellipse(ex * u, ey * u, rx * u, ry * u, rot || 0, 0, Math.PI * 2); };
+      const line = (x1, y1, x2, y2, w, col) => { c.strokeStyle = col; c.lineWidth = w * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1 * u, y1 * u); c.lineTo(x2 * u, y2 * u); c.stroke(); };
+      // capa atrás
+      if (L.cape !== 'nenhum') {
+        const capeCol = { azul:'#1d4ed8', vermelha:'#b91c1c', verde:'#15803d', real:'#6d28d9', galaxia:'#1e1b4b' }[L.cape] || '#1d4ed8';
+        const wave = Math.sin(t * 2.2) * 3 * amp + Math.sin(t * 1.3) * 1.5;
+        c.fillStyle = capeCol;
+        c.beginPath();
+        c.moveTo(-17 * u, -92 * u);
+        c.quadraticCurveTo((-30 - wave) * u, -50 * u, (-26 - wave) * u, -6 * u);
+        c.quadraticCurveTo(-12 * u, -14 * u, 0, -8 * u);
+        c.quadraticCurveTo(14 * u, -15 * u, (27 - wave) * u, -7 * u);
+        c.quadraticCurveTo((29 - wave) * u, -52 * u, 17 * u, -92 * u);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2 * u; c.stroke();
+        if (L.cape === 'real') { c.strokeStyle = '#facc15'; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(-24 * u, -10 * u); c.quadraticCurveTo(0, -20 * u, 25 * u, -11 * u); c.stroke(); }
+        if (L.cape === 'galaxia') { c.fillStyle = '#fef9c3'; [[-14,-70],[8,-58],[-6,-34],[14,-26],[-18,-44]].forEach(p => { c.beginPath(); c.arc(p[0] * u, p[1] * u, 2.2 * u, 0, Math.PI * 2); c.fill(); }); }
+      }
+      // mochila atrás do ombro
+      if (L.backpack !== 'nenhum') {
+        const bp = { azul:'#2563eb', verde:'#16a34a', rosa:'#db2777', explorador:'#92400e', asas:'#7c3aed' }[L.backpack] || '#2563eb';
+        if (L.backpack === 'asas') {
+          c.fillStyle = 'rgba(186,230,253,.9)';
+          [-1, 1].forEach(sgn => { c.beginPath(); c.ellipse(sgn * 30 * u, -78 * u, 20 * u, 9 * u, sgn * -0.7, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.ellipse(sgn * 27 * u, -64 * u, 15 * u, 7 * u, sgn * -0.5, 0, Math.PI * 2); c.fill(); });
+        }
+        c.fillStyle = shade(bp.startsWith('#') ? bp : '#2563eb', 0.82);
+        R(-27, -88, 15, 40, 7); c.fill(); R(12, -88, 15, 40, 7); c.fill();
+        c.fillStyle = bp; R(-25, -92, 13, 16, 6); c.fill(); R(12, -92, 13, 16, 6); c.fill();
+      }
+      // pernas
+      const legSwing = swing * 11, liftL = Math.max(0, swing) * 6, liftR = Math.max(0, -swing) * 6;
+      const bottomCol = L.bottomStyle === 'ouro' ? '#eab308' : L.bottomColor;
+      const skinLeg = (L.bottomStyle === 'shorts' || L.bottomStyle === 'saia');
+      // perna esquerda e direita (calça até o pé ou pele)
+      [[-9, legSwing, liftL], [9, -legSwing, liftR]].forEach(([lx, sw, lift]) => {
+        if (skinLeg) {
+          line(lx, -34, lx + sw * 0.55, -18 - lift * 0.4, 11, bottomCol);
+          line(lx + sw * 0.55, -20 - lift * 0.4, lx + sw, -4 - lift, 9.5, L.skin);
+        } else {
+          line(lx, -36, lx + sw * 0.55, -19 - lift * 0.4, 12.5, bottomCol);
+          line(lx + sw * 0.55, -19 - lift * 0.4, lx + sw, -4 - lift, 11, shade(bottomCol.startsWith('#') ? bottomCol : '#374151', 0.9));
+          if (L.bottomStyle === 'jeans') line(lx + sw * 0.4, -24, lx + sw * 0.55, -20, 3, '#e0f2fe');
+        }
+        // sapato
+        const fx = lx + sw, fy = -3 - lift;
+        const shoeCol = { tenis:'#f8fafc', bota:'#78350f', sandalia:'#b45309', tenisCor:'#db2777', ouro:'#facc15', luz:'#22d3ee' }[L.shoes] || '#f8fafc';
+        if (L.shoes === 'luz') { c.fillStyle = 'rgba(34,211,238,.45)'; EL(fx + 2, fy + 2, 13, 6); c.fill(); }
+        c.fillStyle = shoeCol;
+        if (L.shoes === 'bota' || L.shoes === 'ouro') { R(fx - 7, fy - 13, 15, 14, 4); c.fill(); R(fx - 7, fy - 3, 19, 6, 3); c.fill(); }
+        else if (L.shoes === 'sandalia') { R(fx - 7, fy - 2, 18, 5, 2.5); c.fill(); line(fx - 2, fy - 6, fx + 4, fy - 1, 3, shoeCol); }
+        else { R(fx - 7, fy - 7, 19, 9, 4); c.fill(); c.fillStyle = '#ef4444'; R(fx - 7, fy - 2, 19, 3.4, 1.7); c.fill(); }
+        c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.4 * u; R(fx - 7, fy - 7, 19, 9, 4); c.stroke();
+      });
+      // quadril / saia
+      if (L.bottomStyle === 'saia') {
+        c.fillStyle = bottomCol;
+        c.beginPath(); c.moveTo(-15 * u, -52 * u); c.lineTo(15 * u, -52 * u);
+        c.quadraticCurveTo(24 * u, -30 * u, 20 * u, -27 * u);
+        c.quadraticCurveTo(0, -33 * u, -20 * u, -27 * u);
+        c.quadraticCurveTo(-24 * u, -30 * u, -15 * u, -52 * u); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2 * u; c.stroke();
+      } else {
+        c.fillStyle = shade(bottomCol.startsWith('#') ? bottomCol : '#374151', 0.94);
+        R(-16, -54, 32, 20, 7); c.fill();
+      }
+      // braços (atrás do tronco, balançando)
+      const armSwing = -swing * 9;
+      [[-20, armSwing], [20, -armSwing]].forEach(([ax, sw]) => {
+        const sleeve = L.shirtStyle === 'moletom' || L.shirtStyle === 'jaqueta' || L.shirtStyle === 'mago' || L.shirtStyle === 'armadura';
+        line(ax, -84, ax + sw * 0.5, -64, 11.5, sleeve ? (L.shirtStyle === 'armadura' ? '#eab308' : L.shirtColor) : L.skin);
+        line(ax + sw * 0.5, -64, ax + sw, -47, 9.5, sleeve ? (L.shirtStyle === 'armadura' ? '#ca8a04' : shade(L.shirtColor.startsWith('#') ? L.shirtColor : '#2563eb', 0.9)) : L.skin);
+        c.fillStyle = L.skin; EL(ax + sw, -45, 6, 6); c.fill();
+      });
+      // bracelete no pulso direito
+      if (L.bracelet !== 'nenhum') {
+        const bx = 20 - armSwing, by = -49;
+        const bcol = { pulseira:'#db2777', couro:'#92400e', ouro:'#facc15', cristal:'#67e8f9' }[L.bracelet] || '#db2777';
+        c.strokeStyle = bcol; c.lineWidth = (L.bracelet === 'ouro' || L.bracelet === 'cristal' ? 5 : 3.6) * u;
+        c.beginPath(); c.arc(bx * u, by * u, 6.4 * u, 0, Math.PI * 2); c.stroke();
+        if (L.bracelet === 'pulseira') { c.fillStyle = '#facc15'; EL(bx, by + 7, 2.6, 2.6); c.fill(); }
+      }
+      // tronco / roupa
+      const shirt = L.shirtStyle === 'armadura' ? '#eab308' : L.shirtStyle === 'jaqueta' ? '#7c2d12' : L.shirtStyle === 'mago' ? '#4c1d95' : L.shirtColor;
+      const grad = c.createLinearGradient(0, -94 * u, 0, -48 * u);
+      grad.addColorStop(0, shade(shirt.startsWith('#') ? shirt : '#2563eb', 1.12));
+      grad.addColorStop(1, shade(shirt.startsWith('#') ? shirt : '#2563eb', 0.82));
+      c.fillStyle = grad;
+      c.beginPath();
+      c.moveTo(-19 * u, -50 * u);
+      c.quadraticCurveTo(-22 * u, -84 * u, -13 * u, -92 * u);
+      c.lineTo(13 * u, -92 * u);
+      c.quadraticCurveTo(22 * u, -84 * u, 19 * u, -50 * u);
+      c.quadraticCurveTo(0, -44 * u, -19 * u, -50 * u);
+      c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2 * u; c.stroke();
+      // detalhes da roupa
+      if (L.shirtStyle === 'polo') { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(-8 * u, -92 * u); c.lineTo(8 * u, -92 * u); c.lineTo(0, -80 * u); c.closePath(); c.fill(); }
+      if (L.shirtStyle === 'camisa') { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.4 * u;
+        [-12, 0, 12].forEach(vx => { c.beginPath(); c.moveTo(vx * u, -91 * u); c.lineTo(vx * u, -49 * u); c.stroke(); });
+        [-78, -64].forEach(hy => { c.beginPath(); c.moveTo(-19 * u, hy * u); c.lineTo(19 * u, hy * u); c.stroke(); }); }
+      if (L.shirtStyle === 'moletom') { c.fillStyle = 'rgba(0,0,0,.18)'; R(-11, -62, 22, 13, 5); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 2.4 * u; c.beginPath(); c.moveTo(-4 * u, -90 * u); c.lineTo(-5 * u, -80 * u); c.moveTo(4 * u, -90 * u); c.lineTo(5 * u, -80 * u); c.stroke(); }
+      if (L.shirtStyle === 'jaqueta') { c.fillStyle = '#f8fafc'; c.beginPath(); c.moveTo(-7 * u, -92 * u); c.lineTo(7 * u, -92 * u); c.lineTo(4 * u, -50 * u); c.lineTo(-4 * u, -50 * u); c.closePath(); c.fill();
+        c.strokeStyle = '#facc15'; c.lineWidth = 2.2 * u; c.beginPath(); c.moveTo(-8 * u, -90 * u); c.lineTo(-5 * u, -52 * u); c.moveTo(8 * u, -90 * u); c.lineTo(5 * u, -52 * u); c.stroke(); }
+      if (L.shirtStyle === 'armadura') { c.strokeStyle = '#92400e'; c.lineWidth = 2.6 * u;
+        c.beginPath(); c.arc(0, -76 * u, 12 * u, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#38bdf8'; EL(0, -76, 5.5, 5.5); c.fill();
+        c.strokeStyle = 'rgba(146,64,14,.8)'; c.beginPath(); c.moveTo(-18 * u, -62 * u); c.quadraticCurveTo(0, -56 * u, 18 * u, -62 * u); c.stroke(); }
+      if (L.shirtStyle === 'mago') { c.fillStyle = '#facc15'; [[-9,-74],[7,-64],[-3,-54]].forEach(p => { c.beginPath(); c.arc(p[0] * u, p[1] * u, 2.6 * u, 0, Math.PI * 2); c.fill(); });
+        c.strokeStyle = '#facc15'; c.lineWidth = 3 * u; c.beginPath(); c.moveTo(-18 * u, -52 * u); c.quadraticCurveTo(0, -46 * u, 18 * u, -52 * u); c.stroke(); }
+      if (L.shirtStyle === 'camiseta') { c.fillStyle = 'rgba(255,255,255,.85)'; EL(0, -72, 7.5, 7.5); c.fill();
+        c.fillStyle = '#22c55e'; EL(-2.5, -74, 3.6, 2.6, .5); c.fill(); c.fillStyle = '#38bdf8'; EL(3, -69, 3.2, 2.2, -.4); c.fill(); }
+      // alças da mochila
+      if (L.backpack !== 'nenhum') { c.strokeStyle = 'rgba(30,20,10,.75)'; c.lineWidth = 4.4 * u;
+        c.beginPath(); c.moveTo(-13 * u, -91 * u); c.quadraticCurveTo(-16 * u, -72 * u, -13 * u, -54 * u); c.stroke();
+        c.beginPath(); c.moveTo(13 * u, -91 * u); c.quadraticCurveTo(16 * u, -72 * u, 13 * u, -54 * u); c.stroke(); }
+      // colar
+      if (L.necklace !== 'nenhum') {
+        const ncol = { cordao:'#78350f', globo:'#d97706', ouro:'#facc15', cristal:'#a5f3fc' }[L.necklace] || '#78350f';
+        c.strokeStyle = ncol; c.lineWidth = (L.necklace === 'ouro' ? 3.6 : 2.4) * u;
+        c.beginPath(); c.arc(0, -94 * u, 10.5 * u, 0.25, Math.PI - 0.25); c.stroke();
+        if (L.necklace === 'globo') { c.fillStyle = '#38bdf8'; EL(0, -82, 5.6, 5.6); c.fill(); c.fillStyle = '#22c55e'; EL(-1.8, -83.5, 2.6, 1.9, .5); c.fill(); }
+        if (L.necklace === 'cristal') { c.fillStyle = '#67e8f9'; c.beginPath(); c.moveTo(0, -88 * u); c.lineTo(5 * u, -81 * u); c.lineTo(0, -74 * u); c.lineTo(-5 * u, -81 * u); c.closePath(); c.fill(); }
+        if (L.necklace === 'ouro') { c.fillStyle = '#facc15'; EL(0, -83, 4.4, 4.4); c.fill(); }
+      }
+      // pescoço e cabeça
+      c.fillStyle = shade(L.skin, 0.92); R(-5.5, -100, 11, 12, 4); c.fill();
+      const headY = -108;
+      if (L.hairStyle === 'longo' || L.hairStyle === 'tranca') {
+        c.fillStyle = L.hairColor;
+        R(-21, headY - 8, 11, 52, 5.5); c.fill(); R(10, headY - 8, 11, 52, 5.5); c.fill();
+        if (L.hairStyle === 'tranca') { c.fillStyle = '#db2777'; EL(-15.5, headY + 42, 3.4, 3.4); c.fill(); EL(15.5, headY + 42, 3.4, 3.4); c.fill(); }
+      }
+      if (L.hairStyle === 'rabo') { c.fillStyle = L.hairColor; EL(19, headY + 8, 7.5, 19, -0.28); c.fill(); c.fillStyle = '#db2777'; EL(15, headY - 6, 4, 4); c.fill(); }
+      c.fillStyle = L.skin; EL(0, headY, 17.5, 18.5); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1.7 * u; EL(0, headY, 17.5, 18.5); c.stroke();
+      c.fillStyle = L.skin; EL(-17.5, headY + 2, 4.2, 5); c.fill(); EL(17.5, headY + 2, 4.2, 5); c.fill();
+      // cabelo
+      c.fillStyle = L.hairColor;
+      if (L.hairStyle === 'cacheado') {
+        [[-13,-11],[0,-15],[13,-11],[-17,-3],[17,-3],[-7,-17],[8,-17]].forEach(o => { EL(o[0], headY + o[1], 9, 9); c.fill(); });
+      } else if (L.hairStyle === 'moicano') {
+        c.beginPath(); c.moveTo(-6 * u, (headY - 12) * u);
+        c.quadraticCurveTo(0, (headY - 34) * u, 7 * u, (headY - 12) * u);
+        c.quadraticCurveTo(0, (headY - 17) * u, -6 * u, (headY - 12) * u); c.closePath(); c.fill();
+      } else if (L.hairStyle !== 'careca') {
+        c.beginPath();
+        c.ellipse(0, (headY - 8) * u, 18 * u, 12.5 * u, 0, Math.PI, Math.PI * 2);
+        c.quadraticCurveTo(18 * u, (headY - 1) * u, 13 * u, (headY - 6) * u);
+        c.quadraticCurveTo(0, (headY - 14) * u, -13 * u, (headY - 6) * u);
+        c.quadraticCurveTo(-18 * u, (headY - 1) * u, -18 * u, (headY - 8) * u);
+        c.closePath(); c.fill();
+        if (L.hairStyle === 'coque') { EL(0, headY - 19, 7.5, 7.5); c.fill(); }
+      }
+      // rosto
+      const blink = ((t * 0.5) % 3.4) > 3.28;
+      c.strokeStyle = '#2b1a10'; c.lineCap = 'round';
+      [-6.5, 6.5].forEach((o, i) => {
+        c.lineWidth = 2.3 * u; c.beginPath();
+        if (blink || (L.face === 'piscando' && i === 1)) { c.moveTo((o - 3.2) * u, (headY + 1.5) * u); c.lineTo((o + 3.2) * u, (headY + 1.5) * u); }
+        else { c.moveTo(o * u, (headY - 1) * u); c.lineTo(o * u, (headY + 3.6) * u); }
+        c.stroke();
+      });
+      if (L.face === 'determinado') { c.lineWidth = 2.4 * u;
+        c.beginPath(); c.moveTo(-10 * u, (headY - 6) * u); c.lineTo(-3 * u, (headY - 4) * u); c.stroke();
+        c.beginPath(); c.moveTo(10 * u, (headY - 6) * u); c.lineTo(3 * u, (headY - 4) * u); c.stroke(); }
+      c.lineWidth = 2.2 * u; c.beginPath();
+      if (L.face === 'sorriso') { c.arc(0, (headY + 5) * u, 6.5 * u, 0.15, Math.PI - 0.15); }
+      else if (L.face === 'determinado') { c.moveTo(-4 * u, (headY + 9) * u); c.lineTo(4 * u, (headY + 9) * u); }
+      else { c.arc(0, (headY + 5.5) * u, 5.4 * u, 0.3, Math.PI - 0.3); }
+      c.stroke();
+      if (L.face === 'bochechas' || L.face === 'feliz') {
+        c.fillStyle = 'rgba(244,114,182,.45)';
+        EL(-11, headY + 7, 4.4, 2.8); c.fill(); EL(11, headY + 7, 4.4, 2.8); c.fill();
+      }
+      // óculos
+      if (L.glasses !== 'nenhum') {
+        const gcol = L.glasses === 'estrela' ? '#f59e0b' : '#1f2937';
+        c.strokeStyle = gcol; c.lineWidth = 2.2 * u;
+        [-6.8, 6.8].forEach(o => {
+          if (L.glasses === 'quadrado' || L.glasses === 'sol') { R(o - 6.4, headY - 4.4, 12.8, 11, 3); c.stroke(); }
+          else { c.beginPath(); c.arc(o * u, (headY + 1) * u, 6.2 * u, 0, Math.PI * 2); c.stroke(); }
+        });
+        c.beginPath(); c.moveTo(-1.4 * u, headY * u); c.lineTo(1.4 * u, headY * u); c.stroke();
+        if (L.glasses === 'sol') { c.fillStyle = 'rgba(17,24,39,.88)'; R(-13.2, headY - 4.4, 12.8, 11, 3); c.fill(); R(0.4, headY - 4.4, 12.8, 11, 3); c.fill(); }
+        if (L.glasses === 'estrela') { c.fillStyle = '#facc15'; EL(-13, headY - 5, 3, 3); c.fill(); EL(13, headY - 5, 3, 3); c.fill(); }
+      }
+      // chapéu por cima do cabelo
+      if (L.hat === 'bone') {
+        c.fillStyle = '#dc2626'; c.beginPath(); c.ellipse(0, (headY - 12) * u, 17.5 * u, 10.5 * u, 0, Math.PI, Math.PI * 2); c.fill();
+        R(-2, headY - 14, 27, 5.5, 2.8); c.fill();
+        c.fillStyle = '#fff'; EL(0, headY - 19, 3.4, 3.4); c.fill();
+      } else if (L.hat === 'explorador' || L.hat === 'palha') {
+        const hc = L.hat === 'palha' ? '#e7c46a' : '#92600f';
+        c.fillStyle = hc; EL(0, headY - 13, 25, 6.5); c.fill();
+        c.beginPath(); c.ellipse(0, (headY - 13) * u, 14.5 * u, 11 * u, 0, Math.PI, Math.PI * 2); c.fill();
+        c.fillStyle = L.hat === 'palha' ? '#16a34a' : '#5b3a1e'; R(-14.5, headY - 16, 29, 4.6, 2.3); c.fill();
+      } else if (L.hat === 'coroa') {
+        c.fillStyle = '#facc15'; c.strokeStyle = '#b45309'; c.lineWidth = 1.8 * u;
+        c.beginPath();
+        c.moveTo(-14 * u, (headY - 13) * u); c.lineTo(-14 * u, (headY - 27) * u); c.lineTo(-7 * u, (headY - 19) * u);
+        c.lineTo(0, (headY - 30) * u); c.lineTo(7 * u, (headY - 19) * u); c.lineTo(14 * u, (headY - 27) * u);
+        c.lineTo(14 * u, (headY - 13) * u); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#ef4444'; EL(0, headY - 17, 3.2, 3.2); c.fill();
+        c.fillStyle = '#38bdf8'; EL(-8.5, headY - 16, 2.5, 2.5); c.fill(); EL(8.5, headY - 16, 2.5, 2.5); c.fill();
+      } else if (L.hat === 'capacete') {
+        c.fillStyle = '#cbd5e1'; c.beginPath(); c.ellipse(0, (headY - 9) * u, 19 * u, 15 * u, 0, Math.PI, Math.PI * 2); c.fill();
+        c.strokeStyle = '#64748b'; c.lineWidth = 2 * u; c.stroke();
+        c.fillStyle = '#dc2626'; c.beginPath(); c.ellipse(0, (headY - 25) * u, 5 * u, 8 * u, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#94a3b8'; R(-19, headY - 11, 38, 4.6, 2.3); c.fill();
+      } else if (L.hat === 'tiara') {
+        c.strokeStyle = '#16a34a'; c.lineWidth = 3 * u;
+        c.beginPath(); c.ellipse(0, (headY - 9) * u, 17.5 * u, 11 * u, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+        [['#f472b6',-13,-15],['#facc15',0,-20],['#fb7185',13,-15],['#c084fc',-6.5,-19],['#38bdf8',6.5,-19]].forEach(([col,fx,fy]) => {
+          c.fillStyle = col; for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; EL(fx + Math.cos(a) * 3.4, headY + fy + Math.sin(a) * 3.4, 2.9, 2.9); c.fill(); }
+          c.fillStyle = '#fff7ed'; EL(fx, headY + fy, 2.2, 2.2); c.fill();
+        });
+      }
+      c.restore();
+    }
+    let lookDraft = null, lookPreviewOn = false;
+    function renderLookCreator() {
+      const box = document.getElementById('lookCats');
+      document.getElementById('lookCoins').textContent = state.coins;
+      box.innerHTML = LOOK_CATS.map(cat => `
+        <div style="margin-bottom:12px">
+          <div style="font-weight:800;color:#fde68a;font-size:13px;margin-bottom:6px">${cat.label}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${cat.items.map(it => {
+              const [val, label, price] = it;
+              const sel = lookDraft[cat.id] === val;
+              const owned = lookOwned(cat.id, val);
+              const isColor = String(val).startsWith('#');
+              return `<button data-look-cat="${cat.id}" data-look-val="${val}" title="${label}${price && !owned ? ' — ' + price + ' moedas' : ''}"
+                style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;
+                border:2px solid ${sel ? '#facc15' : price && !owned ? 'rgba(250,204,21,.45)' : 'rgba(255,255,255,.16)'};
+                background:${sel ? 'rgba(250,204,21,.22)' : 'rgba(15,23,42,.85)'};color:${price && !owned ? '#fde68a' : '#e2e8f0'}">
+                ${isColor ? `<span style="width:16px;height:16px;border-radius:50%;background:${val};border:2px solid rgba(255,255,255,.6);display:inline-block"></span>` : ''}
+                ${price && !owned ? '⭐ ' : ''}${label}${price && !owned ? ` · 🪙${price}` : owned && price ? ' ✓' : ''}
+              </button>`;
+            }).join('')}
+          </div>
+        </div>`).join('');
+      box.querySelectorAll('[data-look-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const catId = btn.dataset.lookCat, val = btn.dataset.lookVal;
+          const it = lookItem(catId, val);
+          if (it && it[2] && !lookOwned(catId, val)) {
+            if (state.coins < it[2]) {
+              SFX.wrong();
+              showToast(`⭐ ${it[1]} custa ${it[2]} moedas — você tem ${state.coins}. Faça atividades, missões e Escape Rooms para ganhar moedas!`);
+              return;
+            }
+            state.coins -= it[2];
+            state.ownedLook = [...(state.ownedLook || []), catId + ':' + val];
+            SFX.win();
+            showToast(`⭐ Você comprou: ${it[1]}! Ficou liberado para sempre.`);
+            updateHUD(); saveState();
+          } else SFX.open();
+          lookDraft[catId] = val;
+          renderLookCreator();
+        });
+      });
+    }
+    function openLookCreator() {
+      lookDraft = { ...LOOK_DEFAULT, ...(state.look || {}) };
+      renderLookCreator();
+      openModal('modalLook');
+      if (!lookPreviewOn) {
+        lookPreviewOn = true;
+        const pc = document.getElementById('lookPreview');
+        const pctx = pc.getContext('2d');
+        const tick = (now) => {
+          if (document.getElementById('modalLook').classList.contains('hidden')) { lookPreviewOn = false; return; }
+          const t = now / 1000;
+          pctx.clearRect(0, 0, pc.width, pc.height);
+          const g = pctx.createLinearGradient(0, 0, 0, pc.height);
+          g.addColorStop(0, '#7dd3fc'); g.addColorStop(0.72, '#bae6fd'); g.addColorStop(0.73, '#4ade80'); g.addColorStop(1, '#16a34a');
+          pctx.fillStyle = g; pctx.fillRect(0, 0, pc.width, pc.height);
+          pctx.fillStyle = '#fde047'; pctx.beginPath(); pctx.arc(pc.width - 34, 34, 19, 0, Math.PI * 2); pctx.fill();
+          const walking = (t % 4) < 2.4;
+          drawCustomLook(pctx, pc.width / 2, pc.height - 26, 218, 1, walking, t * 2.6, lookDraft);
+          pctx.fillStyle = 'rgba(15,23,42,.85)';
+          pctx.beginPath(); pctx.roundRect(pc.width / 2 - 62, 10, 124, 24, 12); pctx.fill();
+          pctx.fillStyle = '#fef3c7'; pctx.font = '800 13px sans-serif'; pctx.textAlign = 'center';
+          pctx.fillText(state.heroName || 'Explorador', pc.width / 2, 27);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+    function bindLookCreator() {
+      document.getElementById('btnLook').addEventListener('click', () => { SFX.open(); openLookCreator(); });
+      document.getElementById('btnCloseLook').addEventListener('click', () => {
+        if (!state.lookCreated) { state.look = { ...LOOK_DEFAULT, ...(state.look || {}) }; state.lookCreated = true; saveState(); }
+        closeModal('modalLook');
+      });
+      document.getElementById('btnLookRandom').addEventListener('click', () => {
+        LOOK_CATS.forEach(cat => {
+          const free = cat.items.filter(i => lookOwned(cat.id, i[0]));
+          lookDraft[cat.id] = free[Math.floor(Math.random() * free.length)][0];
+        });
+        SFX.open(); renderLookCreator();
+      });
+      document.getElementById('btnLookSave').addEventListener('click', () => {
+        state.look = { ...lookDraft };
+        state.lookCreated = true;
+        saveState(); updateHUD();
+        SFX.win();
+        closeModal('modalLook');
+        showToast(`👕 Personagem salvo, ${state.heroName}! É esse visual que anda pela ilha.`);
+      });
+    }
+
     // --- Boot ---
     window.addEventListener('load', () => {
       loadState();
       preloadAll();
       resizeCanvas();
       bindEvents();
+      bindLookCreator();
       updateHUD();
       renderSetupTeams();
       if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - (state.map==='school'?50:92); }
       updateCompass(); updateMissionChip();
       if (state.setupDone) {
         closeModal('modalSetup');
+        if (!state.lookCreated) setTimeout(openLookCreator, 600);
         showToast(state.map === 'island' ? '🏝️ Ilha do Explorador' : state.map === 'cave' ? '🕳️ Caverna dos Cristais' : state.map === 'house' ? '🏠 Casa do Explorador' : '🗺️ Continente da Geografia');
       }
       requestAnimationFrame(gameLoop);
