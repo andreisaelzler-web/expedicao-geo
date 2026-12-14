@@ -45,6 +45,30 @@
       header > div:last-child::-webkit-scrollbar { display: none; }
       #zoneToast { top: 122px !important; }
     }
+    /* Dialogo NPC: nunca cobre a tela toda; X sempre visivel */
+    #npcDialogBox { max-height: 78dvh; }
+    #npcDialogBox .npc-shell { display:flex; flex-direction:column; max-height:78dvh; padding:14px; }
+    #npcDialogBox .npc-head { display:flex; align-items:center; gap:10px; flex:0 0 auto; }
+    #npcDialogBox .npc-portrait { width:56px; height:56px; border-radius:14px; background:rgba(30,41,59,.9);
+      border:1px solid rgba(251,191,36,.4); overflow:hidden; flex:0 0 auto; display:flex; align-items:center; justify-content:center; }
+    #npcDialogBox .npc-scroll { overflow-y:auto; -webkit-overflow-scrolling:touch; min-height:0; padding-right:2px; }
+    #btnCloseNpcDialog { width:44px; height:44px; min-width:44px; border-radius:999px; font-size:17px; font-weight:900;
+      background:#7f1d1d; color:#fff; border:2px solid rgba(255,255,255,.35); flex:0 0 auto; cursor:pointer; }
+    #npcDialogBox .npc-foot { flex:0 0 auto; }
+    @media (max-width: 640px) {
+      #npcDialogBox { width:96% !important; bottom:8px !important; max-height:60dvh; }
+      #npcDialogBox .npc-shell { max-height:60dvh; padding:10px 12px; border-radius:20px; }
+      #npcDialogBox .npc-portrait { width:42px; height:42px; border-radius:11px; }
+      #npcDialogText { font-size:12.5px !important; line-height:1.4 !important; }
+      #npcDialogChoices { margin-top:7px !important; gap:5px !important; }
+      #npcDialogChoices button { font-size:11.5px !important; padding:6px 9px !important; }
+      #npcTrade { margin-top:7px !important; }
+      #npcTrade button { font-size:11.5px !important; padding:6px 8px !important; }
+      #npcChatLog { max-height:96px !important; margin-top:7px !important; }
+      #npcChatInput { font-size:16px !important; padding:8px 10px !important; }
+      #btnNpcChatSend { padding:8px 11px !important; font-size:12.5px !important; }
+      #npcDialogBox .npc-hint { display:none; }
+    }
   </style>
 </head>
 <body class="relative w-full h-full overflow-hidden">
@@ -118,30 +142,30 @@
 
   <!-- RPG NPC Dialogue Box -->
   <div id="npcDialogBox" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-2xl hidden">
-    <div class="glass rounded-3xl p-4 shadow-2xl border border-amber-400/30">
-      <div class="flex items-start gap-3">
-        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800/90 border border-amber-400/40 overflow-hidden shrink-0 flex items-center justify-center">
+    <div class="glass rounded-3xl shadow-2xl border border-amber-400/30 npc-shell">
+      <div class="npc-head">
+        <div class="npc-portrait">
           <canvas id="npcPortraitCanvas" width="80" height="80" class="w-full h-full"></canvas>
         </div>
         <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span id="npcDialogName" class="font-extrabold text-sm sm:text-base text-amber-300">NPC</span>
-              <span id="npcDialogRole" class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">Habitante</span>
-            </div>
-            <button id="btnCloseNpcDialog" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">✕</button>
-          </div>
-          <p id="npcDialogText" class="text-xs sm:text-sm text-slate-100 mt-1.5 leading-relaxed"></p>
-          <div id="npcDialogChoices" class="mt-3 flex flex-wrap gap-2"></div>
-          <div id="npcTrade" style="margin-top:10px"></div>
-          <div id="npcChatLog" style="margin-top:10px;max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px"></div>
-          <div style="margin-top:8px;display:flex;gap:6px">
-            <input id="npcChatInput" type="text" maxlength="240" placeholder="Escreva livremente para conversar..." autocomplete="off"
-              style="flex:1;min-width:0;background:rgba(2,6,23,.9);border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:9px 11px;font-size:13px;color:#fff;outline:none" />
-            <button id="btnNpcChatSend" style="background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:800;font-size:13px;border-radius:12px;padding:9px 14px">Enviar 💬</button>
-          </div>
-          <div style="font-size:10px;color:#94a3b8;margin-top:4px">Pergunte do seu jeito: onde fica a caverna? como planto? me conta uma curiosidade...</div>
+          <span id="npcDialogName" class="font-extrabold text-sm sm:text-base text-amber-300">NPC</span>
+          <span id="npcDialogRole" class="ml-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">Habitante</span>
         </div>
+        <button id="btnCloseNpcDialog" aria-label="Fechar conversa" title="Fechar conversa">✕</button>
+      </div>
+      <div class="npc-scroll rpg-scroll">
+        <p id="npcDialogText" class="text-xs sm:text-sm text-slate-100 mt-1.5 leading-relaxed"></p>
+        <div id="npcDialogChoices" class="mt-3 flex flex-wrap gap-2"></div>
+        <div id="npcTrade" style="margin-top:10px"></div>
+        <div id="npcChatLog" style="margin-top:10px;max-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px"></div>
+      </div>
+      <div class="npc-foot">
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <input id="npcChatInput" type="text" maxlength="240" placeholder="Escreva livremente para conversar..." autocomplete="off"
+            style="flex:1;min-width:0;background:rgba(2,6,23,.9);border:1px solid rgba(251,191,36,.4);border-radius:12px;padding:9px 11px;font-size:13px;color:#fff;outline:none" />
+          <button id="btnNpcChatSend" style="background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:800;font-size:13px;border-radius:12px;padding:9px 14px">Enviar 💬</button>
+        </div>
+        <div class="npc-hint" style="font-size:10px;color:#94a3b8;margin-top:4px">Pergunte do seu jeito: onde fica a caverna? como planto? me conta uma curiosidade...</div>
       </div>
     </div>
   </div>
@@ -635,7 +659,8 @@
       pickedHouse: [],
       sceneryAt: {},
       clockHour: 8.5,
-      dayCount: 1
+      dayCount: 1,
+      totalHours: 8.5
     };
 
     function loadState() {
@@ -652,6 +677,7 @@
         if (!state.sceneryAt) state.sceneryAt = {};
         if (typeof state.clockHour !== 'number') state.clockHour = 8.5;
         if (typeof state.dayCount !== 'number') state.dayCount = 1;
+        if (typeof state.totalHours !== 'number') state.totalHours = (state.dayCount - 1) * 24 + state.clockHour;
       } catch (e) {}
     }
 
@@ -907,12 +933,94 @@
     };
     NPCS.forEach(n => { if (!n.persona) n.persona = PERSONAS[n.id] || {job:'morador',trait:'simpático',home:'a vila',topic:'a ilha',routine:'vive o dia a dia da vila'}; if (!n.patrolDy) n.patrolDy = 16; });
 
+    // ===== Dinâmica intensa de tempo: fases, rotinas, horários =====
+    // 1 dia de jogo = 6 minutos reais (1 hora de jogo = 15s reais).
+    const DAY_PHASES = [
+      { from: 0,    name: 'Madrugada',  icon: '🌌', greet: 'Boa madrugada', msg: '🌌 Madrugada na ilha — a vila dorme, corujas e vagalumes fazem a ronda.' },
+      { from: 5,    name: 'Amanhecer',  icon: '🌅', greet: 'Bom dia',       msg: '🌅 Amanheceu! Os moradores acordam e a vila volta a viver.' },
+      { from: 7.5,  name: 'Manhã',      icon: '☀️', greet: 'Bom dia',       msg: '☀️ Manhã de trabalho: escola, feira, horta e Expresso a todo vapor.' },
+      { from: 11,   name: 'Meio-dia',   icon: '🌞', greet: 'Bom dia',       msg: '🌞 Meio-dia: sol forte, sombra curta e pausa para o almoço.' },
+      { from: 13.5, name: 'Tarde',      icon: '🌤️', greet: 'Boa tarde',     msg: '🌤️ Tarde na ilha — trabalho, aula e comércio seguem firmes.' },
+      { from: 17.5, name: 'Entardecer', icon: '🌇', greet: 'Boa tarde',     msg: '🌇 Entardecer: moradores voltam para casa e as lamparinas acendem.' },
+      { from: 19.5, name: 'Noite',      icon: '🌙', greet: 'Boa noite',     msg: '🌙 Noite na ilha — janelas acesas, fogueira viva e comércio fechado.' }
+    ];
+    function phaseInfo(h = state.clockHour) {
+      let cur = DAY_PHASES[0];
+      for (const ph of DAY_PHASES) if (h >= ph.from) cur = ph;
+      return cur;
+    }
+    function darknessAt(h = state.clockHour) {
+      // curva suave de escuridão por hora (0 = meio-dia claro, 1 = noite fechada)
+      const pts = [[0,1],[4.5,1],[5.5,0.82],[6.5,0.38],[7.5,0.06],[11,0],[16.5,0.04],[17.5,0.24],[18.5,0.60],[19.5,0.92],[20.5,1],[24,1]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [h0,v0] = pts[i], [h1,v1] = pts[i+1];
+        if (h >= h0 && h <= h1) return v0 + (v1 - v0) * ((h - h0) / (h1 - h0));
+      }
+      return 1;
+    }
+    function sunAmount(h = state.clockHour) { return Math.max(0, 1 - darknessAt(h)); }
+    function commerceOpen(h = state.clockHour) { return h >= 6 && h < 19; }
+    function professorPresent(h = state.clockHour) { return (h >= 7 && h < 12) || (h >= 13 && h < 17.5); }
+    const TRAIN_DEPARTURES = [6, 8, 10, 12, 14, 16, 18, 20];
+    function nextTrain(h = state.clockHour) {
+      for (const d of TRAIN_DEPARTURES) if (h < d) return d;
+      return null; // só amanhã cedo
+    }
+    // Rotina de cada morador: casa, almoço, entardecer, acordar/dormir
+    const NPC_SCHEDULES = {
+      npc_guia:          { wake: 5.5, sleep: 21.5, home: [0.605,0.295], lunch: [0.66,0.315], evening: [0.66,0.325], work: 'cuidando da fogueira e das cartas do acampamento' },
+      npc_botanica_ilha: { wake: 6,   sleep: 20.5, home: [0.725,0.295], lunch: [0.70,0.36],  evening: [0.715,0.32], work: 'catalogando plantas no bosque' },
+      npc_iara:          { wake: 4.5, sleep: 20,   home: [0.505,0.63],  lunch: [0.545,0.61], evening: [0.52,0.625], work: 'pescando na margem do rio' },
+      npc_raimundo:      { wake: 5,   sleep: 20.5, home: [0.665,0.725], lunch: [0.64,0.705], evening: [0.655,0.715], work: 'cuidando dos canteiros da horta' },
+      npc_lucia:         { wake: 6,   sleep: 21,   home: [0.805,0.475], lunch: [0.77,0.43],  evening: [0.79,0.46],  work: 'na escola, entre a sala e a vila', workAt: [0.735,0.42] },
+      npc_caio:          { wake: 6,   sleep: 21,   home: [0.785,0.605], lunch: [0.75,0.585], evening: [0.77,0.595], work: 'consertando a ponte e as casas' },
+      npc_guardiao_vila: { wake: 5.5, sleep: 22,   home: [0.175,0.815], lunch: [0.24,0.78],  evening: [0.21,0.80],  work: 'fazendo ronda pela vila' },
+      npc_maquinista:    { wake: 5.5, sleep: 21,   home: [0.535,0.625], lunch: [0.50,0.60],  evening: [0.52,0.615], work: 'na estação, cuidando do Expresso' },
+      npc_marina_vila:   { wake: 6,   sleep: 21.5, home: [0.845,0.775], lunch: [0.80,0.74],  evening: [0.83,0.76],  work: 'no porto, preparando o barco' },
+      npc_ze:            { wake: 5.5, sleep: 20.5, home: [0.345,0.74],  lunch: [0.32,0.715], evening: [0.335,0.73], work: 'na banca da feira, negociando' }
+    };
+    function npcSchedule(npc, h = state.clockHour) {
+      const sc = NPC_SCHEDULES[npc.id] || { wake: 6, sleep: 21, home: [npc.baseX/WORLD_W, npc.baseY/WORLD_H], lunch: null, evening: null, work: npc.persona.routine };
+      const at = (pt) => pt ? { x: pt[0]*WORLD_W, y: pt[1]*WORLD_H } : { x: npc.baseX, y: npc.baseY };
+      if (h < sc.wake || h >= sc.sleep) return { mode: 'sleep', ...at(sc.home), label: 'dormindo em casa' };
+      if (h >= 12 && h < 13.3) return { mode: 'lunch', ...at(sc.lunch), label: 'almoçando e descansando um pouco' };
+      if (h >= 17.3) return { mode: 'evening', ...at(sc.evening), label: 'voltando para casa no entardecer' };
+      return { mode: 'work', ...(sc.workAt ? at(sc.workAt) : { x: npc.baseX, y: npc.baseY }), label: sc.work };
+    }
+    function npcVisible(npc) {
+      if (npc.map !== state.map) return false;
+      const sch = npcSchedule(npc);
+      if (sch.mode !== 'sleep') return true;
+      // dormindo: some de cena ao chegar em casa (janela acesa conta a história)
+      const dx = (npc.currX ?? npc.baseX) - sch.x, dy = (npc.currY ?? npc.baseY) - sch.y;
+      return Math.hypot(dx, dy) > 55;
+    }
+    function npcActivityText(npc) {
+      const sch = npcSchedule(npc), ph = phaseInfo();
+      if (sch.mode === 'lunch') return 'agora estou almoçando e descansando um pouco antes de voltar ao trabalho';
+      if (sch.mode === 'evening') return 'estou encerrando o dia e voltando para casa, que o entardecer já chegou';
+      if (sch.mode === 'sleep') return 'já devia estar dormindo, amanhã acordo cedo';
+      return 'agora estou ' + sch.label + ' nesta ' + ph.name.toLowerCase();
+    }
+    function snapNpcsToSchedule() {
+      NPCS.forEach(npc => { const sch = npcSchedule(npc); npc.currX = sch.x; npc.currY = sch.y; npc.walkAmp = 0; });
+    }
+    const ANIMAL_HOURS = {
+      arara: [[6,18.5]], boto: [[6,10.5],[15,19.5]], preguica: [[8,17]],
+      onca: [[18.5,24],[0,5.5]], capivara: [[6,19]], tartaruga: [[7,18]], coruja: [[18.5,24],[0,5.5]]
+    };
+    function animalActive(a, h = state.clockHour) {
+      const wins = ANIMAL_HOURS[a.id];
+      if (!wins) return true;
+      return wins.some(([a0,a1]) => h >= a0 && h < a1);
+    }
+
     // --- Expansão: rio/ponte, horta, caverna, casa, animais ---
     const RIVER = { x: 0.665 * WORLD_W, w: 110, bridgeY: 0.535 * WORLD_H, bridgeH: 120 };
     // Rio pintado no fundo: caminho real da água (frações do mundo)
-    const RIVER_PATH = [[0.345,0.265],[0.385,0.345],[0.43,0.415],[0.515,0.45],[0.595,0.475],[0.665,0.535],[0.74,0.62],[0.795,0.695]];
-    const RIVER_PATH_NE = [[0.865,0.27],[0.805,0.355],[0.735,0.42],[0.665,0.475]];
-    const BRIDGE = { x: 0.688 * WORLD_W, y: 0.552 * WORLD_H, w: 210, h: 64 };
+    const RIVER_PATH = [[0.345,0.265],[0.375,0.35],[0.405,0.415],[0.445,0.445],[0.52,0.46],[0.575,0.49],[0.625,0.525],[0.67,0.56],[0.705,0.615],[0.74,0.665],[0.765,0.715]];
+    const RIVER_PATH_NE = [[0.725,0.245],[0.71,0.325],[0.688,0.40],[0.66,0.45],[0.63,0.495]];
+    const BRIDGE = { x: 0.675 * WORLD_W, y: 0.562 * WORLD_H, w: 200, h: 60 };
     const WELL = { x: 0.452 * WORLD_W, y: 0.565 * WORLD_H };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
@@ -925,7 +1033,7 @@
     const ANIMALS = [
       { id:'arara', name:'Arara Vermelha', img:GQ_IMG[0], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
         fact:'A arara-vermelha vive nas florestas e no Cerrado e espalha sementes voando — ela planta a floresta sem perceber!' },
-      { id:'boto', name:'Boto do Rio', img:GQ_IMG[2], map:'island', homeX:0.595*WORLD_W, homeY:0.475*WORLD_H, rx:95, ry:34, sp:0.35, size:80,
+      { id:'boto', name:'Boto do Rio', img:GQ_IMG[2], map:'island', homeX:0.595*WORLD_W, homeY:0.51*WORLD_H, rx:95, ry:34, sp:0.35, size:80,
         fact:'O boto vive nos rios da Amazônia e usa sons para se orientar na água escura, como um sonar natural.' },
       { id:'preguica', name:'Preguiça do Bosque', img:GQ_IMG[4], map:'island', homeX:0.27*WORLD_W, homeY:0.56*WORLD_H, rx:60, ry:24, sp:0.12, size:78,
         fact:'A preguiça se move devagar para gastar pouca energia e desce da árvore só de vez em quando. Paciência é a estratégia dela.' },
@@ -934,7 +1042,9 @@
       { id:'capivara', name:'Capivara da Ponte', emoji:'🦫', map:'island', homeX:0.545*WORLD_W, homeY:0.565*WORLD_H, rx:90, ry:36, sp:0.4, size:64,
         fact:'A capivara é o maior roedor do mundo, adora margem de rio e vive em grupo. Onde tem capivara tranquila, tem água por perto.' },
       { id:'tartaruga', name:'Tartaruga da Praia', emoji:'🐢', map:'island', homeX:0.42*WORLD_W, homeY:0.845*WORLD_H, rx:120, ry:20, sp:0.18, size:60,
-        fact:'Tartarugas marinhas voltam à mesma praia onde nasceram para pôr ovos, guiadas pelo campo magnético da Terra.' }
+        fact:'Tartarugas marinhas voltam à mesma praia onde nasceram para pôr ovos, guiadas pelo campo magnético da Terra.' },
+      { id:'coruja', name:'Coruja da Noite', emoji:'🦉', map:'island', homeX:0.30*WORLD_W, homeY:0.46*WORLD_H, rx:110, ry:42, sp:0.45, size:60,
+        fact:'A coruja caça à noite com audição e visão excelentes. Quando a vila dorme, ela faz a ronda do bosque.' }
     ];
     ANIMALS.forEach(a => { a.currX = a.homeX; a.currY = a.homeY; });
 
@@ -1024,7 +1134,9 @@
       SFX.open();
       document.getElementById('npcDialogName').textContent = npc.name;
       document.getElementById('npcDialogRole').textContent = npc.role;
-      document.getElementById('npcDialogText').textContent = npc.greeting;
+      const _ph = phaseInfo();
+      document.getElementById('npcDialogText').textContent =
+        `${_ph.greet}, ${state.heroName}! São ${clockLabel()} (${_ph.name.toLowerCase()}) e eu estou ${npcActivityText(npc)}. ` + npc.greeting;
 
       // Draw NPC portrait frame
       const pCanvas = document.getElementById('npcPortraitCanvas');
@@ -1074,6 +1186,14 @@
 
     // --- Train Fast Travel ---
     function openTrainModal() {
+      const _next = nextTrain();
+      if (_next === null || state.clockHour < 5.5) {
+        SFX.wrong();
+        openInfoModal('🚂 Expresso Geográfico — estação fechada',
+          `<p>🌙 O Maquinista Theo já recolheu o Expresso. A estação fecha à noite para manutenção e descanso da equipe.</p>
+           <p class="mt-2">Primeira partida de amanhã: <strong>06:00</strong>. Volte amanhã cedo, explorador — ou durma na sua casa e acorde com o sol.</p>`);
+        return;
+      }
       SFX.open();
       const stations = [
         { name: 'Estação Central (Acampamento)', desc: 'Ponto de partida e troca de rotas', x: 0.50, y: 0.56 },
@@ -1083,6 +1203,11 @@
         { name: 'Costa & Porto (Brasil)',        desc: 'Praia, píer e Portal do Brasil', x: 0.78, y: 0.82 }
       ];
       const box = document.getElementById('trainStations');
+      box.parentNode.querySelectorAll('[data-dep-note]').forEach(e=>e.remove());
+      const _depNote = document.createElement('div'); _depNote.dataset.depNote = '1';
+      _depNote.style.cssText = 'font-size:12px;color:#fde68a;font-weight:800;margin-bottom:8px';
+      _depNote.textContent = `🕐 Agora são ${clockLabel()} (${phaseInfo().name.toLowerCase()}). Próxima partida: ${String(_next).padStart(2,'0')}:00 · partidas a cada 2h, das 06:00 às 20:00. A viagem leva 30 min de jogo.`;
+      box.parentNode.insertBefore(_depNote, box);
       box.innerHTML = stations.map((st, idx) => `
         <button data-st="${idx}" class="train-st-btn w-full text-left rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 p-3 flex items-center justify-between transition">
           <div>
@@ -1097,6 +1222,7 @@
         btn.addEventListener('click', () => {
           const st = stations[Number(btn.dataset.st)];
           state.map = 'world';
+          advanceClock(0.5); // viagem de 30 min de jogo
           player.x = st.x * WORLD_W;
           player.y = st.y * WORLD_H;
           player.target = null;
@@ -1114,7 +1240,7 @@
       const list = [];
 
       // NPCs on current map
-      NPCS.filter(n => n.map === state.map).forEach(npc => {
+      NPCS.filter(n => npcVisible(n)).forEach(npc => {
         const nx = npc.currX || npc.baseX;
         const ny = npc.currY ?? npc.baseY;
         list.push({
@@ -1227,13 +1353,24 @@
       let t = ((px - ax) * dx + (py - ay) * dy) / len2; t = Math.max(0, Math.min(1, t));
       return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
     }
+    // Todas as pontes pintadas são atravessáveis de ponta a ponta:
+    // pontezinha da cachoeira (oeste), ponte do riacho nordeste (perto da
+    // escola) e ponte do arco da lagoa (principal). Rio bloqueia só fora delas.
+    const BRIDGE_CORRIDORS = [
+      [0.437, 0.39, 0.437, 0.495, 46],
+      [0.64, 0.40, 0.73, 0.40, 46],
+      [0.62, 0.578, 0.735, 0.558, 48]
+    ];
+    function bridgeCorridor(x, y) {
+      return BRIDGE_CORRIDORS.some(c => distToSegment(x, y, c[0] * WORLD_W, c[1] * WORLD_H, c[2] * WORLD_W, c[3] * WORLD_H) < c[4]);
+    }
     function riverDistance(x, y) {
       let d = 1e9;
       for (const path of [RIVER_PATH, RIVER_PATH_NE])
         for (let i = 0; i < path.length - 1; i++)
           d = Math.min(d, distToSegment(x, y, path[i][0] * WORLD_W, path[i][1] * WORLD_H, path[i + 1][0] * WORLD_W, path[i + 1][1] * WORLD_H));
       // lagoa central
-      const ex = (x - 0.595 * WORLD_W) / (0.088 * WORLD_W), ey = (y - 0.475 * WORLD_H) / (0.058 * WORLD_H);
+      const ex = (x - 0.595 * WORLD_W) / (0.085 * WORLD_W), ey = (y - 0.51 * WORLD_H) / (0.055 * WORLD_H);
       if (ex * ex + ey * ey < 1) d = 0;
       return d;
     }
@@ -1273,11 +1410,24 @@
         return [nx, ny];
       }
       if (state.map === 'island') {
-        // Rio pintado bloqueia; só atravessa pela ponte (com bordas/corrimao)
-        // corredor da ponte inclui as rampas de acesso nas duas margens
-        const bridgeLaneY = BRIDGE.y + 18 + (nx - BRIDGE.x) * 0.05;
-        const onBridge = nx > BRIDGE.x - 190 && nx < BRIDGE.x + 150 && Math.abs(ny - bridgeLaneY) < 30;
-        if (!onBridge && riverDistance(nx, ny) < 46) { nx = player.x; ny = player.y; }
+        // Rio pintado bloqueia; só atravessa pela ponte. Corredor comprido de
+        // ponta a ponta (rampas nas duas margens) sem parede invisível na saída:
+        // o rio continua para sudeste depois da ponte, então o corredor segue
+        // a linha da travessia até terra firme dos dois lados.
+        const onBridge = bridgeCorridor(nx, ny);
+        if (!onBridge && riverDistance(nx, ny) < 44) {
+          // desliza pela margem em vez de travar seco (tenta eixo a eixo)
+          const tryX = bridgeCorridor(nx, player.y) || riverDistance(nx, player.y) >= 44;
+          const tryY = bridgeCorridor(player.x, ny) || riverDistance(player.x, ny) >= 44;
+          if (tryX && Math.abs(nx - player.x) > 0.01) { ny = player.y; }
+          else if (tryY && Math.abs(ny - player.y) > 0.01) { nx = player.x; }
+          else { nx = player.x; ny = player.y; }
+          const nowMs = Date.now();
+          if (nowMs - (window.__lastRiverToast || 0) > 3500) {
+            window.__lastRiverToast = nowMs;
+            showToast('🌊 O rio é fundo aqui, explorador — atravesse pela ponte de madeira!');
+          }
+        }
         // Mar ao redor da ilha: nao anda sobre a agua do oceano
         if (!onIslandLand(nx, ny)) { nx = player.x; ny = player.y; }
       }
@@ -1368,14 +1518,22 @@
         if (player.walkAmp < 0.01) player.walkAmp = 0;
       }
 
-      // Update NPCs patrolling
+      // Moradores vivem pela hora: trabalham, almoçam, voltam p/ casa, dormem
       NPCS.forEach((npc, idx) => {
-        if (npc.map !== state.map) return;
-        const wave = Math.sin(timeSec * npc.speed + idx * 2.1);
+        const sch = npcSchedule(npc);
         const prevX = npc.currX ?? npc.baseX;
         const prevY = npc.currY ?? npc.baseY;
-        npc.currX = npc.baseX + wave * npc.patrolDx;
-        npc.currY = npc.baseY + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16);
+        // patrulha curta só quando já chegou ao lugar da rotina e está acordado
+        const distAnchor = Math.hypot(sch.x - prevX, sch.y - prevY);
+        const patrolK = sch.mode === 'sleep' ? 0 : Math.max(0, 1 - distAnchor / 160);
+        const wave = Math.sin(timeSec * npc.speed + idx * 2.1);
+        const tx = sch.x + wave * npc.patrolDx * patrolK;
+        const ty = sch.y + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16) * patrolK;
+        const dxT = tx - prevX, dyT = ty - prevY, distT = Math.hypot(dxT, dyT);
+        const step = Math.min(distT, 78 * dt); // anda de verdade até o lugar da rotina
+        npc.currX = distT > 0.5 ? prevX + dxT / distT * step : tx;
+        npc.currY = distT > 0.5 ? prevY + dyT / distT * step : ty;
+        npc.scheduleMode = sch.mode;
         const vx = dt > 0 ? (npc.currX - prevX) / dt : 0;
         const vy = dt > 0 ? (npc.currY - prevY) / dt : 0;
         const spd = Math.hypot(vx, vy);
@@ -1439,12 +1597,13 @@
         if (p.y < 0) { p.y = WORLD_H; p.x = Math.random() * WORLD_W; }
       });
 
-      // Relógio da ilha: 1 dia de jogo = 6 minutos reais; noite escurece de verdade
-      if (!sleepAnim) {
-        state.clockHour = (state.clockHour + dt * 24 / 360) % 24;
-        if (state.clockHour < 0.02 && dt > 0) state.dayCount = (state.dayCount || 1) + 1;
-      }
+      // Relógio da ilha: 1 dia de jogo = 6 minutos reais, tempo consequente
+      if (!sleepAnim) advanceClock(dt * 24 / 360);
       updateClockHUD();
+      if (activeNpc && !npcVisible(activeNpc)) {
+        const nm = activeNpc.name; closeNpcDialog();
+        showToast(`🌙 ${nm} foi dormir. Volte amanhã cedo para conversar.`);
+      }
       updateExpansion(dt, timeSec);
       // Check nearest interactable
       const items = getMapInteractables();
@@ -1639,7 +1798,7 @@
       });
 
       // NPCs
-      NPCS.filter(n => n.map === state.map).forEach(npc => {
+      NPCS.filter(n => npcVisible(n)).forEach(npc => {
         const nx = npc.currX ?? npc.baseX;
         const ny = npc.currY ?? npc.baseY;
         drawables.push({
@@ -1683,8 +1842,9 @@
 
       // Ambient fireflies
       ctx.save();
+      const _dark = darknessAt();
       particles.forEach(p => {
-        const alpha = 0.25 + 0.35 * Math.sin(timeSec * 2 + p.ph);
+        const alpha = _dark * (0.35 + 0.45 * Math.sin(timeSec * 2 + p.ph));
         ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -1730,6 +1890,7 @@
 
       ctx.restore();
       drawDayNightOverlay(timeSec);
+      drawNightLights(camX, camY, scale, timeSec);
       drawMinimap();
     }
 
@@ -1763,7 +1924,7 @@
       // sombra que pulsa com o passo
       ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 7 * k, w * 0.31 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + shadowOffsetX() * k, y + 7 * k, w * 0.31 * pose.shadowScale, 10 * k * pose.shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
       // pés alternando: marcas de passo sob o corpo, sem apagar a perna do sprite
       if (amp > 0.08) {
@@ -2462,7 +2623,7 @@
           setupDone: false,
           soundOn: true,
           zoomClose: true,
-          seeds: 6, farm: [null,null,null,null,null,null], metAnimals: [], npcMemory: {}, restedAt: 0, caveCrystals: [], produce: 0, pickedHouse: [], sceneryAt: {}
+          seeds: 6, farm: [null,null,null,null,null,null], metAnimals: [], npcMemory: {}, restedAt: 0, caveCrystals: [], produce: 0, pickedHouse: [], sceneryAt: {}, clockHour: 8.5, dayCount: 1, totalHours: 8.5
         };
         closeModal('modalInfo');
         updateHUD();
@@ -2478,9 +2639,17 @@
 
     function normTxt(t){return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
     function pickVar(arr, seed){ return arr[Math.abs(seed) % arr.length]; }
+    const GROW_GAME_HOURS = 5; // 5h de jogo = 75s reais; dormir faz a horta crescer
+    function farmAgeHours(f){
+      if(!f) return 0;
+      if(typeof f.plantedTotal !== 'number')
+        f.plantedTotal = (state.totalHours||0) - Math.max(0,(Date.now()-f.plantedAt)/1000) * 24/360;
+      return Math.max(0,(state.totalHours||0) - f.plantedTotal) + (f.boost||0);
+    }
+    function farmProgress(f){ return f ? Math.min(1, farmAgeHours(f)/GROW_GAME_HOURS) : 0; }
     function farmStatus(){
-      const now = Date.now(); let ready=0, growing=0, empty=0;
-      state.farm.forEach(f=>{ if(!f) empty++; else if(now-f.plantedAt>=GROW_MS) ready++; else growing++; });
+      let ready=0, growing=0, empty=0;
+      state.farm.forEach(f=>{ if(!f) empty++; else if(farmProgress(f)>=1) ready++; else growing++; });
       return {ready,growing,empty};
     }
     function zoneName(){
@@ -2519,19 +2688,22 @@
       const mem=state.npcMemory[npc.id]||[];
       const seed=mem.length*7+raw.length+npc.id.length;
       const fs=farmStatus();
-      const hour=new Date().getHours();
-      const partDay=hour<6?'madrugada':hour<12?'manhã':hour<18?'tarde':'noite';
+      const hour=state.clockHour;
+      const _ph=phaseInfo(hour);
+      const partDay=_ph.name.toLowerCase();
+      const greet=_ph.greet;
+      const tired = hour>=19.5||hour<5.5 ? ' Já estou com sono, viu: morador acorda cedo.' : hour>=17.5 ? ' O dia já rendeu, estou quase encerrando.' : '';
       const has=(...ws)=>ws.some(w=>t.includes(w));
       const R=(...arr)=>pickVar(arr,seed);
       if(has('ola','oi ','oi!','bom dia','boa tarde','boa noite','eai','opa'))
-        return R(`Olá, ${hero}! Que bom te ver por aqui nesta ${partDay}. Eu estava ${p.routine}. Como vai a exploração, nível ${lv} já?`,
-                 `Oi, ${hero}! Chegou bem na hora. Aqui na vila a ${partDay} rende: eu ${p.routine}. Me conta, o que você procura hoje?`,
+        return R(`${greet}, ${hero}! São ${clockLabel()} e eu estou ${npcActivityText(npc)}.${tired} Como vai a exploração, nível ${lv} já?`,
+                 `Oi, ${hero}! Chegou bem na hora. Nesta ${partDay} eu estou ${npcActivityText(npc)}. Me conta, o que você procura hoje?`,
                  `Opa, explorador! Sou ${npc.name}, ${p.job}. Pode perguntar qualquer coisa da ilha que eu respondo do meu jeito.`);
       if(has('seu nome','quem e voce','quem e vc','como se chama'))
         return R(`Sou ${npc.name}, ${p.job} aqui da ilha. Moro em ${p.home} e todo mundo me conhece por ser ${p.trait}.`,
                  `Me chamam de ${npc.name}. Trabalho como ${p.job}, moro em ${p.home} e adoro conversar sobre ${p.topic}.`);
       if(has('o que voce faz','seu trabalho','trabalha','rotina','seu dia','faz o que'))
-        return R(`Meu dia é assim: ${p.routine}. É trabalho de verdade, ${hero}, a vila não anda sozinha.`,
+        return R(`Meu dia é assim: ${p.routine}. Agora, às ${clockLabel()}, eu estou ${npcActivityText(npc)}. É trabalho de verdade, ${hero}, a vila não anda sozinha.`,
                  `Sou ${p.job}: ${p.routine}. No fim do dia ainda sobra tempo para um café e uma boa conversa, como agora.`);
       if(has('onde voce mora','sua casa','mora onde'))
         return `Moro em ${p.home}. Casa simples, mas com vista para a vida da vila. E você, já entrou na sua Casa do Explorador? Fica do outro lado do rio, apertando E na porta.`;
@@ -2640,17 +2812,17 @@
     }
     function farmStage(f){
       if(!f) return 'empty';
-      const age=Date.now()-f.plantedAt;
-      if(age>=GROW_MS) return 'ready';
-      if(age>=GROW_MS*0.55) return 'growing';
-      if(age>=GROW_MS*0.25) return 'sprout';
+      const p=farmProgress(f);
+      if(p>=1) return 'ready';
+      if(p>=0.55) return 'growing';
+      if(p>=0.25) return 'sprout';
       return 'seed';
     }
     function farmInteract(i){
       const f=state.farm[i], st=farmStage(f), plot=FARM_PLOTS[i];
       if(st==='empty'){
         if(state.seeds<=0){ showToast('🌱 Sem sementes! Colha ou resolva missões para ganhar mais.'); SFX.wrong(); return; }
-        state.seeds--; state.farm[i]={plantedAt:Date.now(),watered:false};
+        state.seeds--; state.farm[i]={plantedAt:Date.now(),plantedTotal:state.totalHours||0,boost:0,watered:false};
         SFX.build(); spawnFloatingText(plot.x,plot.y-40,'🌱 Plantado!','#4ade80');
         showToast('🌱 Semente plantada! Regue para crescer mais rápido.');
       } else if(st==='ready'){
@@ -2658,12 +2830,12 @@
         SFX.win(); spawnFloatingText(plot.x,plot.y-40,'🌾 +2 colheitas p/ mochila','#fde047');
         showToast('🌾 Colheu 2 maços! Venda ou troque com os moradores (Zé paga melhor). +12 XP e +1 semente.');
       } else if(!f.watered){
-        f.watered=true; f.plantedAt-=GROW_MS*0.35;
+        f.watered=true; f.boost=(f.boost||0)+GROW_GAME_HOURS*0.35;
         SFX.coin(); spawnFloatingText(plot.x,plot.y-40,'💧 Regado!','#38bdf8');
         showToast('💧 Canteiro regado: vai crescer bem mais rápido.');
       } else {
-        const left=Math.max(1,Math.round((GROW_MS-(Date.now()-f.plantedAt))/1000));
-        showToast(`🌿 Crescendo... faltam ~${left}s para colher.`);
+        const leftH=Math.max(0.1,(1-farmProgress(f))*GROW_GAME_HOURS);
+        showToast(`🌿 Crescendo com o tempo da ilha... faltam ~${leftH.toFixed(1).replace('.',',')}h de jogo para colher (dormir também faz crescer).`);
         return;
       }
       saveState(); updateHUD();
@@ -2675,48 +2847,151 @@
       openInfoModal(`${a.emoji||'🐾'} ${a.name}`, `<p>${a.fact}</p><p class="mt-2 text-amber-300 font-bold">${first?'+8 XP por conhecer um novo animal da ilha!':`Você já conhece este vizinho. Animais conhecidos: ${state.metAnimals.length}/${ANIMALS.length}.`}</p>`);
     }
 
-    // ===== Relógio, ciclo dia/noite e dormir =====
+    // ===== Relógio, ciclo dia/noite intenso e dormir/cochilar =====
     let sleepAnim = null;
+    let lastPhaseName = null;
     function clockLabel(h = state.clockHour) {
       const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
       return String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
     }
-    function nightAmount(h = state.clockHour) {
-      // 0 = dia claro, 1 = noite fechada (anoitece 17h30-19h30, amanhece 5h30-7h30)
-      if (h >= 19.5 || h < 5.5) return 1;
-      if (h >= 17.5) return (h - 17.5) / 2;
-      if (h < 7.5) return 1 - (h - 5.5) / 2;
-      return 0;
+    function nightAmount(h = state.clockHour) { return darknessAt(h); }
+    function advanceClock(hours) {
+      if (!hours) return;
+      const prev = state.clockHour;
+      state.totalHours = (state.totalHours || 0) + hours;
+      state.clockHour = ((prev + hours) % 24 + 24) % 24;
+      if (prev + hours >= 24) state.dayCount = (state.dayCount || 1) + Math.floor((prev + hours) / 24);
+    }
+    function setClock(h, day) {
+      state.clockHour = ((h % 24) + 24) % 24;
+      if (day) state.dayCount = day;
+      state.totalHours = ((state.dayCount || 1) - 1) * 24 + state.clockHour;
+      lastPhaseName = phaseInfo().name;
+      lastClockMinute = -1; updateClockHUD(); snapNpcsToSchedule();
+    }
+    function shadowOffsetX(h = state.clockHour) {
+      // sombra curta ao meio-dia, comprida de manhã/tarde, some à noite
+      if (h < 6 || h > 18.5) return 0;
+      return Math.round((12.5 - h) * 2.2);
     }
     let lastClockMinute = -1;
     function updateClockHUD() {
       const minute = Math.floor(state.clockHour * 60);
       if (minute === lastClockMinute) return;
       lastClockMinute = minute;
+      const ph = phaseInfo();
       const el = document.getElementById('hudClock');
-      if (el) el.textContent = (nightAmount() > 0.55 ? '🌙 ' : nightAmount() > 0.1 ? '🌇 ' : '☀️ ') + clockLabel() + ' · Dia ' + (state.dayCount || 1);
+      if (el) el.textContent = `${ph.icon} ${clockLabel()} · ${ph.name} · Dia ${state.dayCount || 1}`;
+      if (lastPhaseName && lastPhaseName !== ph.name && state.setupDone && !sleepAnim) showToast(ph.msg);
+      lastPhaseName = ph.name;
     }
     function drawDayNightOverlay(timeSec) {
-      let n = nightAmount();
+      const h = state.clockHour;
+      let n = darknessAt(h);
       if (sleepAnim) n = Math.max(n, sleepAnim.dark);
-      if (n <= 0.02) return;
       ctx.save();
-      // entardecer alaranjado virando azul-noite
-      const dusk = n < 0.6 ? (0.6 - n) / 0.6 : 0;
-      ctx.fillStyle = `rgba(249,115,22,${(dusk * 0.16).toFixed(3)})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = `rgba(10,16,48,${(n * 0.52).toFixed(3)})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (n > 0.45) { // estrelas e lua
-        ctx.fillStyle = `rgba(255,255,255,${((n - 0.45) * 1.4).toFixed(3)})`;
-        for (let i = 0; i < 70; i++) {
+      // luz do céu por fase: amanhecer rosado, meio-dia claro, entardecer laranja, noite azul
+      const dawn = Math.max(0, 1 - Math.abs(h - 6.3) / 1.6);
+      const dusk = Math.max(0, 1 - Math.abs(h - 18.2) / 1.7);
+      const noon = Math.max(0, 1 - Math.abs(h - 12.3) / 3.2);
+      if (dawn > 0.03) { ctx.fillStyle = `rgba(244,114,182,${(dawn * 0.13).toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (dusk > 0.03) { ctx.fillStyle = `rgba(249,115,22,${(dusk * 0.20).toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (noon > 0.03 && n < 0.1) { ctx.fillStyle = `rgba(254,249,195,${(noon * 0.07).toFixed(3)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      if (n > 0.02) {
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, `rgba(8,13,42,${(n * 0.58).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(10,18,54,${(n * 0.44).toFixed(3)})`);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      // sol atravessando o céu de dia; lua e estrelas à noite
+      const skyY = 118;
+      if (h > 5.2 && h < 19.2) {
+        const t = (h - 5.2) / 14;
+        const sx = 60 + t * (canvas.width - 120);
+        const sy = skyY - Math.sin(t * Math.PI) * 52;
+        const warm = Math.max(dawn, dusk);
+        const glow = ctx.createRadialGradient(sx, sy, 4, sx, sy, 74);
+        glow.addColorStop(0, `rgba(254,240,138,${0.75 - n * 0.4})`);
+        glow.addColorStop(1, 'rgba(254,240,138,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, 74, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = warm > 0.4 ? '#fb923c' : '#fde047';
+        ctx.beginPath(); ctx.arc(sx, sy, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(sx - 6, sy - 6, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      if (n > 0.35) {
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 90; i++) {
           const sx = (i * 173.3) % canvas.width, sy = (i * 97.7) % (canvas.height * 0.55);
-          const tw = 0.6 + 0.4 * Math.sin(timeSec * 2 + i * 1.9);
-          ctx.globalAlpha = tw; ctx.beginPath(); ctx.arc(sx, sy, i % 5 === 0 ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
+          const tw = 0.5 + 0.5 * Math.sin(timeSec * 2 + i * 1.9);
+          ctx.globalAlpha = Math.min(1, (n - 0.35) * 1.6) * tw;
+          ctx.beginPath(); ctx.arc(sx, sy, i % 5 === 0 ? 2 : 1.2, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(canvas.width - 74, 128, 21, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(10,16,48,.92)'; ctx.beginPath(); ctx.arc(canvas.width - 64, 121, 18, 0, Math.PI * 2); ctx.fill();
+        const mt = ((h + 24 - 18.5) % 24) / 11.5; // lua cruza a noite
+        if (mt >= 0 && mt <= 1) {
+          const mx = 70 + mt * (canvas.width - 140);
+          const my = skyY - Math.sin(mt * Math.PI) * 46;
+          const mglow = ctx.createRadialGradient(mx, my, 4, mx, my, 58);
+          mglow.addColorStop(0, 'rgba(254,249,195,.5)'); mglow.addColorStop(1, 'rgba(254,249,195,0)');
+          ctx.fillStyle = mglow; ctx.beginPath(); ctx.arc(mx, my, 58, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(mx, my, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(30,41,82,.92)'; ctx.beginPath(); ctx.arc(mx + 10, my - 7, 17, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    // Luzes acesas à noite: janelas, lamparinas, fogueira, porto, estação
+    function drawNightLights(camX, camY, scale, timeSec) {
+      const n = darknessAt();
+      if (n < 0.18) return;
+      const flick = 0.9 + 0.1 * Math.sin(timeSec * 9) + 0.05 * Math.sin(timeSec * 23);
+      ctx.save();
+      const glowAt = (wx, wy, r, warm = '253,224,71') => {
+        const sx = (wx - camX) * scale, sy = (wy - camY) * scale;
+        if (sx < -r || sy < -r || sx > canvas.width + r || sy > canvas.height + r) return;
+        const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * scale);
+        g.addColorStop(0, `rgba(${warm},${(0.55 * n * flick).toFixed(3)})`);
+        g.addColorStop(0.35, `rgba(${warm},${(0.22 * n * flick).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${warm},0)`);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(254,249,195,${(0.9 * n).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(2.5, 4 * scale), 0, Math.PI * 2); ctx.fill();
+      };
+      if (state.map === 'island') {
+        glowAt(0.66*WORLD_W, 0.30*WORLD_H, 150, '251,146,60');           // fogueira viva
+        glowAt(HOUSE_DOOR.x - 40, HOUSE_DOOR.y - 46, 95);                  // janela da casa
+        glowAt(HOUSE_DOOR.x + 46, HOUSE_DOOR.y - 30, 70);
+        glowAt(SCHOOL_DOOR.x - 62, SCHOOL_DOOR.y - 58, 85);                // escola
+        glowAt(SCHOOL_DOOR.x + 62, SCHOOL_DOOR.y - 58, 85);
+        glowAt(BRIDGE.x - 108, BRIDGE.y - 26, 72);                         // lamparinas da ponte
+        glowAt(BRIDGE.x + 108, BRIDGE.y - 16, 72);
+        glowAt(FARM_PLOTS[1].x, FARM_PLOTS[0].y - 70, 66);                 // lamparina da horta
+        glowAt(0.575*WORLD_W, 0.835*WORLD_H, 92);                          // píer/porto
+        glowAt(0.605*WORLD_W, 0.30*WORLD_H, 64);                           // acampamento
+        glowAt(0.725*WORLD_W, 0.295*WORLD_H, 58);                          // cabana da Clara
+        glowAt(0.505*WORLD_W, 0.63*WORLD_H, 58);                           // casinha da Iara
+        glowAt(0.665*WORLD_W, 0.725*WORLD_H, 58);                          // casa do Raimundo
+        glowAt(0.805*WORLD_W, 0.475*WORLD_H, 58);                          // casa da Lúcia
+        glowAt(0.785*WORLD_W, 0.605*WORLD_H, 58);                          // oficina do Caio
+        // vagalumes no bosque e perto do rio
+        for (let i = 0; i < 26; i++) {
+          const fx = (0.16 + ((i * 37) % 55) / 100) * WORLD_W + Math.sin(timeSec * 0.9 + i * 2.4) * 26;
+          const fy = (0.34 + ((i * 53) % 42) / 100) * WORLD_H + Math.cos(timeSec * 1.2 + i * 1.7) * 18;
+          glowAt(fx, fy, 20, '190,242,100');
+        }
+      } else if (state.map === 'world') {
+        [[0.16,0.74],[0.28,0.76],[0.36,0.72],[0.345,0.74],[0.175,0.815]].forEach(pt => glowAt(pt[0]*WORLD_W, pt[1]*WORLD_H - 30, 78));
+        glowAt(0.50*WORLD_W, 0.52*WORLD_H, 110);                          // estação
+        glowAt(0.32*WORLD_W, 0.66*WORLD_H, 74);                           // feira (lamparina)
+        glowAt(0.87*WORLD_W, 0.80*WORLD_H, 96);                           // porto
+        glowAt(0.48*WORLD_W, 0.51*WORLD_H, 130, '251,146,60');            // fogueira da vila
+      } else {
+        // interior à noite: luz quente da lamparina/fogão
+        const g = ctx.createRadialGradient(canvas.width/2, canvas.height*0.42, 30, canvas.width/2, canvas.height*0.42, canvas.width*0.62);
+        g.addColorStop(0, `rgba(253,224,71,${(0.20 * n * flick).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.restore();
     }
@@ -2728,9 +3003,9 @@
       const clockEl = document.getElementById('sleepClock');
       const textEl = document.getElementById('sleepText');
       const startHour = state.clockHour;
-      // dorme até as 7h do dia seguinte, passando pela noite
-      let target = 7; if (startHour < 7) target = 7; else target = 24 + 7;
-      sleepAnim = { dark: nightAmount(), t0: performance.now(), dur: 4200, startHour, target };
+      const isNap = startHour >= 7 && startHour < 19; // de dia: cochilo de 2h; à noite: dorme até amanhecer
+      const target = isNap ? startHour + 2 : (startHour < 7 ? 7 : 24 + 7);
+      sleepAnim = { dark: darknessAt(), t0: performance.now(), dur: isNap ? 2600 : 4200, startHour, target, isNap };
       overlay.style.display = 'flex'; overlay.style.opacity = '0';
       SFX.open();
       const step = () => {
@@ -2739,20 +3014,29 @@
         const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         const hour = sleepAnim.startHour + (sleepAnim.target - sleepAnim.startHour) * eased;
         state.clockHour = hour % 24;
-        // escurece no começo, clareia no fim (amanhecer)
         sleepAnim.dark = k < 0.35 ? k / 0.35 : k > 0.78 ? Math.max(0, 1 - (k - 0.78) / 0.22) : 1;
         overlay.style.opacity = String(Math.min(1, sleepAnim.dark * 1.15));
-        clockEl.textContent = clockLabel();
-        textEl.textContent = k < 0.35 ? '🌇 Anoitecendo... o explorador deita na cama'
-          : k < 0.78 ? '🌙 Noite na ilha... contando o tempo, zzz'
-          : '🌅 Amanhecendo... um novo dia de exploração!';
+        clockEl.textContent = clockLabel() + ' · ' + phaseInfo().name;
+        textEl.textContent = sleepAnim.isNap
+          ? (k < 0.5 ? '😴 Cochilando um pouco... o tempo passa na ilha' : '🌤️ Acordando do cochilo, descansado!')
+          : (k < 0.35 ? '🌇 Anoitecendo... o explorador deita na cama'
+            : k < 0.78 ? '🌙 Noite na ilha... moradores dormindo, coruja de ronda, zzz'
+            : '🌅 Amanhecendo... um novo dia de exploração!');
         lastClockMinute = -1; updateClockHUD();
         if (k < 1) { requestAnimationFrame(step); return; }
-        state.clockHour = 7; state.dayCount = (state.dayCount || 1) + 1;
+        const sleptHours = sleepAnim.target - sleepAnim.startHour;
+        const wasNap = sleepAnim.isNap;
+        state.totalHours = (state.totalHours || 0) + sleptHours;
+        state.clockHour = sleepAnim.target % 24;
+        if (!wasNap) state.dayCount = (state.dayCount || 1) + (sleepAnim.startHour >= 7 ? 1 : 0);
         sleepAnim = null; overlay.style.display = 'none';
-        if (canReward) { state.restedAt = now; state.xp += 10;
-          spawnFloatingText(ROOM.x + 196, ROOM.y + 270, '🌅 +10 XP', '#fda4af'); SFX.win(); }
-        showToast('🌅 Amanheceu! Dia ' + state.dayCount + ' na Ilha do Explorador.' + (canReward ? ' Você acordou renovado: +10 XP' : ''));
+        snapNpcsToSchedule(); // moradores acordam/voltam aos lugares da nova hora
+        const reward = wasNap ? 4 : 10;
+        if (canReward) { state.restedAt = now; state.xp += reward;
+          spawnFloatingText(ROOM.x + 196, ROOM.y + 270, `${wasNap ? '😴' : '🌅'} +${reward} XP`, '#fda4af'); SFX.win(); }
+        showToast(wasNap
+          ? `😴 Cochilo bom! Agora são ${clockLabel()} (${phaseInfo().name.toLowerCase()}). A horta cresceu enquanto você descansava.`
+          : `🌅 Amanheceu! Dia ${state.dayCount} na Ilha do Explorador, moradores acordando.` + (canReward ? ' Você acordou renovado: +10 XP' : ''));
         saveState(); updateHUD(); lastClockMinute = -1; updateClockHUD();
       };
       requestAnimationFrame(step);
@@ -2838,7 +3122,7 @@
           const label=st==='empty'?`Plantar no canteiro ${i+1} (🌱 ${state.seeds})`:st==='ready'?`Colher canteiro ${i+1} 🌾`:state.farm[i].watered?`Ver canteiro ${i+1} 🌿`:`Regar canteiro ${i+1} 💧`;
           list.push({id:'farm_'+i,label,x:plot.x,y:plot.y,radius:80,onInteract:()=>farmInteract(i)});
         });
-        ANIMALS.forEach(a=>list.push({id:'animal_'+a.id,label:`Conhecer ${a.name}`,x:a.currX,y:a.currY,radius:85,onInteract:()=>animalInteract(a)}));
+        ANIMALS.filter(a=>animalActive(a)).forEach(a=>list.push({id:'animal_'+a.id,label:`Conhecer ${a.name}`,x:a.currX,y:a.currY,radius:85,onInteract:()=>animalInteract(a)}));
       } else if(state.map==='cave'){
         list.push({id:'cave_exit',label:'Sair da caverna',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
         CAVE_CRYSTALS.forEach((pos,i)=>{
@@ -2855,7 +3139,7 @@
           onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
-        list.push({id:'house_bed',label:'Deitar na cama e dormir 🌙',x:ROOM.x+196,y:ROOM.y+360,radius:110,onInteract:sleepInBed});
+        list.push({id:'house_bed',label:(state.clockHour>=7&&state.clockHour<19)?'Cochilar 2 horas 😴':'Deitar na cama e dormir até amanhecer 🌙',x:ROOM.x+196,y:ROOM.y+360,radius:110,onInteract:sleepInBed});
         list.push({id:'house_map',label:'Abrir os mapas na mesa 🗺️',x:ROOM.x+844,y:ROOM.y+340,radius:115,onInteract:openMapTable});
         list.push({id:'house_stove',label:'Cozinhar com a colheita',x:ROOM.x+520,y:ROOM.y+350,radius:105,
           onInteract:()=>{ const fs=farmStatus(); openInfoModal('🍲 Fogão da Casa',`<p>Panela no fogo com o que a horta e o rio deram.</p><p class="mt-2">Sua horta agora: <strong>${fs.ready}</strong> canteiros prontos, <strong>${fs.growing}</strong> crescendo, <strong>${state.seeds}</strong> sementes guardadas.</p>`); }});
@@ -2865,8 +3149,16 @@
     function updateExpansion(dt,timeSec){
       ANIMALS.forEach((a,i)=>{
         const prevX=a.currX, prevY=a.currY;
-        a.currX=a.homeX+Math.sin(timeSec*a.sp+i*1.9)*a.rx;
-        a.currY=a.homeY+Math.cos(timeSec*a.sp*0.8+i*2.3)*a.ry;
+        if (!animalActive(a)) {
+          // fora do seu horário: volta ao ninho/toca e some de cena
+          const dx=a.homeX-prevX, dy=a.homeY-prevY, d=Math.hypot(dx,dy);
+          const st=Math.min(d, 60*dt);
+          a.currX=d>0.5?prevX+dx/d*st:a.homeX;
+          a.currY=d>0.5?prevY+dy/d*st:a.homeY;
+        } else {
+          a.currX=a.homeX+Math.sin(timeSec*a.sp+i*1.9)*a.rx;
+          a.currY=a.homeY+Math.cos(timeSec*a.sp*0.8+i*2.3)*a.ry;
+        }
         const vx=dt>0?(a.currX-prevX)/dt:0, vy=dt>0?(a.currY-prevY)/dt:0;
         const spd=Math.hypot(vx,vy);
         if(Math.abs(vx)>2) a.facing=vx>0?1:-1;
@@ -2883,7 +3175,8 @@
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const path of [RIVER_PATH, RIVER_PATH_NE]) {
         // véu de água viva
-        ctx.strokeStyle = 'rgba(56,189,248,.13)'; ctx.lineWidth = 42;
+        const tide = 1 + 0.16 * Math.sin((state.totalHours||0) * Math.PI / 6); // maré sobe e desce com as horas
+        ctx.strokeStyle = `rgba(56,189,248,${(0.10 + 0.10 * sunAmount()).toFixed(3)})`; ctx.lineWidth = 28 * tide;
         ctx.beginPath();
         path.forEach((pt, i) => { const X = pt[0] * WORLD_W, Y = pt[1] * WORLD_H; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
         ctx.stroke();
@@ -2896,18 +3189,18 @@
         ctx.strokeStyle = 'rgba(125,211,252,.55)'; ctx.lineWidth = 3;
         ctx.setLineDash([16, 44]); ctx.lineDashOffset = -timeSec * 60 + 30;
         ctx.beginPath();
-        path.forEach((pt, i) => { const X = pt[0] * WORLD_W + 14, Y = pt[1] * WORLD_H + 8; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+        path.forEach((pt, i) => { const X = pt[0] * WORLD_W + 7, Y = pt[1] * WORLD_H + 4; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
         ctx.stroke();
         ctx.setLineDash([]);
       }
       // brilhos/reflexos na lagoa e pedras na margem
       for (let i = 0; i < 10; i++) {
-        const gx = (0.545 + (i % 5) * 0.026) * WORLD_W, gy = (0.455 + Math.floor(i / 5) * 0.04) * WORLD_H;
-        const tw = 0.35 + 0.3 * Math.sin(timeSec * 2.4 + i * 1.7);
+        const gx = (0.545 + (i % 5) * 0.026) * WORLD_W, gy = (0.485 + Math.floor(i / 5) * 0.04) * WORLD_H;
+        const tw = (0.18 + 0.5 * sunAmount() + 0.22 * darknessAt()) * (0.6 + 0.4 * Math.sin(timeSec * 2.4 + i * 1.7)); // brilho do sol de dia, da lua à noite
         ctx.strokeStyle = `rgba(255,255,255,${Math.max(0.08, tw)})`; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(gx - 16, gy); ctx.quadraticCurveTo(gx, gy - 5, gx + 16, gy); ctx.stroke();
       }
-      [[0.475,0.435],[0.70,0.445],[0.555,0.535],[0.755,0.585],[0.415,0.40]].forEach(pt => {
+      [[0.475,0.435],[0.555,0.56],[0.735,0.60],[0.415,0.40]].forEach(pt => {
         const X = pt[0] * WORLD_W, Y = pt[1] * WORLD_H;
         ctx.fillStyle = '#8a8f7a'; ctx.beginPath(); ctx.ellipse(X, Y, 26, 15, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#b7bda6'; ctx.beginPath(); ctx.ellipse(X - 6, Y - 5, 15, 8, -0.4, 0, Math.PI * 2); ctx.fill();
@@ -3421,14 +3714,14 @@
               ctx.fillText('✨',plot.x-46,plot.y-34+Math.sin(timeSec*3+i)*2);
               ctx.fillText('✨',plot.x+46,plot.y-28+Math.cos(timeSec*3+i)*2); }
             if(st!=='ready'&&state.farm[i]){
-              const pct=Math.min(100,Math.round((Date.now()-state.farm[i].plantedAt)/GROW_MS*100));
+              const pct=Math.min(100,Math.round(farmProgress(state.farm[i])*100));
               ctx.fillStyle='rgba(15,23,42,.85)';ctx.beginPath();ctx.roundRect(plot.x-34,plot.y+18,68,12,6);ctx.fill();
               ctx.fillStyle='#4ade80';ctx.beginPath();ctx.roundRect(plot.x-32,plot.y+20,64*pct/100,8,4);ctx.fill();
             }
             ctx.restore();
           }});
         });
-        ANIMALS.forEach(a=>{
+        ANIMALS.filter(a=>animalActive(a)).forEach(a=>{
           drawables.push({y:a.currY,draw:()=>{
             const phase=a.animTime||0, amp=a.walkAmp||0;
             if(a.img){
@@ -3483,8 +3776,8 @@
         FARM_PLOTS.forEach(pl=>ctx.fillRect(mx+mw*pl.x/WORLD_W-2,my+mh*pl.y/WORLD_H-2,4,4));
       }
       const dot=(px,py,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(mx+mw*px/WORLD_W,my+mh*py/WORLD_H,r,0,Math.PI*2);ctx.fill();};
-      NPCS.filter(n=>n.map===state.map).forEach(n=>dot(n.currX??n.baseX,n.currY??n.baseY,'#fda4af',2.5));
-      if(state.map==='island') ANIMALS.forEach(a=>dot(a.currX,a.currY,'#a7f3d0',2.5));
+      NPCS.filter(n=>npcVisible(n)).forEach(n=>dot(n.currX??n.baseX,n.currY??n.baseY,'#fda4af',2.5));
+      if(state.map==='island') ANIMALS.filter(a=>animalActive(a)).forEach(a=>dot(a.currX,a.currY,'#a7f3d0',2.5));
       dot(player.x,player.y,'#ffffff',4);
       ctx.strokeStyle='#f59e0b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx+mw*player.x/WORLD_W,my+mh*player.y/WORLD_H,6,0,Math.PI*2);ctx.stroke();
       ctx.restore();
@@ -3598,13 +3891,16 @@
         <div style="border:1px solid rgba(251,191,36,.35);border-radius:14px;padding:10px;margin-top:8px;background:rgba(2,6,23,.55)">
           <div style="font-weight:800;color:#fde68a">${a.turma} · ${a.bim} — ${a.title} ${done.includes(a.id) ? '✅' : ''}</div>
           <p style="margin-top:4px">${a.desc}</p>
-          ${a.type === 'jogo' && !done.includes(a.id) ? `<div style="margin-top:8px;font-weight:700">${a.quiz.q}</div>
+          ${a.type === 'jogo' && !done.includes(a.id) && professorPresent() ? `<div style="margin-top:8px;font-weight:700">${a.quiz.q}</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${a.quiz.opts.map((o,i)=>`<button data-school-quiz="${a.id}:${i}" style="background:#1e293b;color:#fde68a;border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:7px 10px;font-weight:700">${o}</button>`).join('')}</div>` : ''}
           ${a.type === 'caderno' ? '<p style="margin-top:6px;color:#93c5fd">📓 Faça no caderno e peça ao Professor Andrei para fotografar no Painel do Professor Andrei.</p>' : ''}
         </div>`).join('');
       const deliveredNow = deliveriesFor(current.id);
       openInfoModal('🏫 Sala de Escola — Atividades do Professor Andrei',
-        `<p>📌 <strong>Atividade atual no quadro:</strong> ${escHtml(current.title)} (${escHtml(current.turma)} · ${escHtml(current.bim)}) — ✅ ${deliveredNow.length} já entregaram${deliveredNow.length ? ': ' + deliveredNow.map(d => escHtml(d.student)).join(', ') : ''}.</p>
+        `${professorPresent()
+          ? `<p style="color:#4ade80;font-weight:800">👨‍🏫 Aula acontecendo agora (${clockLabel()} · ${phaseInfo().name.toLowerCase()}): o Professor Andrei está na sala.</p>`
+          : `<p style="color:#c7d2fe;font-weight:800">🌙 Fora do horário de aula (${clockLabel()} · ${phaseInfo().name.toLowerCase()}): o Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}. Você pode ler as atividades e fazer no caderno.</p>`}
+         <p style="margin-top:6px">📌 <strong>Atividade atual no quadro:</strong> ${escHtml(current.title)} (${escHtml(current.turma)} · ${escHtml(current.bim)}) — ✅ ${deliveredNow.length} já entregaram${deliveredNow.length ? ': ' + deliveredNow.map(d => escHtml(d.student)).join(', ') : ''}.</p>
          <p style="margin-top:6px">O Professor Andrei passa as atividades aqui. Tarefa de caderno vale <strong>nota de 0 a 8</strong>, com moedas e XP proporcionais à nota. Toque no quadro para ver a atividade completa. Só o Professor Andrei marca quem entregou.</p>${cards}`);
       document.querySelectorAll('[data-school-quiz]').forEach(btn => btn.addEventListener('click', () => {
         const [id, idx] = btn.dataset.schoolQuiz.split(':');
@@ -3906,8 +4202,11 @@
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(X + W / 2 - 52, Y + 252, 104, 30, 5); ctx.fill();
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
       drawBadge(X + W / 2, Y + 382, '👨‍🏫 Mesa do Professor Andrei — ver atividades (E)', 'rgba(146,64,14,.94)');
-      // Professor Andrei (homem) de corpo inteiro ao lado da mesa, pernas visíveis
-      const profImg = imgs[GQ_IMG[48]];
+      // Professor Andrei (homem) só em horário de aula; fora dele, sala vazia com aviso
+      if (!professorPresent()) {
+        drawBadge(X + W / 2 + 214, Y + 250, `🌙 Professor Andrei volta às ${state.clockHour < 7 ? '07:00' : state.clockHour < 13 ? '13:00' : '07:00 de amanhã'}`, 'rgba(30,27,75,.95)');
+      }
+      const profImg = professorPresent() ? imgs[GQ_IMG[48]] : null;
       if (profImg && profImg.complete && profImg.naturalWidth > 0) {
         const ph = 212, pw = ph * profImg.naturalWidth / profImg.naturalHeight;
         const profX = X + W / 2 + 214, profFeet = Y + 356;
@@ -3998,7 +4297,8 @@
       drawBadge(ROOM_CX + 190, Y + H - 58, '🚪 Sair da escola', 'rgba(5,150,105,.95)');
     }
 
-    window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,
+    snapNpcsToSchedule();
+    window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,phaseInfo,darknessAt,setClock,advanceClock,npcSchedule,npcVisible,animalActive,commerceOpen,professorPresent,nextTrain,clockLabel,resolveCollisions,riverDistance,bridgeCorridor,BRIDGE_CORRIDORS,RIVER_PATH_NE,
       switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,openSchoolBoard,currentActivity,deliveriesFor,registerDelivery,walkPose,drawWalkSprite,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
 
 
@@ -4203,6 +4503,7 @@
       return offers[npc.id]||{give:3,get:'seeds',n:4,label:'3 colheitas → 4 sementes 🌱'};
     }
     function doTrade(npc,kind){
+      if (!commerceOpen()) { showToast('🌙 Comércio fechado à noite — volte amanhã cedo, a partir das 06:00.'); SFX.wrong(); return; }
       const price=tradePrice(npc), offer=tradeOffer(npc);
       if(kind==='sell1'||kind==='sellAll'){
         const n=kind==='sell1'?1:(state.produce||0);
@@ -4226,6 +4527,10 @@
     }
     function renderNpcTrade(npc){
       const el=document.getElementById('npcTrade'); if(!el||!npc) return;
+      if (!commerceOpen()) {
+        el.innerHTML=`<div style="background:rgba(30,27,75,.85);border:1px solid rgba(165,180,252,.45);border-radius:14px;padding:9px 11px;font-size:12px;color:#c7d2fe;font-weight:700">🌙 Comércio fechado (${clockLabel()} · ${phaseInfo().name.toLowerCase()}). ${npc.name} só negocia de dia, das 06:00 às 19:00. Volte amanhã cedo!</div>`;
+        return;
+      }
       const price=tradePrice(npc), offer=tradeOffer(npc);
       const btn='background:rgba(6,78,59,.95);color:#a7f3d0;border:1px solid rgba(52,211,153,.55);border-radius:11px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer';
       el.innerHTML=`<div style="background:rgba(2,44,34,.75);border:1px solid rgba(52,211,153,.4);border-radius:14px;padding:9px 11px">
@@ -4390,7 +4695,6 @@
     window.__GQ__.openEquipModal=openEquipModal;
     window.__GQ__.openMapTable=openMapTable;
     window.__GQ__.sleepInBed=sleepInBed;
-    window.__GQ__.clockLabel=clockLabel;
     window.__GQ__.nightAmount=nightAmount;
     window.__GQ__.WELL=WELL;
     window.__GQ__.getSleepAnim=()=>sleepAnim;
