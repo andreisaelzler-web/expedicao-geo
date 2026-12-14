@@ -125,6 +125,23 @@
     </div>
   </header>
 
+  <!-- Bússola sempre visível + coordenada atual -->
+  <button id="compassBox" title="Bússola e coordenadas — toque para abrir os mapas" style="position:fixed;top:118px;right:8px;z-index:21;width:72px;padding:5px 4px 4px;border-radius:16px;background:rgba(15,23,42,.86);border:1px solid rgba(251,191,36,.55);color:#fde68a;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer">
+    <span style="position:relative;display:block;width:46px;height:46px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#fef3c7 0 58%,#d97706 60% 100%);border:2px solid #92400e">
+      <span style="position:absolute;top:1px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;color:#b91c1c">N</span>
+      <span style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;color:#78350f">S</span>
+      <span style="position:absolute;left:3px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;color:#78350f">O</span>
+      <span style="position:absolute;right:3px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;color:#78350f">L</span>
+      <span id="compassNeedle" style="position:absolute;inset:5px;transition:transform .18s linear">
+        <span style="position:absolute;left:50%;top:0;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:17px solid #dc2626"></span>
+        <span style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:17px solid #334155"></span>
+      </span>
+      <span style="position:absolute;left:50%;top:50%;width:8px;height:8px;transform:translate(-50%,-50%);border-radius:50%;background:#92400e;border:1px solid #fef3c7"></span>
+    </span>
+    <span id="coordLabel" style="display:block;font-size:11px;font-weight:900;margin-top:2px">E3 · N</span>
+  </button>
+  <div id="missionChip" style="position:fixed;top:198px;right:8px;z-index:21;max-width:190px;display:none;padding:7px 9px;border-radius:14px;background:rgba(15,23,42,.88);border:1px solid rgba(251,191,36,.5);color:#fef3c7;font-size:11.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.45)"></div>
+
   <!-- Location Toast -->
   <div id="zoneToast" class="fixed top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-300 opacity-0">
     <div class="glass px-4 py-1.5 rounded-full text-xs font-semibold text-amber-200 shadow-lg flex items-center gap-2">
@@ -660,7 +677,9 @@
       sceneryAt: {},
       clockHour: 8.5,
       dayCount: 1,
-      totalHours: 8.5
+      totalHours: 8.5,
+      continentId: 'america_sul', visitedContinents: [], lostFound: {},
+      hotCold: null, coordMission: null, npcHouseId: null, caveCrystalAt: {}
     };
 
     function loadState() {
@@ -678,6 +697,10 @@
         if (typeof state.clockHour !== 'number') state.clockHour = 8.5;
         if (typeof state.dayCount !== 'number') state.dayCount = 1;
         if (typeof state.totalHours !== 'number') state.totalHours = (state.dayCount - 1) * 24 + state.clockHour;
+        if (!Array.isArray(state.visitedContinents)) state.visitedContinents = [];
+        if (!state.lostFound) state.lostFound = {};
+        if (!state.caveCrystalAt) state.caveCrystalAt = {};
+        if (!state.continentId) state.continentId = 'america_sul';
       } catch (e) {}
     }
 
@@ -1076,6 +1099,7 @@
       }, 2800);
     }
 
+    function isRoomMap(m){ return ['cave','house','school','observatory','npchouse','continent'].includes(m||state.map); }
     function updateHUD() {
       const team = getTeam();
       document.getElementById('hudMascotImg').src = team.mascotImg;
@@ -1097,8 +1121,8 @@
 
       const swLabel = document.getElementById('mapSwitchLabel');
       const swIcon = document.getElementById('mapSwitchIcon');
-      if (state.map === 'cave' || state.map === 'house' || state.map === 'school') {
-        swLabel.textContent = state.map === 'cave' ? 'Sair da Caverna' : 'Sair de Casa';
+      if (isRoomMap()) {
+        swLabel.textContent = state.map === 'cave' ? 'Sair da Caverna' : state.map === 'observatory' ? 'Sair do Observatório' : state.map === 'continent' ? 'Voltar à Ilha' : state.map === 'npchouse' ? 'Sair da Casa' : state.map === 'school' ? 'Sair da Escola' : 'Sair de Casa';
         swIcon.textContent = '🚪';
       } else if (state.map === 'island') {
         swLabel.textContent = 'Ir ao Continente';
@@ -1383,11 +1407,11 @@
 
     // --- Collision Circles (Base-only!) ---
     function resolveCollisions(nx, ny) {
-      if (state.map === 'cave' || state.map === 'house' || state.map === 'school') {
+      if (isRoomMap()) {
         nx = Math.max(ROOM.x + 56, Math.min(ROOM.x + ROOM.w - 56, nx));
         ny = Math.max(ROOM.y + 196, Math.min(ROOM.y + ROOM.h - 36, ny));
         // móveis/obstáculos sólidos: o boneco não atravessa cama, fogão, mesa...
-        const solids = state.map === 'school' ? [
+        const solids = state.map === 'continent' ? [[ROOM_CX-70,ROOM.y+250,140,70]] : state.map === 'observatory' ? [[ROOM_CX-60,ROOM.y+392,120,70]] : state.map === 'npchouse' ? [[ROOM.x+72,ROOM.y+470,230,118]] : state.map === 'school' ? [
           [ROOM_CX-180,ROOM.y+270,360,80],
           [ROOM.x+98,ROOM.y+444,144,60],[ROOM.x+328,ROOM.y+444,144,60],[ROOM.x+568,ROOM.y+444,144,60],[ROOM.x+798,ROOM.y+444,144,60],
           [ROOM.x+98,ROOM.y+574,144,60],[ROOM.x+328,ROOM.y+574,144,60],[ROOM.x+568,ROOM.y+574,144,60],[ROOM.x+798,ROOM.y+574,144,60]
@@ -1629,7 +1653,7 @@
     function getCamera() {
       const viewW = canvas.width;
       const viewH = canvas.height;
-      const interior = state.map === 'cave' || state.map === 'house' || state.map === 'school';
+      const interior = isRoomMap();
       if (interior) {
         // Perto o bastante para o personagem ficar grande e legível no celular.
         const scale = viewW < 640 ? 0.82 : 0.92;
@@ -1660,7 +1684,7 @@
       ctx.scale(scale, scale);
       ctx.translate(-camX, -camY);
 
-      if (state.map === 'cave' || state.map === 'house' || state.map === 'school') {
+      if (isRoomMap()) {
         drawInteriorGround(timeSec);
       } else {
         const bgImg = imgs[state.map === 'island' ? GQ_IMG[35] : GQ_IMG[36]];
@@ -1810,7 +1834,7 @@
       // Hero (Bigger & Clearer!)
       drawables.push({
         y: player.y,
-        draw: () => { const interior = state.map==='cave'||state.map==='house'||state.map==='school'; const hw = interior?126:104, hh = interior?158:130;
+        draw: () => { const interior = isRoomMap(); const hw = interior?126:104, hh = interior?158:130;
           const eq = state.equipped || [];
           const fullKit = eq.includes('capa') && eq.includes('mochila') && eq.length >= 4;
           const variant = fullKit ? imgs[GQ_IMG[eq.includes('cajado') ? 53 : 52]] : null;
@@ -1983,14 +2007,14 @@
 
     function drawBadge(x, y, text, bg) {
       ctx.save();
-      ctx.font = (state.map==='cave'||state.map==='house'||state.map==='school') ? '700 15px sans-serif' : '700 12px sans-serif';
+      ctx.font = (isRoomMap()) ? '700 15px sans-serif' : '700 12px sans-serif';
       const tw = ctx.measureText(text).width;
       const pw = tw + 16;
       ctx.fillStyle = bg;
       ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      const bh=(state.map==='cave'||state.map==='house'||state.map==='school')?26:22; ctx.roundRect(x - pw / 2, y - bh/2, pw, bh, bh/2);
+      const bh=(isRoomMap())?26:22; ctx.roundRect(x - pw / 2, y - bh/2, pw, bh, bh/2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#f8fafc';
@@ -2494,7 +2518,9 @@
       });
       document.getElementById('btnCloseNpcDialog').addEventListener('click', closeNpcDialog);
       document.getElementById('btnMapSwitch').addEventListener('click', () => {
-        if (state.map === 'cave' || state.map === 'house' || state.map === 'school') exitInterior();
+        if (state.map === 'continent') returnToIsland('hud');
+        else if (state.map === 'npchouse') exitNpcHouse();
+        else if (isRoomMap()) exitInterior();
         else switchMap(state.map === 'island' ? 'world' : 'island');
       });
       document.getElementById('btnOpenBuild').addEventListener('click', openBuildModal);
@@ -2511,6 +2537,7 @@
         );
       });
 
+      document.getElementById('compassBox').addEventListener('click', () => openMapTable());
       document.getElementById('btnZoom').addEventListener('click', () => {
         state.zoomClose = !state.zoomClose;
         saveState();
@@ -2623,7 +2650,7 @@
           setupDone: false,
           soundOn: true,
           zoomClose: true,
-          seeds: 6, farm: [null,null,null,null,null,null], metAnimals: [], npcMemory: {}, restedAt: 0, caveCrystals: [], produce: 0, pickedHouse: [], sceneryAt: {}, clockHour: 8.5, dayCount: 1, totalHours: 8.5
+          seeds: 6, farm: [null,null,null,null,null,null], metAnimals: [], npcMemory: {}, restedAt: 0, caveCrystals: [], produce: 0, pickedHouse: [], sceneryAt: {}, clockHour: 8.5, dayCount: 1, totalHours: 8.5, continentId:'america_sul', visitedContinents:[], lostFound:{}, hotCold:null, coordMission:null, npcHouseId:null, caveCrystalAt:{}
         };
         closeModal('modalInfo');
         updateHUD();
@@ -2656,6 +2683,9 @@
       if(state.map==='cave') return '🕳️ Caverna dos Cristais';
       if(state.map==='house') return '🏠 Casa do Explorador';
       if(state.map==='school') return '🏫 Sala de Escola';
+      if(state.map==='observatory') return '🔭 Observatório Astral';
+      if(state.map==='npchouse'){ const hh=npcHouseById(state.npcHouseId); return '🏠 '+(hh?hh.title:'Casa do morador'); }
+      if(state.map==='continent'){ const c=currentContinent(); return c.emoji+' '+c.name; }
       if(state.map==='world') return '🗺️ Continente da Geografia';
       const x=player.x/WORLD_W, y=player.y/WORLD_H;
       if(Math.abs(player.x-BRIDGE.x)<BRIDGE.w/2 && Math.abs(player.y-BRIDGE.y)<BRIDGE.h/2) return '🌉 Ponte sobre o Rio';
@@ -2799,12 +2829,13 @@
       state.map=kind;
       player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-92; player.target=null;
       SFX.open(); saveState(); updateHUD();
-      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do Professor Andrei (E)':'🏠 Casa do Explorador — descanse na cama');
+      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore, colete cristais e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do Professor Andrei (E)':kind==='observatory'?'🔭 Observatório Astral — use o telescópio (E)':'🏠 Casa do Explorador — descanse na cama');
     }
     function exitInterior(){
       const was=state.map;
       state.map='island';
       if(was==='cave'){ player.x=CAVE_ENTRANCE.x; player.y=CAVE_ENTRANCE.y+110; }
+      else if(was==='observatory'){ player.x=OBS_DOOR.x; player.y=OBS_DOOR.y+80; }
       else if(was==='school'){ player.x=SCHOOL_DOOR.x; player.y=SCHOOL_DOOR.y+110; }
       else { player.x=HOUSE_DOOR.x; player.y=HOUSE_DOOR.y+90; }
       player.target=null; SFX.open(); saveState(); updateHUD();
@@ -3042,72 +3073,107 @@
       requestAnimationFrame(step);
     }
     // ===== Mesa de mapas: tela de mapas RPG navegável =====
+    // ===== Mesa de mapas fiel: ilha nas posições reais + mapa-múndi clicável =====
     function openMapTable() {
       SFX.open();
-      const islandSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa da Ilha do Explorador">
-        <defs><radialGradient id="sea" cx="50%" cy="45%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
-        <linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="60%" stop-color="#86efac"/><stop offset="100%" stop-color="#4ade80"/></linearGradient></defs>
-        <rect width="640" height="400" fill="url(#sea)"/>
-        <path d="M70 210 Q60 110 170 78 Q300 38 430 66 Q560 92 578 190 Q592 300 470 342 Q330 388 196 352 Q82 322 70 210Z" fill="url(#land)" stroke="#a16207" stroke-width="5"/>
-        <path d="M70 210 Q60 110 170 78 Q300 38 430 66 Q560 92 578 190 Q592 300 470 342 Q330 388 196 352 Q82 322 70 210Z" fill="none" stroke="#fef3c7" stroke-width="10" stroke-dasharray="3 14" opacity=".8"/>
-        <path d="M205 105 Q265 150 330 185 Q400 222 455 300" fill="none" stroke="#0284c7" stroke-width="17" stroke-linecap="round"/>
-        <path d="M205 105 Q265 150 330 185 Q400 222 455 300" fill="none" stroke="#e0f2fe" stroke-width="4" stroke-dasharray="12 16" stroke-linecap="round"/>
-        <ellipse cx="352" cy="198" rx="52" ry="27" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
-        <g stroke="#92400e" stroke-width="5" stroke-linecap="round"><path d="M382 226 L452 252"/><path d="M390 214 L460 240"/></g>
-        <g fill="#b45309"><rect x="392" y="216" width="58" height="24" rx="4" transform="rotate(20 421 228)"/></g>
-        <text x="428" y="270" font-size="15" font-weight="800" fill="#78350f" text-anchor="middle">Ponte do Rio</text>
-        <text x="160" y="130" font-size="24">🕳️</text><text x="160" y="156" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Caverna</text>
-        <text x="190" y="300" font-size="24">🏠</text><text x="190" y="326" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Casa</text>
-        <text x="330" y="300" font-size="24">🌾</text><text x="330" y="326" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Horta</text>
-        <text x="500" y="150" font-size="26">🏫</text><text x="500" y="178" font-size="15" font-weight="800" fill="#14532d" text-anchor="middle">Escola antiga</text>
-        <text x="520" y="285" font-size="24">⛵</text><text x="520" y="311" font-size="15" font-weight="800" fill="#075985" text-anchor="middle">Porto</text>
-        <text x="352" y="205" font-size="15" font-weight="800" fill="#075985" text-anchor="middle">Lagoa</text>
-        <path d="M190 292 Q300 250 420 238 Q470 205 496 168" fill="none" stroke="#92400e" stroke-width="4" stroke-dasharray="9 8"/>
-        <text x="500" y="132" font-size="22" fill="#dc2626" font-weight="900">✕</text>
-        <g transform="translate(578 62)"><circle r="34" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
-        <path d="M0 -30 L7 0 L0 30 L-7 0Z" fill="#dc2626"/><path d="M-30 0 L0 -7 L30 0 L0 7Z" fill="#d97706"/>
-        <text y="-40" font-size="17" font-weight="900" fill="#78350f" text-anchor="middle">N</text></g>
-        <g font-size="13" font-weight="700" fill="#78350f"><rect x="42" y="356" width="180" height="30" rx="8" fill="#fef3c7" stroke="#92400e"/>
-        <path d="M58 371 H202" stroke="#78350f" stroke-width="5"/><path d="M58 363 V379 M130 363 V379 M202 363 V379" stroke="#78350f" stroke-width="4"/>
-        <text x="58" y="352">0</text><text x="118" y="352">500 m</text><text x="188" y="352">1 km</text></g>
+      const W = 640, H = 400;
+      const px = fx => Math.round(fx * W), py = fy => Math.round(fy * H);
+      const riverPts = RIVER_PATH.map(pt => px(pt[0]) + ',' + py(pt[1])).join(' ');
+      const riverNePts = RIVER_PATH_NE.map(pt => px(pt[0]) + ',' + py(pt[1])).join(' ');
+      const here = state.map === 'island'
+        ? `<g><circle cx="${px(player.x/WORLD_W)}" cy="${py(player.y/WORLD_H)}" r="11" fill="none" stroke="#dc2626" stroke-width="3.5"/>
+           <circle cx="${px(player.x/WORLD_W)}" cy="${py(player.y/WORLD_H)}" r="4" fill="#dc2626"/>
+           <text x="${px(player.x/WORLD_W)}" y="${py(player.y/WORLD_H)-17}" font-size="13" font-weight="900" fill="#991b1b" text-anchor="middle">⭐ Você está aqui (${playerCoord()})</text></g>` : '';
+      const grid = [1,2,3,4,5,6,7].map(i=>`<line x1="${W*i/8}" y1="0" x2="${W*i/8}" y2="${H}" stroke="rgba(120,72,20,.35)" stroke-width="1.4"/>`).join('')
+        + [1,2,3,4,5].map(i=>`<line x1="0" y1="${H*i/6}" x2="${W}" y2="${H*i/6}" stroke="rgba(120,72,20,.35)" stroke-width="1.4"/>`).join('')
+        + 'ABCDEFGH'.split('').map((L,i)=>`<text x="${W*(i+.5)/8}" y="17" font-size="14" font-weight="900" fill="#78350f" text-anchor="middle">${L}</text>`).join('')
+        + [1,2,3,4,5,6].map(i=>`<text x="11" y="${H*(i-.5)/6+5}" font-size="14" font-weight="900" fill="#78350f" text-anchor="middle">${i}</text>`).join('');
+      const target = state.coordMission
+        ? (()=>{ const tc=coordCenter(state.coordMission.target);
+            return `<rect x="${px(tc.x/WORLD_W)-W/16}" y="${py(tc.y/WORLD_H)-H/12}" width="${W/8}" height="${H/6}" fill="rgba(253,224,71,.35)" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 5"/>
+                    <text x="${px(tc.x/WORLD_W)}" y="${py(tc.y/WORLD_H)+5}" font-size="17" font-weight="900" fill="#991b1b" text-anchor="middle">🎯 ${state.coordMission.target}</text>`; })() : '';
+      const mark = (fx,fy,icon,label,dy=20)=>`<text x="${px(fx)}" y="${py(fy)}" font-size="21" text-anchor="middle">${icon}</text><text x="${px(fx)}" y="${py(fy)+dy}" font-size="12.5" font-weight="800" fill="#14532d" text-anchor="middle">${label}</text>`;
+      const islandSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa fiel da Ilha do Explorador">
+        <defs><radialGradient id="sea2" cx="50%" cy="45%"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0369a1"/></radialGradient>
+        <linearGradient id="land2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bbf7d0"/><stop offset="60%" stop-color="#86efac"/><stop offset="100%" stop-color="#4ade80"/></linearGradient></defs>
+        <rect width="640" height="400" fill="url(#sea2)"/>
+        <ellipse cx="320" cy="200" rx="272" ry="150" fill="url(#land2)" stroke="#a16207" stroke-width="5"/>
+        <ellipse cx="320" cy="200" rx="272" ry="150" fill="none" stroke="#fef3c7" stroke-width="9" stroke-dasharray="3 13" opacity=".75"/>
+        ${grid}${target}
+        <polyline points="${riverPts}" fill="none" stroke="#0284c7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="${riverNePts}" fill="none" stroke="#0284c7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="${px(0.595)}" cy="${py(0.51)}" rx="54" ry="22" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+        <text x="${px(0.595)}" y="${py(0.51)+5}" font-size="13" font-weight="800" fill="#075985" text-anchor="middle">Lagoa</text>
+        <g stroke="#92400e" stroke-width="6" stroke-linecap="round"><line x1="${px(0.62)}" y1="${py(0.578)}" x2="${px(0.735)}" y2="${py(0.558)}"/></g>
+        ${mark(0.255,0.29,'🕳️','Caverna')}
+        ${mark(0.31,0.72,'🏠','Casa')}
+        ${mark(0.54,0.65,'🌾','Horta')}
+        ${mark(0.755,0.375,'🏫','Escola antiga')}
+        ${mark(0.675,0.50,'🌉','Ponte do Rio',-4)}
+        ${mark(0.54,0.86,'⛵','Porto',-24)}
+        ${mark(0.47,0.20,'🔭','Observatório')}
+        ${mark(0.23,0.43,'🌍','Globo')}
+        ${mark(0.27,0.50,'🌲','Bosque')}
+        ${mark(0.75,0.60,'🏘️','Vila')}
+        ${mark(0.61,0.24,'⛺','Acampamento')}
+        ${here}
+        <g transform="translate(592 52)"><circle r="30" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
+        <path d="M0 -26 L6 0 L0 26 L-6 0Z" fill="#dc2626"/><path d="M-26 0 L0 -6 L26 0 L0 6Z" fill="#d97706"/>
+        <text y="-36" font-size="16" font-weight="900" fill="#78350f" text-anchor="middle">N</text></g>
+        <g font-size="12" font-weight="700" fill="#78350f"><rect x="36" y="360" width="172" height="28" rx="8" fill="#fef3c7" stroke="#92400e"/>
+        <path d="M50 374 H192" stroke="#78350f" stroke-width="5"/><path d="M50 367 V381 M121 367 V381 M192 367 V381" stroke="#78350f" stroke-width="4"/>
+        <text x="50" y="356">0</text><text x="104" y="356">500 m</text><text x="176" y="356">1 km</text></g>
+        <text x="452" y="382" font-size="13" font-weight="800" fill="#e0f2fe">🌊 Oceano · grade A–H × 1–6</text>
       </svg>`;
-      const worldSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa-múndi antigo">
-        <rect width="640" height="400" fill="#0c4a6e"/>
-        <g fill="#86efac" stroke="#a16207" stroke-width="4">
-        <path d="M55 92 Q130 45 205 82 Q245 118 205 168 Q170 205 150 250 Q128 300 105 268 Q72 218 58 160Z"/>
-        <path d="M255 78 Q350 38 455 70 Q560 96 575 165 Q560 238 470 262 Q390 285 330 240 Q262 190 255 78Z"/>
-        <path d="M300 255 Q370 238 405 282 Q390 345 330 352 Q292 315 300 255Z"/>
-        <path d="M492 300 Q560 282 592 322 Q565 366 505 352 Q478 328 492 300Z"/></g>
-        <g stroke="#fde68a" stroke-width="3" stroke-dasharray="8 9" fill="none">
-        <path d="M150 205 Q285 130 420 150"/><path d="M420 150 Q520 220 545 315"/><path d="M150 205 Q250 300 345 300"/></g>
-        <g font-size="16" font-weight="800" fill="#fef9c3" text-anchor="middle">
-        <text x="132" y="150">América</text><text x="425" y="145">Europa · Ásia</text>
-        <text x="348" y="305">África</text><text x="540" y="330">Oceania</text></g>
-        <text x="320" y="52" font-size="21" font-weight="900" fill="#fef3c7" text-anchor="middle">Rotas dos exploradores</text>
-        <g transform="translate(578 62)"><circle r="32" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
-        <path d="M0 -28 L6 0 L0 28 L-6 0Z" fill="#dc2626"/><path d="M-28 0 L0 -6 L28 0 L0 6Z" fill="#d97706"/>
-        <text y="-38" font-size="16" font-weight="900" fill="#fef3c7" text-anchor="middle">N</text></g>
-        <text x="320" y="382" font-size="14" fill="#bae6fd" text-anchor="middle">Projeção antiga: todo mapa deforma um pouco — por isso existem escala, legenda e norte.</text>
+      const cont = (id,path,label,x,y,fill)=>`<g data-cont="${id}" style="cursor:pointer"><path d="${path}" fill="${fill}" stroke="#fef3c7" stroke-width="2.6"><title>${label} — toque para viajar</title></path>
+        <text x="${x}" y="${y}" font-size="14.5" font-weight="900" fill="${id==='antartida'?'#075985':'#fff7ed'}" text-anchor="middle" style="pointer-events:none">${label}</text></g>`;
+      const worldSvg = `<svg viewBox="0 0 640 400" style="width:100%;height:auto;display:block" role="img" aria-label="Mapa-múndi com continentes separados">
+        <rect width="640" height="400" fill="#075985"/>
+        <g font-size="13" font-weight="800" fill="#bae6fd" text-anchor="middle">
+          <text x="52" y="215" transform="rotate(-90 52 215)">Oceano Pacífico</text>
+          <text x="238" y="215">Oceano Atlântico</text>
+          <text x="448" y="292">Oceano Índico</text>
+          <text x="596" y="215" transform="rotate(90 596 215)">Oceano Pacífico</text>
+          <text x="320" y="30">Oceano Glacial Ártico</text>
+        </g>
+        ${cont('america_norte','M38 96 L74 58 L128 48 L172 66 L188 96 L168 122 L140 118 L126 146 L104 168 L88 142 L58 138 L40 118Z','América do Norte',112,102,'#65a30d')}
+        ${cont('america_sul','M118 188 L158 172 L188 196 L178 244 L152 302 L132 330 L118 286 L104 228Z','América do Sul',143,248,'#16a34a')}
+        ${cont('europa','M292 74 L330 52 L366 66 L358 96 L330 112 L306 104 L288 92Z','Europa',326,88,'#7c3aed')}
+        ${cont('africa','M292 132 L348 118 L386 146 L376 212 L344 268 L318 244 L296 196Z','África',340,192,'#d97706')}
+        ${cont('asia','M372 62 L452 42 L540 58 L578 96 L540 140 L486 132 L462 168 L428 146 L398 158 L380 112Z','Ásia',478,104,'#059669')}
+        ${cont('oceania','M500 238 L562 224 L596 252 L574 292 L516 290 L492 264Z','Oceania',544,262,'#0891b2')}
+        ${cont('antartida','M120 356 L520 356 L560 382 L90 382Z','Antártida 🧊',320,374,'#e2e8f0')}
+        <g stroke="#fde68a" stroke-width="2.6" stroke-dasharray="7 8" fill="none">
+          <path d="M150 230 Q245 170 330 160"/><path d="M330 160 Q440 190 540 250"/>
+          <path d="M150 230 Q300 320 470 300"/><path d="M112 120 Q250 70 326 84"/></g>
+        <line x1="0" y1="200" x2="640" y2="200" stroke="rgba(253,224,71,.65)" stroke-width="2" stroke-dasharray="10 8"/>
+        <text x="632" y="194" font-size="12" font-weight="800" fill="#fde68a" text-anchor="end">Equador</text>
+        <g transform="translate(596 56)"><circle r="27" fill="#fef3c7" stroke="#92400e" stroke-width="3"/>
+        <path d="M0 -23 L5 0 L0 23 L-5 0Z" fill="#dc2626"/><path d="M-23 0 L0 -5 L23 0 L0 5Z" fill="#d97706"/>
+        <text y="-32" font-size="15" font-weight="900" fill="#fef3c7" text-anchor="middle">N</text></g>
       </svg>`;
       openInfoModal('🗺️ Mesa de Mapas do Explorador', `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
           <button data-maptab="island" style="background:#f59e0b;color:#1c1005;font-weight:900;border-radius:12px;padding:9px 14px">🏝️ Mapa da Ilha</button>
-          <button data-maptab="world" style="background:#1e293b;color:#fde68a;font-weight:900;border-radius:12px;padding:9px 14px;border:1px solid rgba(251,191,36,.45)">🌍 Mapa-Múndi e Rotas</button>
+          <button data-maptab="world" style="background:#1e293b;color:#fde68a;font-weight:900;border-radius:12px;padding:9px 14px;border:1px solid rgba(251,191,36,.45)">🌍 Mapa-Múndi e Continentes</button>
         </div>
         <div id="mapTableView" style="border:6px solid #7c4a24;border-radius:16px;overflow:hidden;background:#fef3c7;box-shadow:inset 0 0 0 3px #d97706">${islandSvg}</div>
-        <p id="mapTableCaption" style="margin-top:9px;color:#fde68a;font-weight:700">Ilha do Explorador: rio e lagoa no meio, ponte ligando as margens, caverna e casa a oeste, horta, escola antiga e porto a leste. A linha tracejada é a rota do explorador.</p>
-        <p style="margin-top:5px">Cartógrafo bom observa, mede e só depois desenha: <strong>escala</strong> mostra a redução, <strong>legenda</strong> explica os símbolos e a <strong>rosa dos ventos</strong> aponta o norte.</p>`);
+        <p id="mapTableCaption" style="margin-top:9px;color:#fde68a;font-weight:700">Mapa fiel da ilha: cada lugar está na posição real do jogo, com grade de coordenadas A–H × 1–6${state.coordMission ? ` e o alvo 🎯 ${state.coordMission.target}` : ''}. Você está em ${playerCoord()}.</p>
+        <p style="margin-top:5px">Cartógrafo bom observa, mede e só depois desenha: <strong>escala</strong> mostra a redução, <strong>legenda</strong> explica os símbolos, a <strong>rosa dos ventos</strong> aponta o norte e as <strong>coordenadas</strong> dão o endereço de cada lugar.</p>`);
+      const bindWorld = () => document.querySelectorAll('[data-cont]').forEach(g =>
+        g.addEventListener('click', () => travelToContinent(g.dataset.cont)));
       document.querySelectorAll('[data-maptab]').forEach(btn => btn.addEventListener('click', () => {
         const world = btn.dataset.maptab === 'world';
         document.getElementById('mapTableView').innerHTML = world ? worldSvg : islandSvg;
         document.getElementById('mapTableCaption').textContent = world
-          ? 'Mapa-múndi antigo com as rotas tracejadas dos exploradores entre os continentes.'
-          : 'Ilha do Explorador: rio e lagoa no meio, ponte ligando as margens, caverna e casa a oeste, horta, escola antiga e porto a leste. A linha tracejada é a rota do explorador.';
+          ? 'Mapa-múndi com os 7 continentes separados e oceanos nomeados. Toque num continente para viajar até ele!'
+          : `Mapa fiel da ilha, posições reais e grade A–H × 1–6. Você está em ${playerCoord()}.`;
         document.querySelectorAll('[data-maptab]').forEach(b => {
           const on = b === btn;
           b.style.background = on ? '#f59e0b' : '#1e293b';
           b.style.color = on ? '#1c1005' : '#fde68a';
         });
+        if (world) bindWorld();
         SFX.open();
       }));
     }
@@ -3126,9 +3192,12 @@
       } else if(state.map==='cave'){
         list.push({id:'cave_exit',label:'Sair da caverna',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
         CAVE_CRYSTALS.forEach((pos,i)=>{
-          if(!state.caveCrystals.includes(i))
-            list.push({id:'cave_crystal_'+i,label:'Coletar cristal da caverna (+15 XP)',x:pos.x,y:pos.y-30,radius:90,
-              onInteract:()=>{state.caveCrystals.push(i);state.xp+=15;state.coins+=10;SFX.win();spawnFloatingText(pos.x,pos.y-90,'💎 +15 XP +10 🪙','#7dd3fc');saveState();updateHUD();}});
+          if(caveCrystalReady(i))
+            list.push({id:'cave_crystal_'+i,label:'Coletar cristal da caverna (+15 XP) 💎',x:pos.x,y:pos.y-30,radius:90,
+              onInteract:()=>{ if(!state.caveCrystals.includes(i)) state.caveCrystals.push(i);
+                state.caveCrystalAt=state.caveCrystalAt||{}; state.caveCrystalAt[i]=state.totalHours||0;
+                state.xp+=15;state.coins+=10;SFX.win();spawnFloatingText(pos.x,pos.y-90,'💎 +15 XP +10 🪙','#7dd3fc');
+                showToast('💎 Cristal coletado! Ele regenera com o tempo na caverna.');saveState();updateHUD();}});
         });
         list.push({id:'cave_question',label:'Ler a pergunta gravada na pedra',x:ROOM_CX,y:ROOM.y+330,radius:105,
           onInteract:()=>openInfoModal('🪨 Pergunta da Caverna','<p><em>"Sou o desenho da Terra visto de cima, tenho escala, legenda e norte. Quem sou eu?"</em></p><p class="mt-2"><strong>Resposta: um mapa!</strong> Cavernas guardam a história da Terra nas rochas — estalactites crescem gota a gota, levando milhares de anos.</p>')});
@@ -3144,9 +3213,10 @@
         list.push({id:'house_stove',label:'Cozinhar com a colheita',x:ROOM.x+520,y:ROOM.y+350,radius:105,
           onInteract:()=>{ const fs=farmStatus(); openInfoModal('🍲 Fogão da Casa',`<p>Panela no fogo com o que a horta e o rio deram.</p><p class="mt-2">Sua horta agora: <strong>${fs.ready}</strong> canteiros prontos, <strong>${fs.growing}</strong> crescendo, <strong>${state.seeds}</strong> sementes guardadas.</p>`); }});
       }
-      return list.concat(sceneryInteractables());
+      return list.concat(sceneryInteractables()).concat(extraInteractables());
     }
     function updateExpansion(dt,timeSec){
+      updateCompass(); checkCoordMission();
       ANIMALS.forEach((a,i)=>{
         const prevX=a.currX, prevY=a.currY;
         if (!animalActive(a)) {
@@ -3273,12 +3343,37 @@
         ctx.restore(); ctx.restore();
         drawBadge(cx, cy-bh/2-26, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
       })();
-      // Boca da caverna
+      // Boca da caverna RPG: morro de pedra irregular, entrada escura, cristais e trilha
       ctx.save();
-      ctx.fillStyle='#57534e'; ctx.beginPath(); ctx.ellipse(CAVE_ENTRANCE.x,CAVE_ENTRANCE.y,120,86,0,Math.PI,0); ctx.fill();
-      ctx.fillStyle='#1c1917'; ctx.beginPath(); ctx.ellipse(CAVE_ENTRANCE.x,CAVE_ENTRANCE.y+8,62,58,0,Math.PI,0); ctx.fill();
-      ctx.fillStyle='rgba(125,211,252,.9)';
-      [[-84,-8],[88,-4],[70,-34]].forEach(o=>{ctx.beginPath();ctx.moveTo(CAVE_ENTRANCE.x+o[0],CAVE_ENTRANCE.y+o[1]-20);ctx.lineTo(CAVE_ENTRANCE.x+o[0]+10,CAVE_ENTRANCE.y+o[1]);ctx.lineTo(CAVE_ENTRANCE.x+o[0]-10,CAVE_ENTRANCE.y+o[1]);ctx.closePath();ctx.fill();});
+      const cxE=CAVE_ENTRANCE.x, cyE=CAVE_ENTRANCE.y;
+      ctx.fillStyle='rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(cxE,cyE+42,150,26,0,0,Math.PI*2); ctx.fill();
+      // trilha de pedras até a boca
+      ctx.fillStyle='rgba(214,188,140,.85)';
+      [[-16,86],[10,112],[-8,140],[14,168]].forEach(o=>{ctx.beginPath();ctx.ellipse(cxE+o[0],cyE+o[1],26,10,0,0,Math.PI*2);ctx.fill();});
+      // morro rochoso em camadas
+      const rock=(pts,fill)=>{ctx.fillStyle=fill;ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(cxE+pt[0],cyE+pt[1]):ctx.moveTo(cxE+pt[0],cyE+pt[1]));ctx.closePath();ctx.fill();};
+      rock([[-168,44],[-150,-38],[-92,-96],[-28,-128],[44,-118],[112,-78],[158,-20],[168,44]],'#6b6259');
+      rock([[-150,44],[-128,-30],[-76,-84],[-16,-108],[52,-96],[104,-58],[140,0],[146,44]],'#7d7468');
+      rock([[-118,44],[-98,-16],[-52,-62],[8,-78],[66,-58],[104,-18],[116,44]],'#8a8073');
+      // facetas e musgo
+      ctx.fillStyle='rgba(255,255,255,.10)';
+      [[-80,-70,44,18],[30,-88,52,20],[86,-36,38,16]].forEach(o=>{ctx.beginPath();ctx.ellipse(cxE+o[0],cyE+o[1],o[2],o[3],-0.4,0,Math.PI*2);ctx.fill();});
+      ctx.fillStyle='rgba(74,222,128,.55)';
+      [[-118,-34],[-58,-96],[70,-84],[122,-22]].forEach(o=>{ctx.beginPath();ctx.ellipse(cxE+o[0],cyE+o[1],30,11,0.3,0,Math.PI*2);ctx.fill();});
+      // boca escura irregular com brilho de cristal lá dentro
+      ctx.fillStyle='#0c0a09';
+      ctx.beginPath();
+      ctx.moveTo(cxE-58,cyE+44); ctx.quadraticCurveTo(cxE-64,cyE-38,cxE-18,cyE-62);
+      ctx.quadraticCurveTo(cxE+30,cyE-76,cxE+56,cyE-30);
+      ctx.quadraticCurveTo(cxE+66,cyE+8,cxE+58,cyE+44); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='#44403c'; ctx.lineWidth=7; ctx.stroke();
+      ctx.fillStyle='rgba(125,211,252,.95)';
+      [[-24,22],[16,30],[34,8]].forEach(o=>{ctx.beginPath();ctx.moveTo(cxE+o[0],cyE+o[1]-20);ctx.lineTo(cxE+o[0]+8,cyE+o[1]);ctx.lineTo(cxE+o[0]-8,cyE+o[1]);ctx.closePath();ctx.fill();});
+      // estalactites na boca e cristais ao lado
+      ctx.fillStyle='#57534e';
+      [[-42,-52,30],[-8,-64,40],[30,-56,32]].forEach(o=>{ctx.beginPath();ctx.moveTo(cxE+o[0]-11,cyE+o[1]);ctx.lineTo(cxE+o[0]+11,cyE+o[1]);ctx.lineTo(cxE+o[0],cyE+o[1]+o[2]);ctx.closePath();ctx.fill();});
+      ctx.fillStyle='rgba(125,211,252,.95)';
+      [[-104,30],[104,26],[88,-2]].forEach(o=>{ctx.beginPath();ctx.moveTo(cxE+o[0],cyE+o[1]-26);ctx.lineTo(cxE+o[0]+11,cyE+o[1]);ctx.lineTo(cxE+o[0]-11,cyE+o[1]);ctx.closePath();ctx.fill();});
       ctx.restore();
       drawBadge(CAVE_ENTRANCE.x,CAVE_ENTRANCE.y+34,'🕳️ Caverna dos Cristais','rgba(28,25,23,.92)');
       // Horta RPG pintada: canteiros em perspectiva (trapezio), moldura de
@@ -3641,7 +3736,7 @@
       drawBadge(ROOM_CX,Y+412,'🪨 Pergunta gravada na pedra','rgba(28,25,23,.92)');
       // cristais coletáveis
       CAVE_CRYSTALS.forEach((pos,i)=>{
-        if(state.caveCrystals.includes(i)) return;
+        if(!caveCrystalReady(i)) { ctx.save(); ctx.globalAlpha=.28; crystalCluster(pos.x,pos.y,.55,timeSec,i); ctx.restore(); return; }
         crystalCluster(pos.x,pos.y,1.05,timeSec,i);
       });
       // pedras de minério
@@ -3669,10 +3764,21 @@
       drawBadge(ROOM_CX+168,Y+H-64,'☀️ Saída da caverna','rgba(5,150,105,.95)');
     }
     const CAVE_CRYSTALS=[
-      {x:ROOM.x+230,y:ROOM.y+430},{x:ROOM.x+ROOM.w-230,y:ROOM.y+420},{x:ROOM_CX,y:ROOM.y+580}
+      {x:ROOM.x+230,y:ROOM.y+430},{x:ROOM.x+ROOM.w-230,y:ROOM.y+420},{x:ROOM_CX,y:ROOM.y+580},
+      {x:ROOM.x+150,y:ROOM.y+610},{x:ROOM.x+ROOM.w-150,y:ROOM.y+600},{x:ROOM_CX-330,y:ROOM.y+500}
     ];
+    function caveCrystalReady(i){
+      if(!state.caveCrystals.includes(i)) return true;
+      const at=(state.caveCrystalAt||{})[i];
+      return typeof at==='number' && (state.totalHours||0)-at>=6; // regenera em 6h de jogo
+    }
     function drawInteriorGround(timeSec){
-      if(state.map==='cave') drawCaveInterior(timeSec); else if(state.map==='school') drawSchoolInterior(timeSec); else drawHouseInterior(timeSec);
+      if(state.map==='cave') drawCaveInterior(timeSec);
+      else if(state.map==='school') drawSchoolInterior(timeSec);
+      else if(state.map==='observatory') drawObservatoryInterior(timeSec);
+      else if(state.map==='npchouse') drawNpcHouseInterior(timeSec);
+      else if(state.map==='continent') drawContinentScene(timeSec);
+      else drawHouseInterior(timeSec);
     }
 
     function addExpansionDrawables(drawables,timeSec){
@@ -3763,11 +3869,21 @@
       ctx.fillStyle='rgba(15,23,42,.82)'; ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1;
       ctx.beginPath(); ctx.roundRect(x,y,w,h+20,12); ctx.fill(); ctx.stroke();
       ctx.fillStyle='#fde68a'; ctx.font='700 9px sans-serif'; ctx.textAlign='left';
-      ctx.fillText(state.map==='house'?'🏠 Casa':state.map==='cave'?'🕳️ Caverna':state.map==='school'?'🏫 Escola':zoneName(),x+8,y+14);
+      ctx.fillText(zoneName(),x+8,y+14);
       const mx=x+6,my=y+20,mw=w-12,mh=h-6;
       ctx.fillStyle=state.map==='cave'?'#44403c':state.map==='house'||state.map==='school'?'#8a5a33':'#166534';
       ctx.beginPath(); ctx.roundRect(mx,my,mw,mh,8); ctx.fill();
       if(state.map==='island'){
+        // grade de coordenadas A-H x 1-6
+        ctx.strokeStyle='rgba(253,224,71,.4)'; ctx.lineWidth=1;
+        for(let i=1;i<8;i++){ ctx.beginPath(); ctx.moveTo(mx+mw*i/8,my); ctx.lineTo(mx+mw*i/8,my+mh); ctx.stroke(); }
+        for(let i=1;i<6;i++){ ctx.beginPath(); ctx.moveTo(mx,my+mh*i/6); ctx.lineTo(mx+mw,my+mh*i/6); ctx.stroke(); }
+        ctx.fillStyle='rgba(253,224,71,.95)'; ctx.font='700 7px sans-serif';
+        'ABCDEFGH'.split('').forEach((L,i)=>ctx.fillText(L,mx+mw*(i+.5)/8-2,my+8));
+        for(let i=0;i<6;i++) ctx.fillText(String(i+1),mx+2,my+mh*(i+.5)/6+2);
+        if(state.coordMission){ const tc=coordCenter(state.coordMission.target);
+          ctx.strokeStyle='#fde047'; ctx.lineWidth=2;
+          ctx.strokeRect(mx+mw*(tc.x/WORLD_W)-mw/16,my+mh*(tc.y/WORLD_H)-mh/12,mw/8,mh/6); }
         ctx.strokeStyle='rgba(56,189,248,.9)'; ctx.lineWidth=3; ctx.beginPath();
         RIVER_PATH.forEach((pt,i)=>{ const px=mx+mw*pt[0], py=my+mh*pt[1]; i?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke();
         ctx.fillStyle='#a9713a'; ctx.fillRect(mx+mw*0.665-7,my+mh*0.535-3,14,6);
@@ -4584,8 +4700,16 @@
         // placas e construções
         add('sign_bridge','Ler a placa da ponte 🪧',BRIDGE.x+190,BRIDGE.y-70,()=>openInfoModal('🪧 Placa da Ponte','<p><em>"Ponte do Rio — a oeste: Bosque, Caverna e Casa do Explorador. A leste: Vila, Horta e Praia. Fora da ponte, o rio não deixa passar."</em></p>'));
         add('sign_farm','Ler a placa da horta 🪧',0.472*W,0.705*H,()=>openInfoModal('🪧 Placa da Horta','<p><em>"Plante, regue, colha e venda aos moradores. O Zé do Mercado, no Continente, paga o melhor preço: 20 moedas por maço."</em></p>'));
-        BUILDINGS.forEach(b=>{ if(state.built.includes(b.id)&&b.id!=='portal')
-          add('bld_'+b.id,`Examinar: ${b.name}`,b.x*W,b.y*H+30,()=>openInfoModal(`🏠 ${b.name}`,`<p>${b.desc}</p>${b.id==='casa'?'<p class="mt-2">Aperte <strong>E na porta</strong> para entrar, pegar objetos e descansar.</p>':''}`),80); });
+        BUILDINGS.forEach(b=>{ if(state.built.includes(b.id)&&b.id!=='portal'&&b.id!=='fogueira'&&b.id!=='globo'&&b.id!=='observatorio')
+          add('bld_'+b.id, b.id==='casa'?'Entrar na Casa do Explorador 🏠':b.id==='pedra_mapas'?'Ler a Pedra dos Mapas 🗺️':b.id==='placa'?'Ler a Placa de Missões 📋':`Examinar: ${b.name}`,
+            b.x*W,b.y*H+30,()=>{
+              if(b.id==='casa') enterInterior('house');
+              else if(b.id==='pedra_mapas') openMapTable();
+              else if(b.id==='placa') openQuestsModal();
+              else if(b.id==='jardim') sceneryReward('jardim',()=>{state.seeds=(state.seeds||0)+2;state.xp+=8;SFX.coin();showToast('🌿 Jardim Botânico: +2 sementes e +8 XP');},120000);
+              else if(b.id==='barraca') openInfoModal('⛺ Barraca Base','<p>Seu ponto de partida na ilha. Daqui dá para ver fogueira, placa de missões e o Mestre Cartógrafo do desafio do Quente e Frio.</p>');
+              else openInfoModal(`🏠 ${b.name}`,`<p>${b.desc}</p>`);
+            },85); });
         // praia: conchas
         add('shells','Procurar conchas na praia 🐚',0.36*W,0.855*H,()=>sceneryReward('shells',()=>{state.coins+=10;state.xp+=4;SFX.coin();showToast('🐚 Conchas bonitas vendidas ao Zé: +10 moedas.');},90000));
         // torre da equipe
@@ -4598,7 +4722,7 @@
             'Uma criança aparece na janela: "Você já viu o boto no rio da ilha? Ele pula pertinho da ponte!"'];
           openInfoModal('🚪 Casa da Vila',`<p>${falas[i%falas.length]}</p>`);}));
         add('market','Ver a banca da feira 🧺',0.32*W,0.66*H,()=>openInfoModal('🧺 Feira da Vila',`<p>Fruta da horta, peixe do rio e artesanato. Sua mochila tem <strong>🌾 ${state.produce||0} colheitas</strong>.</p><p class="mt-2">Fale com o <strong>Zé do Mercado</strong> aqui perto para vender por <strong>20 moedas</strong> o maço ou trocar por sementes.</p>`));
-        add('dock','Olhar o porto e os barcos ⛵',0.87*W,0.80*H,()=>openInfoModal('⛵ Porto','<p>Barcos ligam ilha e continente levando gente, peixe e colheita. Porto é a porta da cidade para o mundo.</p>'));
+        add('dock','Viajar entre continentes pelo porto ⛵',0.87*W,0.80*H,()=>openGlobe());
       } else if(state.map==='house'){
         HOUSE_PICKUPS.forEach(pick=>{ if(!state.pickedHouse.includes(pick.id))
           add(pick.id,pick.label,pick.x,pick.y,()=>housePickup(pick),95); });
@@ -4647,7 +4771,32 @@
             drawBadge(pick.x,pick.y+66,'Pegar (E)','rgba(5,150,105,.92)');
           }});});
       }
+      if(state.map==='cave'){
+        drawables.push({y:ROOM.y+640,draw:()=>{
+          // tochas, morcegos, baú e corredores da caverna maior
+          [[ROOM_CX-300,ROOM.y+430],[ROOM_CX+300,ROOM.y+430]].forEach((pt,i)=>{
+            const fl=Math.sin(timeSec*9+i*2)*3;
+            const g=ctx.createRadialGradient(pt[0],pt[1]-34,4,pt[0],pt[1]-34,120);
+            g.addColorStop(0,'rgba(253,224,71,.5)'); g.addColorStop(1,'rgba(253,224,71,0)');
+            ctx.fillStyle=g; ctx.beginPath(); ctx.arc(pt[0],pt[1]-34,120,0,Math.PI*2); ctx.fill();
+            ctx.strokeStyle='#5b3a1e'; ctx.lineWidth=8; ctx.lineCap='round';
+            ctx.beginPath(); ctx.moveTo(pt[0],pt[1]+22); ctx.lineTo(pt[0],pt[1]-22); ctx.stroke();
+            ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.ellipse(pt[0]+fl,pt[1]-40,13,22,fl*0.04,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.ellipse(pt[0]+fl,pt[1]-34,7,13,0,0,Math.PI*2); ctx.fill();
+          });
+          ctx.font='40px sans-serif'; ctx.textAlign='center';
+          for(let i=0;i<3;i++){ const bx=ROOM.x+220+i*280+Math.sin(timeSec*1.7+i*2)*46;
+            const by=ROOM.y+300+Math.cos(timeSec*2.3+i)*26;
+            ctx.fillText('🦇',bx,by); }
+          const bx=ROOM.x+ROOM.w-190, by=ROOM.y+620;
+          shadow(bx,by+34,62); woodBox(bx-56,by-30,112,64,'#7c4a24','#451a03');
+          ctx.fillStyle='#f59e0b'; rr(bx-56,by-30,112,18,8); ctx.fill();
+          ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(bx,by+4,11,0,Math.PI*2); ctx.fill();
+          drawBadge(bx,by+58,'🎁 Baú antigo','rgba(69,26,3,.94)');
+        }});
+      }
       if(state.map==='island'){
+        drawables.push({y:99999,draw:()=>drawLostAndHotCold(timeSec)});
         drawables.push({y:WELL.y+24,draw:()=>{
           // Fonte/poço de pedra RPG, fora da horta, na margem da trilha
           const x=WELL.x, y=WELL.y, t=timeSec;
@@ -4700,6 +4849,540 @@
     window.__GQ__.getSleepAnim=()=>sleepAnim;
 
 
+    // ================= TUDO INTERATIVO: observatório, casas, continentes,
+    // itens perdidos, quente/frio, coordenadas e bússola =================
+    const OBS_DOOR = { x: 0.47 * WORLD_W, y: 0.20 * WORLD_H + 74 };
+    const GLOBE_POS = { x: 0.23 * WORLD_W, y: 0.43 * WORLD_H };
+    const CONTINENTS = [
+      { id:'america_sul', name:'América do Sul', emoji:'🌎', sky:'#7dd3fc', ground:'#16a34a', ground2:'#14532d', accent:'#f59e0b',
+        place:'Amazônia e Andes', animal:'🦜', animalName:'Arara-azul', npc:'🧭', npcName:'Guia Andina Rosa',
+        fact:'A Amazônia guarda a maior floresta tropical do mundo e os Andes são a cordilheira continental mais longa do planeta.',
+        feature:'🌳 Floresta Amazônica', featureFact:'As árvores transpiram e formam os rios voadores, que levam chuva para o Centro-Oeste e o Sudeste do Brasil.',
+        souvenir:'Semente de açaí', travelH:4 },
+      { id:'america_norte', name:'América do Norte', emoji:'🌎', sky:'#93c5fd', ground:'#65a30d', ground2:'#3f6212', accent:'#b45309',
+        place:'Pradarias e Montanhas Rochosas', animal:'🦬', animalName:'Bisão das pradarias', npc:'🤠', npcName:'Rancheiro Tom',
+        fact:'As pradarias são campos naturais de gramíneas e as Rochosas formam uma grande cordilheira no oeste do continente.',
+        feature:'🏔️ Montanhas Rochosas', featureFact:'As Rochosas nasceram do choque de placas tectônicas e guardam neve, lagos e nascentes de grandes rios.',
+        souvenir:'Pena de pradaria', travelH:6 },
+      { id:'africa', name:'África', emoji:'🌍', sky:'#fde68a', ground:'#d97706', ground2:'#92400e', accent:'#16a34a',
+        place:'Savana e Deserto do Saara', animal:'🦁', animalName:'Leão da savana', npc:'🧕', npcName:'Guia Amina',
+        fact:'A África tem savanas cheias de vida e o Saara, o maior deserto quente do mundo, cortado pela linha do Equador ao sul.',
+        feature:'🏜️ Dunas do Saara', featureFact:'No Saara chove pouquíssimo: o ar seco e os ventos moldam dunas que mudam de lugar como ondas de areia.',
+        souvenir:'Grão de areia do Saara', travelH:7 },
+      { id:'europa', name:'Europa', emoji:'🌍', sky:'#bae6fd', ground:'#22c55e', ground2:'#166534', accent:'#7c3aed',
+        place:'Mar Mediterrâneo e Alpes', animal:'🦊', animalName:'Raposa europeia', npc:'🎨', npcName:'Cartógrafa Sofia',
+        fact:'A Europa é banhada pelo Mediterrâneo, mar entre Europa, África e Ásia que ligou povos e comércios por milênios.',
+        feature:'🏔️ Alpes nevados', featureFact:'Os Alpes são montanhas jovens e altas; a neve deles alimenta rios como o Reno, o Ródano e o Pó.',
+        souvenir:'Cartão do Mediterrâneo', travelH:8 },
+      { id:'asia', name:'Ásia', emoji:'🌏', sky:'#a5f3fc', ground:'#059669', ground2:'#065f46', accent:'#dc2626',
+        place:'Himalaia e Monções', animal:'🐼', animalName:'Panda gigante', npc:'🧘', npcName:'Monge Tashi',
+        fact:'A Ásia é o maior continente e abriga o Himalaia, com o Everest, o ponto mais alto da Terra.',
+        feature:'🏔️ Himalaia', featureFact:'As monções são ventos sazonais: no verão trazem chuva forte do oceano; no inverno sopram secos do continente.',
+        souvenir:'Bandeirinha de oração', travelH:9 },
+      { id:'oceania', name:'Oceania', emoji:'🌏', sky:'#67e8f9', ground:'#fbbf24', ground2:'#0e7490', accent:'#0891b2',
+        place:'Recifes de Coral e Outback', animal:'🦘', animalName:'Canguru vermelho', npc:'🏄', npcName:'Guia Maré Kai',
+        fact:'A Oceania reúne Austrália e milhares de ilhas do Pacífico, com a Grande Barreira de Coral, maior estrutura viva do planeta.',
+        feature:'🪸 Grande Barreira de Coral', featureFact:'Corais são animais que constroem recifes; água quente demais os deixa brancos e doentes, por isso o clima importa.',
+        souvenir:'Concha do Pacífico', travelH:10 },
+      { id:'antartida', name:'Antártida', emoji:'🧊', sky:'#e0f2fe', ground:'#f8fafc', ground2:'#bae6fd', accent:'#0369a1',
+        place:'Gelo Polar e Pinguins', animal:'🐧', animalName:'Pinguim-imperador', npc:'🔬', npcName:'Pesquisadora Lina',
+        fact:'A Antártida é o continente mais frio e ventoso, coberto de gelo que guarda a maior reserva de água doce do mundo.',
+        feature:'🧊 Geleira gigante', featureFact:'Se todo o gelo antártico derretesse, o nível do mar subiria dezenas de metros. Cuidado: aqui faz muito frio!',
+        souvenir:'Foto da aurora austral', travelH:12 }
+    ];
+    function continentById(id){ return CONTINENTS.find(c=>c.id===id) || CONTINENTS[0]; }
+    function currentContinent(){ return continentById(state.continentId); }
+    // Casas dos moradores: posição = casa da rotina; interior com a cara do dono
+    const NPC_HOUSES = [
+      { npc:'npc_iara', map:'island', x:0.505, y:0.63, title:'Casa da Dona Iara', color:'#0e7490', items:[['🎣','Rede e vara de pesca','Rede bem cuidada é peixe garantido. A Iara lê o rio como quem lê um livro.'],['🐟','Peixes no varal','Peixe secando ao sol: técnica antiga de conservar comida sem geladeira.'],['🛶','Canoa encostada','Canoa é o ônibus do rio: leva gente, peixe e recado de margem em margem.']] },
+      { npc:'npc_raimundo', map:'island', x:0.665, y:0.725, title:'Casa do Seu Raimundo', color:'#65a30d', items:[['⛏️','Ferramentas da roça','Enxada, foice e enxadão: cada ferramenta tem seu trabalho no solo.'],['🌱','Sacos de sementes','Semente guardada é a colheita do ano que vem. O Raimundo escolhe as melhores.'],['🧺','Cesta da colheita','Da horta para a feira: o campo alimenta a vila inteira.']] },
+      { npc:'npc_lucia', map:'island', x:0.805, y:0.475, title:'Casa da Professora Lúcia', color:'#7c3aed', items:[['📚','Estante de livros','Livro de Geografia, atlas e histórias: a Lúcia lê um capítulo toda noite.'],['🗺️','Mapa na parede','Mapa com escala, legenda e rosa dos ventos, do jeitinho que ela ensina.'],['✏️','Mesa de correção','Cadernos dos alunos esperando nota e um recado carinhoso.']] },
+      { npc:'npc_caio', map:'island', x:0.785, y:0.605, title:'Oficina do Caio', color:'#b45309', items:[['🔨','Bancada de carpintaria','Serrote, martelo e tábua medida duas vezes antes de cortar uma.'],['🌉','Maquete da ponte','A maquete da Ponte do Rio, orgulho do Caio, com cada tábua no lugar.'],['🪵','Pilhas de madeira','Madeira de reflorestamento: construir sem derrubar a mata da ilha.']] },
+      { npc:'npc_guia', map:'island', x:0.605, y:0.295, title:'Cabana do Mestre Cartógrafo', color:'#92400e', items:[['🧭','Coleção de bússolas','Bússola aponta o norte magnético. Sem ela, explorador anda em círculo.'],['📜','Cartas náuticas','Cartas antigas das rotas entre ilha, continente e os sete continentes.'],['🔥','Lareira acesa','Fogo bom para esquentar, cozinhar e contar história de viagem.']] },
+      { npc:'npc_botanica_ilha', map:'island', x:0.725, y:0.295, title:'Cabana da Botânica Clara', color:'#16a34a', items:[['🌿','Vasos de mudas','Mudas dos biomas brasileiros esperando o lugar certo para plantar.'],['🔬','Lupa e caderno','Observar folha, flor e semente: ciência começa olhando de perto.'],['🍄','Cogumelos do bosque','Nem todo cogumelo é comida! A Clara sabe quais só se olha.']] },
+      { npc:'npc_marina_vila', map:'world', x:0.845, y:0.775, title:'Barco-casa da Capitã Marina', color:'#0369a1', items:[['🧭','Mapa náutico','Rotas, correntes e faróis: o mar também tem estrada, só que de água.'],['⚓','Âncora e cordas','Nó de marinheiro bem feito segura barco e salva carga.'],['🔭','Luneta da capitã','Com a luneta a Marina vê terra, nuvem de chuva e boto ao longe.']] },
+      { npc:'npc_ze', map:'world', x:0.345, y:0.74, title:'Casa do Zé do Mercado', color:'#d97706', items:[['📦','Caixas da feira','Caixa empilhada é estoque: fruta, verdura e artesanato da vila.'],['⚖️','Balança antiga','Pesou, pagou: comércio justo mantém a feira cheia de freguês.'],['🍎','Frutas da estação','Fruta da estação é mais barata e mais gostosa: o clima manda no cardápio.']] },
+      { npc:'npc_guardiao_vila', map:'world', x:0.175, y:0.815, title:'Casa do Guardião Breno', color:'#475569', items:[['🛡️','Escudo da guarda','O Breno protege a vila e os portais das Escape Rooms.'],['🗝️','Chaves dos portais','Cada chave abre uma região: Amazônia, Saara, Himalaia e mais.'],['🏮','Lamparina de ronda','À noite ele faz a ronda com a lamparina acesa, igual vagalume grande.']] },
+      { npc:'npc_maquinista', map:'world', x:0.535, y:0.625, title:'Casa do Maquinista Theo', color:'#334155', items:[['🚂','Miniatura do Expresso','O Expresso Geográfico em miniatura, com as estações pintadas à mão.'],['🕐','Relógio de estação','Trem bom é trem no horário: partidas de 2 em 2 horas.'],['🧰','Caixa de ferramentas','Chave inglesa, óleo e graxa: máquina cuidada não para no caminho.']] }
+    ];
+    function npcHouseById(id){ return NPC_HOUSES.find(h=>h.npc===id); }
+    // Itens perdidos escondidos: novos a cada dia de jogo
+    const LOST_ITEMS = [
+      { id:'lost_carta', icon:'✉️', name:'Carta perdida do cartógrafo', x:0.18, y:0.62, coins:18, xp:14, text:'Uma carta com rota desenhada à mão. O Mestre Cartógrafo vai adorar rever!' },
+      { id:'lost_concha', icon:'🐚', name:'Concha rara da praia', x:0.44, y:0.87, coins:22, xp:12, text:'Concha rara que só aparece depois da maré baixa. O Zé paga bem nela.' },
+      { id:'lost_ferramenta', icon:'🔧', name:'Chave inglesa do Caio', x:0.70, y:0.50, coins:16, xp:12, text:'A chave que o Caio perdeu perto da ponte. Ferramenta achada, ponte salva!' },
+      { id:'lost_cristal', icon:'💎', name:'Cristal caído no bosque', x:0.22, y:0.44, coins:20, xp:18, text:'Um cristal que rolou da caverna até o bosque. Brilha que é uma beleza!' },
+      { id:'lost_mapa', icon:'🗺️', name:'Pedaço de mapa antigo', x:0.82, y:0.62, coins:24, xp:16, text:'Um pedaço de mapa com um X marcado. Tesouro de verdade começa assim.' },
+      { id:'lost_semente', icon:'🌰', name:'Semente gigante misteriosa', x:0.52, y:0.70, coins:14, xp:14, text:'Semente enorme perto da horta. Plantando, vira árvore de sombra boa.', seeds:3 },
+      { id:'lost_moeda', icon:'🪙', name:'Moeda antiga do porto', x:0.60, y:0.84, coins:30, xp:10, text:'Moeda de outro tempo, caída entre as tábuas do píer.' },
+      { id:'lost_livro', icon:'📖', name:'Livro esquecido da Lúcia', x:0.76, y:0.43, coins:15, xp:16, text:'O livro de Geografia da Professora Lúcia, com anotações nas margens.' }
+    ];
+    function lostItemAvailable(it){
+      const foundDay = (state.lostFound||{})[it.id];
+      if (foundDay == null) return true;
+      return (state.dayCount||1) > foundDay; // no dia seguinte aparece outro perdido no mesmo lugar
+    }
+    // Coordenadas: grade de letras (colunas A-H) e números (linhas 1-6)
+    function coordOf(x, y){
+      const col = Math.max(0, Math.min(7, Math.floor(x / WORLD_W * 8)));
+      const row = Math.max(0, Math.min(5, Math.floor(y / WORLD_H * 6)));
+      return 'ABCDEFGH'[col] + (row + 1);
+    }
+    function coordCenter(coord){
+      const col = 'ABCDEFGH'.indexOf(coord[0]), row = Number(coord[1]) - 1;
+      return { x: (col + 0.5) / 8 * WORLD_W, y: (row + 0.5) / 6 * WORLD_H };
+    }
+    function playerCoord(){ return coordOf(player.x, player.y); }
+    function newCoordMission(level){
+      const spots = ['B2','C3','F4','G3','D5','E2','B5','G5','C2','F2','D3','E5'];
+      const cur = playerCoord();
+      let target = spots[Math.floor(Math.random()*spots.length)];
+      if (target === cur) target = spots[(spots.indexOf(target)+3) % spots.length];
+      state.coordMission = { target, level: level||1, startedDay: state.dayCount||1 };
+      saveState(); updateMissionChip();
+      return state.coordMission;
+    }
+    function startCoordMission(fromNpc){
+      const m = newCoordMission(((state.coordMission||{}).level||0) + 1);
+      openInfoModal('🧭 Atividade de Coordenadas — Professor Andrei e Mestre Cartógrafo',
+        `<p>O <strong>Mestre Cartógrafo</strong> e o <strong>Professor Andrei</strong> pedem: vá até a coordenada <strong style="font-size:20px;color:#fde047">${m.target}</strong> da Ilha do Explorador.</p>
+         <p class="mt-2">Use a <strong>bússola</strong> no canto superior direito e a <strong>grade do minimapa</strong>: letras <strong>A–H</strong> são as colunas (oeste → leste) e números <strong>1–6</strong> são as linhas (norte → sul). Você está em <strong>${playerCoord()}</strong>.</p>
+         <p class="mt-2">Ao chegar na casa certa da grade, você ganha <strong>moedas e XP</strong> e recebe uma nova coordenada. Nível da atividade: <strong>${m.level}</strong>.</p>`);
+      showToast(`🧭 Coordenada pedida: ${m.target} — você está em ${playerCoord()}`);
+    }
+    function checkCoordMission(){
+      const m = state.coordMission;
+      if (!m || state.map !== 'island') return;
+      if (playerCoord() !== m.target) return;
+      const coins = 18 + m.level * 6, xp = 16 + m.level * 5;
+      state.coins += coins; state.xp += xp;
+      const doneTarget = m.target;
+      SFX.win();
+      spawnFloatingText(player.x, player.y - 90, `🧭 ${doneTarget} ✔ +${coins} 🪙 +${xp} XP`, '#fde047');
+      const next = newCoordMission(m.level + 1);
+      saveState(); updateHUD();
+      openInfoModal('🎉 Coordenada encontrada!',
+        `<p>Você chegou certinho na coordenada <strong>${doneTarget}</strong> usando bússola e grade. Ganhou <strong>+${coins} moedas</strong> e <strong>+${xp} XP</strong>!</p>
+         <p class="mt-2">Nova coordenada pedida pelo Professor Andrei: <strong style="font-size:18px;color:#fde047">${next.target}</strong> (nível ${next.level}). Você está em <strong>${playerCoord()}</strong>.</p>`);
+    }
+    // Desafio do Quente e Frio — quem faz: Mestre Cartógrafo
+    const HOTCOLD_SPOTS = [[0.20,0.50],[0.36,0.78],[0.58,0.28],[0.80,0.58],[0.66,0.80],[0.28,0.30],[0.86,0.36],[0.46,0.60]];
+    function startHotCold(){
+      const spot = HOTCOLD_SPOTS[Math.floor(Math.random()*HOTCOLD_SPOTS.length)];
+      state.hotCold = { x: spot[0]*WORLD_W, y: spot[1]*WORLD_H, active:true, found:(state.hotCold||{}).found||0 };
+      saveState(); updateMissionChip();
+      openInfoModal('🌡️ Desafio do Quente e Frio — Mestre Cartógrafo',
+        `<p>Quem faz este desafio é o <strong>Mestre Cartógrafo</strong>, do acampamento central. Ele escondeu um <strong>baú de tesouro</strong> em algum lugar da ilha!</p>
+         <p class="mt-2">Ande pelo mapa e siga o <strong>termômetro</strong> no canto da tela: <strong>❄️ frio</strong> = longe, <strong>🌤️ morno</strong> = chegando, <strong>🔥 quente</strong> = pertinho, <strong>🌋 fervendo</strong> = está em cima! Aperte <strong>E</strong> no lugar certo para desenterrar.</p>
+         <p class="mt-2">Recompensa: <strong>moedas, XP e uma semente</strong>. Achou um, ele esconde outro.</p>`);
+      showToast('🌡️ Quente e Frio começou! Siga o termômetro no canto da tela.');
+    }
+    function hotColdInfo(){
+      const hc = state.hotCold;
+      if (!hc || !hc.active) return null;
+      const d = Math.hypot(player.x - hc.x, player.y - hc.y);
+      if (d < 70) return { d, label:'🌋 FERVENDO!', pct:100, color:'#ef4444' };
+      if (d < 190) return { d, label:'🔥 Quente!', pct:78, color:'#f97316' };
+      if (d < 380) return { d, label:'🌤️ Morno', pct:52, color:'#facc15' };
+      if (d < 650) return { d, label:'🧊 Frio', pct:28, color:'#38bdf8' };
+      return { d, label:'❄️ Muito frio', pct:10, color:'#818cf8' };
+    }
+    function digHotCold(){
+      const info = hotColdInfo();
+      if (!info) return;
+      if (info.d >= 90) { showToast(`🌡️ ${info.label} — o tesouro do Mestre Cartógrafo não está aqui. Continue procurando!`); SFX.wrong(); return; }
+      const n = ((state.hotCold||{}).found||0) + 1;
+      const coins = 35 + n * 5, xp = 30 + n * 4;
+      state.coins += coins; state.xp += xp; state.seeds = (state.seeds||0) + 1;
+      state.hotCold = { active:false, found:n };
+      SFX.win(); saveState(); updateHUD(); updateMissionChip();
+      openInfoModal('🏆 Tesouro do Quente e Frio encontrado!',
+        `<p>Você desenterrou o baú escondido pelo <strong>Mestre Cartógrafo</strong>! Ganhou <strong>+${coins} moedas</strong>, <strong>+${xp} XP</strong> e <strong>+1 semente</strong>.</p>
+         <p class="mt-2">Tesouros achados: <strong>${n}</strong>. Fale com o Mestre Cartógrafo no acampamento para ele esconder outro.</p>`);
+    }
+    function updateMissionChip(){
+      const chip = document.getElementById('missionChip');
+      if (!chip) return;
+      const parts = [];
+      if (state.hotCold && state.hotCold.active) {
+        const info = hotColdInfo();
+        parts.push(`🌡️ Quente/Frio: <strong style="color:${info.color}">${info.label}</strong> <span style="display:inline-block;width:54px;height:8px;background:#1e293b;border-radius:99px;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${info.pct}%;background:${info.color}"></span></span>`);
+      }
+      if (state.coordMission && state.map === 'island')
+        parts.push(`🧭 Vá até <strong>${state.coordMission.target}</strong> · você está em <strong>${playerCoord()}</strong>`);
+      chip.innerHTML = parts.join('<br>');
+      chip.style.display = parts.length ? 'block' : 'none';
+    }
+    function updateCompass(){
+      const needle = document.getElementById('compassNeedle');
+      const label = document.getElementById('coordLabel');
+      if (!needle || !label) return;
+      // agulha aponta o norte e gira conforme a direção do movimento
+      const heading = player.moving ? Math.atan2(player.dirX, -player.dirY) : 0;
+      needle.style.transform = `rotate(${(-heading * 180 / Math.PI).toFixed(1)}deg)`;
+      const dirs = ['N','NE','L','SE','S','SO','O','NO'];
+      const dirName = player.moving ? dirs[Math.round(((Math.atan2(player.dirX, -player.dirY) * 180 / Math.PI) + 360) % 360 / 45) % 8] : 'N';
+      label.textContent = `${playerCoord()} · ${dirName}`;
+      updateMissionChip();
+    }
+    // Viagem entre continentes pelo globo / mapa-múndi / porto
+    function travelToContinent(id){
+      const c = continentById(id);
+      closeNpcDialog();
+      const modal = document.getElementById('modalInfo');
+      if (modal) closeModal('modalInfo');
+      advanceClock(c.travelH);
+      const first = !(state.visitedContinents||[]).includes(c.id);
+      if (first) { state.visitedContinents = [...(state.visitedContinents||[]), c.id]; state.xp += 25; }
+      state.map = 'continent'; state.continentId = c.id;
+      player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 110; player.target = null;
+      SFX.win(); saveState(); updateHUD(); updateMissionChip();
+      showToast(`${c.emoji} Chegou à ${c.name} — ${c.place}! Viagem de ${c.travelH}h de jogo${first ? ' · +25 XP de explorador' : ''}${c.id==='antartida' ? ' · 🥶 Que frio!' : ''}`);
+    }
+    function returnToIsland(from){
+      state.map = 'island';
+      player.x = 0.56 * WORLD_W; player.y = 0.82 * WORLD_H; player.target = null;
+      advanceClock(2);
+      SFX.open(); saveState(); updateHUD(); updateMissionChip();
+      showToast('🏝️ De volta à Ilha do Explorador');
+    }
+    function openGlobe(){
+      SFX.open();
+      const btns = CONTINENTS.map(c =>
+        `<button data-travel="${c.id}" style="text-align:left;background:rgba(30,41,59,.95);color:#e2e8f0;border:1px solid rgba(251,191,36,.4);border-radius:14px;padding:9px 11px;font-weight:700;font-size:12.5px">${c.emoji} <strong>${c.name}</strong><br><span style="color:#94a3b8;font-weight:600">${c.place} · viagem ${c.travelH}h${(state.visitedContinents||[]).includes(c.id)?' · ✔ visitado':''}</span></button>`).join('');
+      openInfoModal('🌍 Globo dos Continentes — girar e viajar',
+        `<div style="text-align:center;font-size:54px;line-height:1.1" id="globeSpin">🌍</div>
+         <p style="text-align:center">Gire o globo, toque num continente e viaje para conhecer cada um: cenário, animal, morador e curiosidade próprios.</p>
+         <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px">${btns}</div>
+         <p style="margin-top:9px;color:#94a3b8">Continentes visitados: <strong>${(state.visitedContinents||[]).length}/7</strong>. A viagem avança o relógio do jogo.</p>`);
+      let gi = 0; const faces = ['🌍','🌎','🌏'];
+      const spinEl = document.getElementById('globeSpin');
+      const spinTimer = setInterval(() => { if (!document.body.contains(spinEl)) { clearInterval(spinTimer); return; } spinEl.textContent = faces[++gi % 3]; }, 650);
+      document.querySelectorAll('[data-travel]').forEach(b => b.addEventListener('click', () => travelToContinent(b.dataset.travel)));
+    }
+    function openTelescope(){
+      const h = state.clockHour, dark = darknessAt(h);
+      let sky;
+      if (dark > 0.65) sky = `<p>🌙 <strong>Céu de noite (${clockLabel()}):</strong> a Lua brilha e dá para ver o <strong>Cruzeiro do Sul</strong>, que aponta o sul, e <strong>Órion</strong>, o caçador com três estrelas alinhadas no cinturão.</p><p class="mt-2">Constelação é um desenho que a gente imagina ligando estrelas. Povos antigos usavam o céu como mapa e calendário.</p>`;
+      else if (dark > 0.25) sky = `<p>🌇 <strong>Céu de entardecer/amanhecer (${clockLabel()}):</strong> o Sol está baixo no horizonte e as primeiras estrelas aparecem. É a hora em que a Terra gira e muda o que a gente vê.</p><p class="mt-2">O Sol nasce a leste e se põe a oeste porque a Terra gira de oeste para leste.</p>`;
+      else sky = `<p>☀️ <strong>Céu de dia (${clockLabel()}):</strong> o Sol está alto e as estrelas somem na luz. Pelo telescópio, com filtro, dá para ver manchas solares.</p><p class="mt-2">Volte à noite para ver Lua, Cruzeiro do Sul e Órion. O relógio do observatório marca ${clockLabel()}, ${phaseInfo().name.toLowerCase()} do Dia ${state.dayCount||1}.</p>`;
+      sceneryReward('telescope', () => { state.xp += 10; SFX.win(); showToast('🔭 Observação registrada no caderno: +10 XP'); }, 90000);
+      openInfoModal('🔭 Telescópio do Observatório Astral', sky);
+    }
+    function enterNpcHouse(house){
+      state.map = 'npchouse'; state.npcHouseId = house.npc;
+      player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; player.target = null;
+      SFX.open(); saveState(); updateHUD();
+      const npc = NPCS.find(n => n.id === house.npc);
+      const sch = npc ? npcSchedule(npc) : null;
+      showToast(`🏠 ${house.title}${sch && sch.mode==='sleep' ? ' — o morador está dormindo, fale baixinho' : ''}`);
+    }
+    function exitNpcHouse(){
+      const house = npcHouseById(state.npcHouseId);
+      state.map = house ? house.map : 'island';
+      if (house) { player.x = house.x * WORLD_W; player.y = house.y * WORLD_H + 86; }
+      player.target = null; SFX.open(); saveState(); updateHUD(); updateMissionChip();
+    }
+    // Interagíveis novos (observatório, casas, continentes, perdidos, quente/frio)
+    function extraInteractables(){
+      const list = [];
+      const add = (id,label,x,y,fn,r=90)=>list.push({id,label,x,y,radius:r,onInteract:fn});
+      if (state.map === 'island' || state.map === 'world') {
+        NPC_HOUSES.filter(hh => hh.map === state.map).forEach(hh => {
+          add('house_'+hh.npc, `Entrar: ${hh.title} 🏠`, hh.x*WORLD_W, hh.y*WORLD_H, () => enterNpcHouse(hh), 95);
+        });
+      }
+      if (state.map === 'island') {
+        if (state.built.includes('observatorio'))
+          add('obs_door','Entrar no Observatório Astral 🔭',OBS_DOOR.x,OBS_DOOR.y,()=>enterInterior('observatory'),100);
+        if (state.built.includes('globo'))
+          add('globo','Girar o Globo e viajar entre continentes 🌍',GLOBE_POS.x,GLOBE_POS.y+26,openGlobe,95);
+        add('porto_travel','Viajar entre continentes pelo porto ⛵',0.60*WORLD_W,0.86*WORLD_H,openGlobe,95);
+        add('hotcold_start','🌡️ Desafio do Quente e Frio (Mestre Cartógrafo)',0.58*WORLD_W,0.375*WORLD_H,()=>{
+          if (state.hotCold && state.hotCold.active) { const info = hotColdInfo();
+            openInfoModal('🌡️ Quente e Frio — Mestre Cartógrafo',`<p>O baú continua escondido, explorador! Agora você está <strong>${info.label}</strong>.</p><p class="mt-2">Siga o termômetro no canto da tela e aperte <strong>E</strong> no lugar certo para desenterrar.</p>`); }
+          else startHotCold();
+        },95);
+        add('coord_start','🧭 Atividade de Coordenadas (Professor Andrei)',0.545*WORLD_W,0.375*WORLD_H,()=>{
+          if (state.coordMission) openInfoModal('🧭 Atividade de Coordenadas',
+            `<p>Coordenada pedida: <strong style="font-size:18px;color:#fde047">${state.coordMission.target}</strong> · você está em <strong>${playerCoord()}</strong>.</p><p class="mt-2">Letras A–H = colunas oeste→leste; números 1–6 = linhas norte→sul. Use a bússola no canto superior direito e a grade do minimapa.</p>`);
+          else startCoordMission();
+        },95);
+        if (state.hotCold && state.hotCold.active)
+          add('hotcold_dig','🌡️ Desenterrar aqui? (Quente e Frio)',player.x,player.y,digHotCold,60);
+        LOST_ITEMS.filter(lostItemAvailable).forEach(it => {
+          add(it.id, `Pegar: ${it.name} ${it.icon}`, it.x*WORLD_W, it.y*WORLD_H, () => {
+            state.lostFound = state.lostFound || {}; state.lostFound[it.id] = state.dayCount||1;
+            state.coins += it.coins; state.xp += it.xp; if (it.seeds) state.seeds = (state.seeds||0) + it.seeds;
+            SFX.win(); saveState(); updateHUD();
+            openInfoModal(`${it.icon} Item perdido achado!`,
+              `<p><strong>${it.name}</strong></p><p class="mt-2">${it.text}</p>
+               <p class="mt-2 text-amber-300 font-bold">+${it.coins} moedas · +${it.xp} XP${it.seeds?` · +${it.seeds} sementes`:''} — guardado na mochila.</p>
+               <p style="color:#94a3b8">Itens perdidos achados: ${Object.keys(state.lostFound).length}. Amanhã aparecem novos escondidos pela ilha.</p>`);
+          }, 80);
+        });
+      }
+      if (state.map === 'world') {
+        add('world_porto_travel','Viajar entre continentes pelo porto ⛵',0.87*WORLD_W,0.80*WORLD_H,openGlobe,100);
+        add('world_globe','Girar o globo da estação 🌍',0.50*WORLD_W,0.47*WORLD_H,openGlobe,90);
+      }
+      if (state.map === 'observatory') {
+        add('obs_exit','Sair do observatório',ROOM_CX,ROOM.y+ROOM.h-70,exitInterior,100);
+        add('obs_telescope','Observar o céu no telescópio 🔭',ROOM_CX,ROOM.y+330,openTelescope,120);
+        add('obs_chart','Ver o mapa celeste e as constelações ✨',ROOM.x+210,ROOM.y+360,()=>openInfoModal('✨ Mapa Celeste',
+          '<p><strong>Cruzeiro do Sul</strong> aponta o sul; <strong>Órion</strong> aparece nas noites de verão; a <strong>Via Láctea</strong> é a faixa de bilhões de estrelas da nossa galáxia.</p><p class="mt-2">Antes do GPS, marinheiros e exploradores se guiavam pelas estrelas. Céu também é mapa!</p>'),105);
+        add('obs_clock','Ver relógio e calendário do observatório 🕐',ROOM.x+ROOM.w-210,ROOM.y+360,()=>openInfoModal('🕐 Relógio e Calendário',
+          `<p>Agora são <strong>${clockLabel()}</strong>, ${phaseInfo().name.toLowerCase()} do <strong>Dia ${state.dayCount||1}</strong> na ilha.</p><p class="mt-2">A Terra gira em 24 horas (dia e noite) e dá a volta ao Sol em 365 dias (estações do ano). Solstício é o dia mais longo ou mais curto do ano.</p>`),105);
+        add('obs_globe','Girar o globo e viajar entre continentes 🌍',ROOM.x+ROOM.w-210,ROOM.y+540,openGlobe,105);
+      }
+      if (state.map === 'npchouse') {
+        const house = npcHouseById(state.npcHouseId);
+        const npc = NPCS.find(n => n.id === state.npcHouseId);
+        add('npchouse_exit','Sair da casa',ROOM_CX,ROOM.y+ROOM.h-70,exitNpcHouse,100);
+        if (house) house.items.forEach((it,i)=>{
+          const pos = [[ROOM.x+220,ROOM.y+380],[ROOM_CX,ROOM.y+340],[ROOM.x+ROOM.w-220,ROOM.y+380]][i];
+          add('npchouse_item_'+i,`Examinar: ${it[1]} ${it[0]}`,pos[0],pos[1],()=>openInfoModal(`${it[0]} ${it[1]}`,`<p>${it[2]}</p><p class="mt-2" style="color:#94a3b8">${house.title} — cada casa conta como o morador vive e trabalha.</p>`),105);
+        });
+        if (npc) {
+          const sch = npcSchedule(npc);
+          add('npchouse_npc', sch.mode==='sleep' ? `Ver ${npc.name} dormindo 💤` : `Conversar com ${npc.name} em casa 💬`,
+            ROOM_CX+230, ROOM.y+520, () => {
+              if (sch.mode==='sleep') openInfoModal('💤 Morador dormindo',`<p><strong>${npc.name}</strong> está dormindo. Morador também descansa: volte de dia para conversar.</p>`);
+              else openNpcDialog(npc);
+            }, 110);
+        }
+      }
+      if (state.map === 'continent') {
+        const c = currentContinent();
+        add('cont_exit','⛵ Voltar para a Ilha do Explorador',ROOM_CX,ROOM.y+ROOM.h-70,()=>returnToIsland('continent'),105);
+        add('cont_npc',`Conversar com ${c.npcName} ${c.npc}`,ROOM_CX-250,ROOM.y+500,()=>openInfoModal(`${c.npc} ${c.npcName} — ${c.name}`,
+          `<p>Bem-vindo à <strong>${c.name}</strong>, explorador! Aqui você está em <strong>${c.place}</strong>.</p><p class="mt-2">${c.fact}</p><p class="mt-2">Quando quiser, use o globo ou o barco para visitar outro continente ou voltar à ilha.</p>`),110);
+        add('cont_animal',`Conhecer: ${c.animalName} ${c.animal}`,ROOM_CX+260,ROOM.y+520,()=>{
+          sceneryReward('cont_animal_'+c.id,()=>{state.xp+=12;SFX.win();showToast(`${c.animal} ${c.animalName}: +12 XP por conhecer a fauna da ${c.name}`);},120000);
+          openInfoModal(`${c.animal} ${c.animalName} — ${c.name}`,`<p>${c.fact}</p>`);
+        },110);
+        add('cont_feature',`Explorar: ${c.feature}`,ROOM_CX,ROOM.y+330,()=>{
+          sceneryReward('cont_feature_'+c.id,()=>{state.xp+=14;state.coins+=12;SFX.win();showToast(`${c.feature}: +14 XP +12 moedas`);},120000);
+          openInfoModal(c.feature,`<p>${c.featureFact}</p>`);
+        },125);
+        add('cont_souvenir',`Procurar lembrança: ${c.souvenir} 🎁`,ROOM.x+180,ROOM.y+620,()=>{
+          sceneryReward('cont_souvenir_'+c.id,()=>{state.coins+=26;state.xp+=16;SFX.win();
+            openInfoModal('🎁 Lembrança achada!',`<p>Você achou: <strong>${c.souvenir}</strong>, da ${c.name}. Guardado na mochila: <strong>+26 moedas</strong> e <strong>+16 XP</strong>.</p>`);},180000);
+        },100);
+        add('cont_globe','Girar o globo e viajar a outro continente 🌍',ROOM.x+ROOM.w-180,ROOM.y+620,openGlobe,105);
+      }
+      if (state.map === 'cave') {
+        add('cave_chest','Abrir o baú antigo da caverna 🎁',ROOM.x+ROOM.w-190,ROOM.y+620,()=>{
+          sceneryReward('cave_chest',()=>{state.coins+=45;state.xp+=25;SFX.win();
+            openInfoModal('🎁 Baú da Caverna','<p>Dentro do baú antigo: <strong>45 moedas</strong>, um mapa rasgado e cheiro de aventura. <strong>+25 XP</strong>!</p><p class="mt-2" style="color:#94a3b8">O baú se enche de novo com o tempo... explorador paciente volta outro dia.</p>');},240000);
+        },105);
+        add('cave_pool','Examinar a poça subterrânea 💧',ROOM_CX-250,ROOM.y+620,()=>openInfoModal('💧 Poça Subterrânea',
+          '<p>Água que infiltrou pela rocha e pingou por anos. É assim que nascem estalactites e rios subterrâneos: gota a gota.</p>'),110);
+        add('cave_bats','Observar os morcegos 🦇',ROOM.x+220,ROOM.y+300,()=>openInfoModal('🦇 Morcegos da Caverna',
+          '<p>Morcegos dormem de cabeça para baixo e voam usando som (ecolocalização). Eles comem insetos e espalham sementes: aliados da floresta!</p>'),110);
+        add('cave_torch','Acender a tocha da parede 🔥',ROOM_CX+300,ROOM.y+430,()=>{
+          sceneryReward('cave_torch',()=>{state.xp+=8;SFX.coin();showToast('🔥 Tocha acesa! A caverna ficou mais clara: +8 XP');},90000);
+        },105);
+      }
+      return list;
+    }
+    // Desenho das novas áreas
+    function drawObservatoryInterior(timeSec){
+      const {x:X,y:Y,w:W,h:H}=ROOM;
+      ctx.fillStyle='#0b1026'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      ctx.save(); rr(X,Y,W,H,26); ctx.clip();
+      const dark = darknessAt();
+      // cúpula aberta para o céu conforme a hora
+      const sky = ctx.createLinearGradient(0,Y,0,Y+360);
+      if (dark>0.65){ sky.addColorStop(0,'#020617'); sky.addColorStop(1,'#1e3a8a'); }
+      else if (dark>0.25){ sky.addColorStop(0,'#7c2d12'); sky.addColorStop(1,'#f59e0b'); }
+      else { sky.addColorStop(0,'#38bdf8'); sky.addColorStop(1,'#bae6fd'); }
+      ctx.fillStyle=sky; ctx.fillRect(X,Y,W,360);
+      if (dark>0.4){ ctx.fillStyle='rgba(255,255,255,.95)';
+        for(let i=0;i<90;i++){ const sx=X+((i*173)%W), sy=Y+24+((i*97)%300);
+          ctx.globalAlpha=0.35+0.6*Math.abs(Math.sin(timeSec*1.6+i)); ctx.fillRect(sx,sy,2.6,2.6); }
+        ctx.globalAlpha=1;
+        // Cruzeiro do Sul
+        ctx.strokeStyle='rgba(253,224,71,.9)'; ctx.lineWidth=2.4; ctx.beginPath();
+        const cx0=X+W-300, cy0=Y+70;
+        [[0,0],[0,86],[-34,40],[34,40],[14,58]].forEach((o,i)=>{ i?ctx.lineTo(cx0+o[0],cy0+o[1]):ctx.moveTo(cx0+o[0],cy0+o[1]); });
+        ctx.stroke(); drawBadge(cx0,cy0+112,'✨ Cruzeiro do Sul','rgba(30,27,75,.9)');
+        ctx.fillStyle='#fef9c3'; ctx.beginPath(); ctx.arc(X+190,Y+92,34,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=dark>0.65?'#0f172a':'#7c2d12'; ctx.beginPath(); ctx.arc(X+206,Y+80,30,0,Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(X+200,Y+100,42,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.9)';
+        [[330,90],[620,70],[820,120]].forEach(o=>{ctx.beginPath();ctx.ellipse(X+o[0],Y+o[1],58,20,0,0,Math.PI*2);ctx.fill();});
+      }
+      // arco da cúpula
+      ctx.strokeStyle='#334155'; ctx.lineWidth=26;
+      ctx.beginPath(); ctx.arc(ROOM_CX,Y+360,470,Math.PI,0); ctx.stroke();
+      ctx.strokeStyle='#64748b'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.arc(ROOM_CX,Y+360,452,Math.PI,0); ctx.stroke();
+      // chão de pedra e madeira
+      ctx.fillStyle='#3f3428'; ctx.fillRect(X,Y+360,W,H-360);
+      ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=3;
+      for(let yy=Y+400;yy<Y+H;yy+=44){ ctx.beginPath(); ctx.moveTo(X,yy); ctx.lineTo(X+W,yy); ctx.stroke(); }
+      // telescópio grande apontando para a cúpula
+      ctx.save(); ctx.translate(ROOM_CX,Y+430); ctx.rotate(-0.62);
+      shadow(0,86,90);
+      const tg=ctx.createLinearGradient(-150,0,150,0);
+      tg.addColorStop(0,'#92400e'); tg.addColorStop(.5,'#d97706'); tg.addColorStop(1,'#78350f');
+      ctx.fillStyle=tg; rr(-160,-27,320,54,24); ctx.fill();
+      ctx.strokeStyle='#451a03'; ctx.lineWidth=4; rr(-160,-27,320,54,24); ctx.stroke();
+      ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.ellipse(158,0,17,25,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#451a03'; rr(-188,-13,34,26,8); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle='#292524'; ctx.lineWidth=13; ctx.lineCap='round';
+      [[-70,86],[0,96],[70,86]].forEach(o=>{ctx.beginPath();ctx.moveTo(ROOM_CX,Y+430);ctx.lineTo(ROOM_CX+o[0],Y+430+o[1]);ctx.stroke();});
+      drawBadge(ROOM_CX,Y+548,'🔭 Telescópio','rgba(30,27,75,.92)');
+      // mapa celeste, relógio e globo
+      woodBox(X+96,Y+430,228,150,'#1e3a8a','#172554');
+      ctx.fillStyle='#dbeafe'; ctx.font='34px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('✨ 🌙 ⭐',X+210,Y+492);
+      ctx.font='800 17px sans-serif'; ctx.fillStyle='#fde68a'; ctx.fillText('Mapa Celeste',X+210,Y+532);
+      woodBox(X+W-324,Y+430,228,150,'#5b3a1e','#3f2d20');
+      ctx.fillStyle='#fef3c7'; ctx.beginPath(); ctx.arc(X+W-210,Y+486,40,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#92400e'; ctx.lineWidth=4; ctx.stroke();
+      const ang=((state.clockHour%12)/12)*Math.PI*2-Math.PI/2;
+      ctx.strokeStyle='#1c1005'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(X+W-210,Y+486);
+      ctx.lineTo(X+W-210+Math.cos(ang)*27,Y+486+Math.sin(ang)*27); ctx.stroke();
+      ctx.font='800 16px sans-serif'; ctx.fillStyle='#fde68a'; ctx.fillText(clockLabel()+' · Dia '+(state.dayCount||1),X+W-210,Y+552);
+      const gImg=imgs[GQ_IMG[13]];
+      if(gImg&&gImg.complete&&gImg.naturalWidth) ctx.drawImage(gImg,X+W-262,Y+576,104,104*gImg.naturalHeight/gImg.naturalWidth);
+      drawBadge(X+W-210,Y+700,'🌍 Globo — viajar','rgba(2,132,199,.92)');
+      ctx.fillStyle='#fef9c3'; ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+H+6,84,96,0,Math.PI,0); ctx.fill();
+      ctx.restore();
+      drawBadge(ROOM_CX+170,Y+H-64,'🚪 Sair do observatório','rgba(5,150,105,.95)');
+    }
+    function drawNpcHouseInterior(timeSec){
+      const house = npcHouseById(state.npcHouseId) || NPC_HOUSES[0];
+      const npc = NPCS.find(n=>n.id===house.npc);
+      const {x:X,y:Y,w:W,h:H}=ROOM;
+      ctx.fillStyle='#241610'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      ctx.save(); rr(X,Y,W,H,26); ctx.clip();
+      ctx.fillStyle='#e7d3ac'; ctx.fillRect(X,Y,W,300);
+      ctx.fillStyle=house.color; ctx.fillRect(X,Y,W,54);
+      ctx.fillStyle='#8a5a33'; ctx.fillRect(X,Y+300,W,H-300);
+      ctx.strokeStyle='rgba(91,58,30,.55)'; ctx.lineWidth=3;
+      for(let yy=Y+344;yy<Y+H;yy+=42){ ctx.beginPath(); ctx.moveTo(X,yy); ctx.lineTo(X+W,yy); ctx.stroke(); }
+      // janela com luz conforme a hora
+      const dark=darknessAt();
+      ctx.fillStyle=dark>0.5?'#fde68a':'#bae6fd'; rr(X+120,Y+92,150,150,14); ctx.fill();
+      ctx.strokeStyle='#5b3a1e'; ctx.lineWidth=7; rr(X+120,Y+92,150,150,14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(X+195,Y+92); ctx.lineTo(X+195,Y+242); ctx.moveTo(X+120,Y+167); ctx.lineTo(X+270,Y+167); ctx.stroke();
+      ctx.fillStyle='#fff7ed'; ctx.font='800 25px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(house.title,ROOM_CX,Y+38);
+      // tapete, cama e mesa
+      ctx.fillStyle=house.color; ctx.globalAlpha=.75;
+      ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+590,270,74,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+      woodBox(X+72,Y+470,230,118,'#7c4a24','#4a2c14');
+      ctx.fillStyle='#f8fafc'; rr(X+88,Y+486,72,44,12); ctx.fill();
+      ctx.fillStyle=house.color; rr(X+150,Y+486,132,78,12); ctx.fill();
+      drawBadge(X+187,Y+620,'🛏️ Cama do morador','rgba(71,85,105,.92)');
+      // três objetos com a cara do dono
+      house.items.forEach((it,i)=>{
+        const pos=[[X+220,Y+380],[ROOM_CX,Y+340],[X+W-220,Y+380]][i];
+        woodBox(pos[0]-86,pos[1]-18,172,104,'#9a6a35','#5b3a1e');
+        ctx.font='58px sans-serif'; ctx.textAlign='center';
+        ctx.fillText(it[0],pos[0],pos[1]+42+Math.sin(timeSec*2+i)*2);
+        drawBadge(pos[0],pos[1]+104,it[1],'rgba(69,26,3,.92)');
+      });
+      // morador dentro de casa (dormindo à noite)
+      if (npc) {
+        const sch=npcSchedule(npc);
+        const img=imgs[npc.sheet];
+        if (img&&img.complete&&img.naturalWidth) {
+          const hh=150, ww=hh*img.naturalWidth/img.naturalHeight;
+          if (sch.mode==='sleep') {
+            ctx.save(); ctx.translate(X+187,Y+520); ctx.rotate(-1.35);
+            ctx.drawImage(img,-ww/2,-hh/2,ww,hh); ctx.restore();
+            ctx.font='30px sans-serif'; ctx.fillText('💤',X+250,Y+470+Math.sin(timeSec*2)*4);
+            drawBadge(X+187,Y+452,npc.name+' dormindo','rgba(30,27,75,.92)');
+          } else {
+            drawWalkSprite(img,ROOM_CX+230,Y+520,ww,hh,1,timeSec*2,0.12,0,1);
+            drawBadge(ROOM_CX+230,Y+520-hh-16,npc.name,'rgba(15,23,42,.9)');
+          }
+        }
+      }
+      ctx.fillStyle='#fef9c3'; ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+H+6,84,96,0,Math.PI,0); ctx.fill();
+      ctx.restore();
+      drawBadge(ROOM_CX+150,Y+H-64,'🚪 Sair da casa','rgba(5,150,105,.95)');
+    }
+    function drawContinentScene(timeSec){
+      const c=currentContinent();
+      const {x:X,y:Y,w:W,h:H}=ROOM;
+      const dark=darknessAt();
+      ctx.fillStyle='#082f49'; ctx.fillRect(0,0,WORLD_W,WORLD_H);
+      ctx.save(); rr(X,Y,W,H,26); ctx.clip();
+      const sky=ctx.createLinearGradient(0,Y,0,Y+330);
+      sky.addColorStop(0,dark>0.65?'#0f172a':c.sky); sky.addColorStop(1,dark>0.65?'#1e3a8a':'#fef9c3');
+      ctx.fillStyle=sky; ctx.fillRect(X,Y,W,330);
+      if(dark>0.5){ ctx.fillStyle='#fff'; for(let i=0;i<70;i++){ctx.globalAlpha=.4+.6*Math.abs(Math.sin(timeSec+i));ctx.fillRect(X+((i*167)%W),Y+20+((i*89)%250),2.6,2.6);} ctx.globalAlpha=1;
+        ctx.fillStyle='#fef9c3'; ctx.beginPath(); ctx.arc(X+W-150,Y+84,32,0,Math.PI*2); ctx.fill(); }
+      else { ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(X+W-150,Y+84,40,0,Math.PI*2); ctx.fill(); }
+      // relevo do continente
+      ctx.fillStyle=c.ground2;
+      ctx.beginPath(); ctx.moveTo(X,Y+330);
+      for(let i=0;i<=8;i++) ctx.lineTo(X+i*W/8,Y+250+((i*67)%90));
+      ctx.lineTo(X+W,Y+330); ctx.closePath(); ctx.fill();
+      ctx.fillStyle=c.ground; ctx.fillRect(X,Y+330,W,H-330);
+      ctx.fillStyle='rgba(255,255,255,.14)';
+      for(let i=0;i<46;i++){ctx.beginPath();ctx.ellipse(X+((i*191)%W),Y+370+((i*131)%360),34,11,(i%4)*.4,0,Math.PI*2);ctx.fill();}
+      // ponto famoso no centro
+      ctx.font='92px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(c.feature.split(' ')[0],ROOM_CX,Y+330+Math.sin(timeSec*1.8)*3);
+      drawBadge(ROOM_CX,Y+366,c.feature,'rgba(69,26,3,.94)');
+      ctx.fillStyle='#fff7ed'; ctx.font='900 34px sans-serif';
+      ctx.fillText(c.emoji+' '+c.name,ROOM_CX,Y+58);
+      ctx.font='800 20px sans-serif'; ctx.fillStyle='#fef3c7';
+      ctx.fillText(c.place,ROOM_CX,Y+90);
+      // morador e animal
+      ctx.font='76px sans-serif';
+      ctx.fillText(c.npc,ROOM_CX-250,Y+500+Math.sin(timeSec*2.4)*3);
+      drawBadge(ROOM_CX-250,Y+536,c.npcName,'rgba(15,23,42,.9)');
+      ctx.fillText(c.animal,ROOM_CX+260,Y+520+Math.abs(Math.sin(timeSec*2.8))*8);
+      drawBadge(ROOM_CX+260,Y+556,c.animalName,'rgba(20,83,45,.92)');
+      // lembrança escondida e globo
+      ctx.font='52px sans-serif'; ctx.fillText('🎁',X+180,Y+620+Math.sin(timeSec*3)*3);
+      drawBadge(X+180,Y+656,'Procurar lembrança','rgba(190,24,93,.92)');
+      const gImg=imgs[GQ_IMG[13]];
+      if(gImg&&gImg.complete&&gImg.naturalWidth) ctx.drawImage(gImg,X+W-232,Y+566,104,104*gImg.naturalHeight/gImg.naturalWidth);
+      drawBadge(X+W-180,Y+700,'🌍 Viajar','rgba(2,132,199,.92)');
+      // barco de volta
+      ctx.font='64px sans-serif'; ctx.fillText('⛵',ROOM_CX-150,Y+H-58);
+      ctx.fillStyle='#fef9c3'; ctx.beginPath(); ctx.ellipse(ROOM_CX,Y+H+6,96,96,0,Math.PI,0); ctx.fill();
+      ctx.restore();
+      drawBadge(ROOM_CX+190,Y+H-64,'⛵ Voltar à Ilha','rgba(5,150,105,.95)');
+    }
+    function drawLostAndHotCold(timeSec){
+      if(state.map!=='island') return;
+      LOST_ITEMS.filter(lostItemAvailable).forEach((it,i)=>{
+        const x=it.x*WORLD_W,y=it.y*WORLD_H;
+        ctx.save(); shadow(x,y+16,34);
+        ctx.font='42px sans-serif'; ctx.textAlign='center';
+        ctx.fillText(it.icon,x,y+Math.sin(timeSec*3+i)*3);
+        ctx.fillStyle='rgba(253,224,71,.95)'; ctx.font='17px sans-serif';
+        ctx.fillText('✨',x+26,y-24+Math.sin(timeSec*4+i)*3);
+        ctx.restore();
+      });
+      if(state.hotCold&&state.hotCold.active){
+        const info=hotColdInfo();
+        // anel de pista ao redor do explorador, cor do termômetro
+        ctx.save(); ctx.strokeStyle=info.color; ctx.lineWidth=4; ctx.globalAlpha=.75;
+        ctx.beginPath(); ctx.arc(player.x,player.y-52,54+Math.sin(timeSec*4)*5,0,Math.PI*2); ctx.stroke(); ctx.restore();
+        if(info.d<90) drawBadge(state.hotCold.x,state.hotCold.y-34,'🌋 Aperte E para desenterrar!','rgba(190,18,60,.95)');
+      }
+      // casas dos moradores: plaquinha de entrada
+      NPC_HOUSES.filter(hh=>hh.map==='island').forEach(hh=>{
+        drawBadge(hh.x*WORLD_W,hh.y*WORLD_H+58,'🏠 '+hh.title,'rgba(69,26,3,.88)');
+      });
+      if(state.built.includes('observatorio')) drawBadge(OBS_DOOR.x,OBS_DOOR.y+34,'🔭 Entrar no Observatório','rgba(30,27,75,.92)');
+      if(state.built.includes('globo')) drawBadge(GLOBE_POS.x,GLOBE_POS.y+66,'🌍 Globo — viajar','rgba(2,132,199,.92)');
+    }
+
+
+    Object.assign(window.__GQ__,{CONTINENTS,NPC_HOUSES,LOST_ITEMS,travelToContinent,returnToIsland,openGlobe,openTelescope,enterNpcHouse,exitNpcHouse,startHotCold,hotColdInfo,digHotCold,startCoordMission,checkCoordMission,coordOf,playerCoord,caveCrystalReady,extraInteractables,expansionInteractables,enterInterior,exitInterior,OBS_DOOR});
     // --- Boot ---
     window.addEventListener('load', () => {
       loadState();
@@ -4708,7 +5391,8 @@
       bindEvents();
       updateHUD();
       renderSetupTeams();
-      if (state.map === 'cave' || state.map === 'house' || state.map === 'school') { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; }
+      if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; }
+      updateCompass(); updateMissionChip();
       if (state.setupDone) {
         closeModal('modalSetup');
         showToast(state.map === 'island' ? '🏝️ Ilha do Explorador' : state.map === 'cave' ? '🕳️ Caverna dos Cristais' : state.map === 'house' ? '🏠 Casa do Explorador' : '🗺️ Continente da Geografia');
