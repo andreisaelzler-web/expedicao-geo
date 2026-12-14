@@ -929,7 +929,7 @@
         choices:[{label:'Me ensina algo de mapas', reply:()=>'Todo mapa tem escala, legenda e orientação. Sem isso, é só desenho bonito. A rosa dos ventos aponta o norte e salva qualquer trilha.'},
                  {label:'Onde estudo mais?', reply:()=>'Nos portais das Escape Rooms no Continente e conversando com os moradores. Cada um aqui sabe um pedaço da ilha.'}] },
       { id:'npc_caio', map:'island', name:'Caio', role:'Carpinteiro da Ponte', sheet:GQ_IMG[45],
-        baseX:0.73*2880, baseY:0.555*1620, patrolDx:46, patrolDy:18, speed:0.8,
+        baseX:0.748*2880, baseY:0.582*1620, patrolDx:32, patrolDy:16, speed:0.8,
         persona:{job:'carpinteiro', trait:'brincalhão e trabalhador', home:'a oficina perto da ponte', topic:'construções e relevo', routine:'conserta a ponte e as casas da vila o dia todo'},
         greeting:'Cuidado com a tábua solta, explorador — brincadeira, eu acabei de apertar todas! Essa ponte é meu orgulho.',
         choices:[{label:'A ponte aguenta?', reply:()=>'Aguenta explorador, capivara e até onça apressada. Ponte boa liga duas margens e duas metades da vida da vila.'},
@@ -1040,10 +1040,14 @@
 
     // --- Expansão: rio/ponte, horta, caverna, casa, animais ---
     const RIVER = { x: 0.665 * WORLD_W, w: 110, bridgeY: 0.535 * WORLD_H, bridgeH: 120 };
-    // Rio pintado no fundo: caminho real da água (frações do mundo)
-    const RIVER_PATH = [[0.345,0.265],[0.375,0.35],[0.405,0.415],[0.445,0.445],[0.52,0.46],[0.575,0.49],[0.625,0.525],[0.67,0.56],[0.705,0.615],[0.74,0.665],[0.765,0.715]];
-    const RIVER_PATH_NE = [[0.725,0.245],[0.71,0.325],[0.688,0.40],[0.66,0.45],[0.63,0.495]];
-    const BRIDGE = { x: 0.683 * WORLD_W, y: 0.566 * WORLD_H, w: 158, h: 44 };
+    // Rio pintado no fundo: caminho real da água medido na arte (frações do
+    // mundo): riacho da cachoeira -> lagoa -> saída sob a ponte arqueada
+    // pintada -> cachoeira do sudeste -> mar.
+    const RIVER_PATH = [[0.345,0.265],[0.375,0.345],[0.405,0.405],[0.442,0.438],[0.495,0.448],[0.535,0.468],[0.585,0.510],[0.640,0.545],[0.657,0.580],[0.682,0.622],[0.707,0.665],[0.728,0.702]];
+    const RIVER_PATH_NE = [[0.815,0.300],[0.758,0.328],[0.722,0.362],[0.695,0.392],[0.662,0.435],[0.642,0.472]];
+    // Ponte principal é a arqueada já pintada na arte: deck x .620-.695,
+    // y .525-.585, cabeceira oeste no caminho do sul e leste no caminho da vila.
+    const BRIDGE = { x: 0.657 * WORLD_W, y: 0.552 * WORLD_H, w: 216, h: 96 };
     const WELL = { x: 0.452 * WORLD_W, y: 0.565 * WORLD_H };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
@@ -1377,16 +1381,62 @@
       let t = ((px - ax) * dx + (py - ay) * dy) / len2; t = Math.max(0, Math.min(1, t));
       return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
     }
-    // Todas as pontes pintadas são atravessáveis de ponta a ponta:
+    // Todas as pontes pintadas são atravessáveis de ponta a ponta, com o
+    // corredor seguindo o arco/caminho pintado de margem a margem:
     // pontezinha da cachoeira (oeste), ponte do riacho nordeste (perto da
-    // escola) e ponte do arco da lagoa (principal). Rio bloqueia só fora delas.
+    // escola) e ponte arqueada da lagoa (principal). Rio bloqueia só fora.
     const BRIDGE_CORRIDORS = [
-      [0.462, 0.392, 0.462, 0.492, 44],
-      [0.64, 0.40, 0.73, 0.40, 46],
-      [0.62, 0.578, 0.735, 0.558, 48]
+      { pts: [[0.412,0.472],[0.442,0.432],[0.474,0.400]], r: 52 },
+      { pts: [[0.618,0.388],[0.672,0.408],[0.722,0.440]], r: 54 },
+      { pts: [[0.596,0.592],[0.628,0.566],[0.657,0.552],[0.688,0.540],[0.714,0.526]], r: 62 }
     ];
+    function bridgeDistance(x, y) {
+      let d = 1e9;
+      for (const c of BRIDGE_CORRIDORS)
+        for (let i = 0; i < c.pts.length - 1; i++)
+          d = Math.min(d, distToSegment(x, y, c.pts[i][0] * WORLD_W, c.pts[i][1] * WORLD_H, c.pts[i+1][0] * WORLD_W, c.pts[i+1][1] * WORLD_H));
+      return d;
+    }
     function bridgeCorridor(x, y) {
-      return BRIDGE_CORRIDORS.some(c => distToSegment(x, y, c[0] * WORLD_W, c[1] * WORLD_H, c[2] * WORLD_W, c[3] * WORLD_H) < c[4]);
+      return BRIDGE_CORRIDORS.some(c => {
+        for (let i = 0; i < c.pts.length - 1; i++)
+          if (distToSegment(x, y, c.pts[i][0] * WORLD_W, c.pts[i][1] * WORLD_H, c.pts[i+1][0] * WORLD_W, c.pts[i+1][1] * WORLD_H) < c.r) return true;
+        return false;
+      });
+    }
+    function nearestBridgePoint(x, y) {
+      let best = null, bestD = 1e18;
+      for (const c of BRIDGE_CORRIDORS)
+        for (let i = 0; i < c.pts.length - 1; i++) {
+          const ax = c.pts[i][0] * WORLD_W, ay = c.pts[i][1] * WORLD_H;
+          const bx = c.pts[i+1][0] * WORLD_W, by = c.pts[i+1][1] * WORLD_H;
+          const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy || 1;
+          let t = ((x - ax) * dx + (y - ay) * dy) / len2; t = Math.max(0, Math.min(1, t));
+          const px = ax + t * dx, py = ay + t * dy, d = Math.hypot(x - px, y - py);
+          if (d < bestD) { bestD = d; best = { x: px, y: py }; }
+        }
+      return best;
+    }
+    // Toque/clique do outro lado do rio: rota automática pela ponte mais
+    // perto (cabeceira -> arco -> outra cabeceira -> destino), sem travar
+    // na margem. Devolve lista de pontos ou null se o caminho é direto.
+    function riverRoute(fromX, fromY, toX, toY) {
+      let crosses = false;
+      const steps = 40;
+      for (let i = 1; i < steps; i++) {
+        const x = fromX + (toX - fromX) * i / steps, y = fromY + (toY - fromY) * i / steps;
+        if (!bridgeCorridor(x, y) && riverDistance(x, y) < 42) { crosses = true; break; }
+      }
+      if (!crosses) return null;
+      let best = null, bestCost = 1e18;
+      for (const c of BRIDGE_CORRIDORS) {
+        const pts = c.pts.map(pt => ({ x: pt[0] * WORLD_W, y: pt[1] * WORLD_H }));
+        for (const seq of [pts, [...pts].reverse()]) {
+          const cost = Math.hypot(seq[0].x - fromX, seq[0].y - fromY) + Math.hypot(toX - seq[seq.length-1].x, toY - seq[seq.length-1].y);
+          if (cost < bestCost) { bestCost = cost; best = seq; }
+        }
+      }
+      return [...best, { x: toX, y: toY }];
     }
     function riverDistance(x, y) {
       let d = 1e9;
@@ -1394,7 +1444,7 @@
         for (let i = 0; i < path.length - 1; i++)
           d = Math.min(d, distToSegment(x, y, path[i][0] * WORLD_W, path[i][1] * WORLD_H, path[i + 1][0] * WORLD_W, path[i + 1][1] * WORLD_H));
       // lagoa central
-      const ex = (x - 0.595 * WORLD_W) / (0.085 * WORLD_W), ey = (y - 0.51 * WORLD_H) / (0.055 * WORLD_H);
+      const ex = (x - 0.585 * WORLD_W) / (0.068 * WORLD_W), ey = (y - 0.510 * WORLD_H) / (0.056 * WORLD_H);
       if (ex * ex + ey * ey < 1) d = 0;
       return d;
     }
@@ -1439,16 +1489,32 @@
         // o rio continua para sudeste depois da ponte, então o corredor segue
         // a linha da travessia até terra firme dos dois lados.
         const onBridge = bridgeCorridor(nx, ny);
-        if (!onBridge && riverDistance(nx, ny) < 44) {
-          // desliza pela margem em vez de travar seco (tenta eixo a eixo)
-          const tryX = bridgeCorridor(nx, player.y) || riverDistance(nx, player.y) >= 44;
-          const tryY = bridgeCorridor(player.x, ny) || riverDistance(player.x, ny) >= 44;
-          if (tryX && Math.abs(nx - player.x) > 0.01) { ny = player.y; }
-          else if (tryY && Math.abs(ny - player.y) > 0.01) { nx = player.x; }
-          else { nx = player.x; ny = player.y; }
-          player.target = null; // destino inalcançável: marcador não fica solto no rio
+        if (!onBridge && riverDistance(nx, ny) < 42) {
+          // desliza pela margem/corrimão em vez de travar seco: tenta o passo
+          // inteiro, eixo a eixo e desvios tangenciais dos dois lados.
+          const okPt = (x, y) => bridgeCorridor(x, y) || riverDistance(x, y) >= 42;
+          const mvx = nx - player.x, mvy = ny - player.y;
+          const cands = [];
+          // encostado no corrimão: desliza de volta para o arco da ponte em
+          // vez de prender na saída (ex.: diagonal contra a borda sul)
+          if (bridgeDistance(player.x, player.y) < 140) {
+            const bp = nearestBridgePoint(player.x, player.y);
+            const bd = Math.hypot(bp.x - player.x, bp.y - player.y) || 1;
+            const stepLen = Math.hypot(mvx, mvy) || 1;
+            cands.push([player.x + (bp.x - player.x) / bd * stepLen, player.y + (bp.y - player.y) / bd * stepLen]);
+          }
+          cands.push([nx, player.y], [player.x, ny]);
+          for (const ang of [0.6, -0.6, 1.1, -1.1]) {
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            cands.push([player.x + mvx * ca - mvy * sa, player.y + mvx * sa + mvy * ca]);
+          }
+          let slid = false;
+          for (const [cx2, cy2] of cands) {
+            if ((Math.abs(cx2 - player.x) > 0.01 || Math.abs(cy2 - player.y) > 0.01) && okPt(cx2, cy2)) { nx = cx2; ny = cy2; slid = true; break; }
+          }
+          if (!slid) { nx = player.x; ny = player.y; }
           const nowMs = Date.now();
-          const nearBridge = BRIDGE_CORRIDORS.some(c => distToSegment(player.x, player.y, c[0]*WORLD_W, c[1]*WORLD_H, c[2]*WORLD_W, c[3]*WORLD_H) < 95);
+          const nearBridge = bridgeDistance(player.x, player.y) < 115;
           if (!nearBridge && nowMs - (window.__lastRiverToast || 0) > 3500) {
             window.__lastRiverToast = nowMs;
             showToast('🌊 O rio é fundo aqui, explorador — atravesse pela ponte de madeira!');
@@ -1506,14 +1572,16 @@
 
       if (mx !== 0 || my !== 0) {
         player.target = null;
+        player.waypoints = null;
         const len = Math.hypot(mx, my);
         mx /= len; my /= len;
       } else if (player.target) {
         const dx = player.target.x - player.x;
         const dy = player.target.y - player.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 10) {
-          player.target = null;
+        if (dist < 14) {
+          if (player.waypoints && player.waypoints.length) player.target = player.waypoints.shift();
+          else player.target = null;
         } else {
           mx = dx / dist;
           my = dy / dist;
@@ -1553,8 +1621,14 @@
         const distAnchor = Math.hypot(sch.x - prevX, sch.y - prevY);
         const patrolK = sch.mode === 'sleep' ? 0 : Math.max(0, 1 - distAnchor / 160);
         const wave = Math.sin(timeSec * npc.speed + idx * 2.1);
-        const tx = sch.x + wave * npc.patrolDx * patrolK;
-        const ty = sch.y + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16) * patrolK;
+        let tx = sch.x + wave * npc.patrolDx * patrolK;
+        let ty = sch.y + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16) * patrolK;
+        if (state.map === 'island' && npc.map === 'island' && bridgeDistance(tx, ty) < 72) {
+          const bp = nearestBridgePoint(tx, ty);
+          const away = Math.hypot(tx - bp.x, ty - bp.y) || 1;
+          tx = bp.x + (tx - bp.x) / away * 76;
+          ty = bp.y + (ty - bp.y) / away * 76;
+        }
         const dxT = tx - prevX, dyT = ty - prevY, distT = Math.hypot(dxT, dyT);
         const step = Math.min(distT, 78 * dt); // anda de verdade até o lugar da rotina
         npc.currX = distT > 0.5 ? prevX + dxT / distT * step : tx;
@@ -2503,6 +2577,16 @@
             }
           }
         }
+        if (state.map === 'island') {
+          const route = riverRoute(player.x, player.y, wx, wy);
+          if (route && route.length) {
+            player.target = route.shift();
+            player.waypoints = route;
+            showToast('🌉 Indo pela ponte de madeira…');
+            return;
+          }
+        }
+        player.waypoints = null;
         player.target = { x: wx, y: wy };
       });
 
@@ -2997,8 +3081,8 @@
         glowAt(HOUSE_DOOR.x + 46, HOUSE_DOOR.y - 30, 70);
         glowAt(SCHOOL_DOOR.x - 62, SCHOOL_DOOR.y - 58, 85);                // escola
         glowAt(SCHOOL_DOOR.x + 62, SCHOOL_DOOR.y - 58, 85);
-        glowAt(BRIDGE.x - 108, BRIDGE.y - 26, 72);                         // lamparinas da ponte
-        glowAt(BRIDGE.x + 108, BRIDGE.y - 16, 72);
+        glowAt(0.612*WORLD_W, 0.572*WORLD_H, 72);                          // lamparinas nas cabeceiras da ponte pintada
+        glowAt(0.702*WORLD_W, 0.524*WORLD_H, 72);
         glowAt(FARM_PLOTS[1].x, FARM_PLOTS[0].y - 70, 66);                 // lamparina da horta
         glowAt(0.575*WORLD_W, 0.835*WORLD_H, 92);                          // píer/porto
         glowAt(0.605*WORLD_W, 0.30*WORLD_H, 64);                           // acampamento
@@ -3104,14 +3188,14 @@
         ${grid}${target}
         <polyline points="${riverPts}" fill="none" stroke="#0284c7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
         <polyline points="${riverNePts}" fill="none" stroke="#0284c7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-        <ellipse cx="${px(0.595)}" cy="${py(0.51)}" rx="54" ry="22" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
-        <text x="${px(0.595)}" y="${py(0.51)+5}" font-size="13" font-weight="800" fill="#075985" text-anchor="middle">Lagoa</text>
-        <g stroke="#92400e" stroke-width="6" stroke-linecap="round"><line x1="${px(0.62)}" y1="${py(0.578)}" x2="${px(0.735)}" y2="${py(0.558)}"/></g>
+        <ellipse cx="${px(0.585)}" cy="${py(0.51)}" rx="44" ry="22" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+        <text x="${px(0.585)}" y="${py(0.51)+5}" font-size="13" font-weight="800" fill="#075985" text-anchor="middle">Lagoa</text>
+        <g stroke="#92400e" stroke-width="6" stroke-linecap="round"><polyline points="${px(0.596)},${py(0.592)} ${px(0.657)},${py(0.552)} ${px(0.714)},${py(0.526)}" fill="none"/></g>
         ${mark(0.255,0.29,'🕳️','Caverna')}
         ${mark(0.31,0.72,'🏠','Casa')}
         ${mark(0.54,0.65,'🌾','Horta')}
         ${mark(0.755,0.375,'🏫','Escola antiga')}
-        ${mark(0.675,0.50,'🌉','Ponte do Rio',-4)}
+        ${mark(0.657,0.552,'🌉','Ponte do Rio',-4)}
         ${mark(0.54,0.86,'⛵','Porto',-24)}
         ${mark(0.47,0.20,'🔭','Observatório')}
         ${mark(0.23,0.43,'🌍','Globo')}
@@ -3246,23 +3330,29 @@
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const path of [RIVER_PATH, RIVER_PATH_NE]) {
+        // traça o rio segmento a segmento, pulando os trechos sob as pontes
+        // pintadas para a água animada não cobrir os decks de madeira
+        const tracePath = (ox, oy) => {
+          ctx.beginPath();
+          for (let i = 0; i < path.length - 1; i++) {
+            const mx = (path[i][0] + path[i+1][0]) / 2 * WORLD_W, my = (path[i][1] + path[i+1][1]) / 2 * WORLD_H;
+            if (bridgeDistance(mx, my) < 58) continue;
+            ctx.moveTo(path[i][0] * WORLD_W + ox, path[i][1] * WORLD_H + oy);
+            ctx.lineTo(path[i+1][0] * WORLD_W + ox, path[i+1][1] * WORLD_H + oy);
+          }
+          ctx.stroke();
+        };
         // véu de água viva
         const tide = 1 + 0.16 * Math.sin((state.totalHours||0) * Math.PI / 6); // maré sobe e desce com as horas
         ctx.strokeStyle = `rgba(56,189,248,${(0.10 + 0.10 * sunAmount()).toFixed(3)})`; ctx.lineWidth = 28 * tide;
-        ctx.beginPath();
-        path.forEach((pt, i) => { const X = pt[0] * WORLD_W, Y = pt[1] * WORLD_H; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
-        ctx.stroke();
+        tracePath(0, 0);
         // corredeira: traços claros correndo rio abaixo
         ctx.strokeStyle = 'rgba(224,242,254,.75)'; ctx.lineWidth = 4;
         ctx.setLineDash([26, 34]); ctx.lineDashOffset = -timeSec * 90;
-        ctx.beginPath();
-        path.forEach((pt, i) => { const X = pt[0] * WORLD_W, Y = pt[1] * WORLD_H; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
-        ctx.stroke();
+        tracePath(0, 0);
         ctx.strokeStyle = 'rgba(125,211,252,.55)'; ctx.lineWidth = 3;
         ctx.setLineDash([16, 44]); ctx.lineDashOffset = -timeSec * 60 + 30;
-        ctx.beginPath();
-        path.forEach((pt, i) => { const X = pt[0] * WORLD_W + 7, Y = pt[1] * WORLD_H + 4; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
-        ctx.stroke();
+        tracePath(7, 4);
         ctx.setLineDash([]);
       }
       // brilhos/reflexos na lagoa e pedras na margem
@@ -3281,70 +3371,43 @@
         ctx.beginPath(); ctx.ellipse(X, Y + 6, 21 + Math.sin(timeSec * 3 + X) * 3, 6, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       });
       ctx.restore();
-      // Ponte RPG top-down/diagonal sobre o canal pintado: deck baixo visto de
-      // cima, tabuas no sentido da travessia, corrimao baixo, sombra na agua.
+      // Ponte principal: a arqueada já pintada na arte, com as cabeceiras nos
+      // caminhos das duas margens. Nada desenhado por cima do deck; só
+      // lamparinas nas entradas, pedras de apoio e a placa legível.
       (function drawBridge() {
-        const cx = BRIDGE.x, cy = BRIDGE.y;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.16); ctx.translate(-cx, -cy);
-        const bw = 158, bh = 42, skew = -10; // deck menor que o canal, inclinado como a arte
-        const deck = [[cx-bw/2+skew,cy-bh/2],[cx+bw/2+skew,cy-bh/2],[cx+bw/2-skew,cy+bh/2],[cx-bw/2-skew,cy+bh/2]];
+        const lantern = (fx, fy) => {
+          const X = fx * WORLD_W, Y = fy * WORLD_H;
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,.25)';
+          ctx.beginPath(); ctx.ellipse(X, Y + 4, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#5b3a1e';
+          ctx.beginPath(); ctx.roundRect(X - 3, Y - 34, 6, 38, 3); ctx.fill();
+          ctx.fillStyle = '#3f2a16';
+          ctx.beginPath(); ctx.roundRect(X - 9, Y - 48, 18, 16, 4); ctx.fill();
+          const flicker = 0.82 + 0.18 * Math.sin(timeSec * 7 + fx * 40);
+          ctx.fillStyle = `rgba(253,224,71,${flicker.toFixed(3)})`;
+          ctx.beginPath(); ctx.roundRect(X - 6, Y - 45, 12, 10, 3); ctx.fill();
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.moveTo(X - 12, Y - 48); ctx.lineTo(X, Y - 58); ctx.lineTo(X + 12, Y - 48); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        };
+        lantern(0.612, 0.578);   // cabeceira oeste, caminho do sul
+        lantern(0.702, 0.530);   // cabeceira leste, caminho da vila
+        // placa de madeira na cabeceira leste, fora do caminho
+        const sx = 0.718 * WORLD_W, sy = 0.508 * WORLD_H;
         ctx.save();
-        // sombra suave na agua, deslocada para baixo
-        ctx.fillStyle = 'rgba(8,47,73,.30)';
-        ctx.beginPath();
-        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0]+8,pt[1]+18):ctx.moveTo(pt[0]+8,pt[1]+18));
-        ctx.closePath(); ctx.fill();
-        // vigas de apoio nas margens
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.beginPath(); ctx.ellipse(sx, sy + 16, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#5b3a1e';
-        [[cx-bw/2+6,cy-6],[cx+bw/2-22,cy-6]].forEach(pt=>{
-          ctx.beginPath(); ctx.roundRect(pt[0],pt[1],16,26,5); ctx.fill(); });
-        // deck de tabuas transversais (sentido da travessia esquerda->direita)
-        ctx.beginPath();
-        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));
-        ctx.closePath();
-        const deckGrad = ctx.createLinearGradient(cx,cy-bh/2,cx,cy+bh/2);
-        deckGrad.addColorStop(0,'#b07c42'); deckGrad.addColorStop(0.55,'#9a6a35'); deckGrad.addColorStop(1,'#7c5226');
-        ctx.fillStyle = deckGrad; ctx.fill();
-        ctx.save(); ctx.clip();
-        const planks = 11;
-        for (let i=0;i<planks;i++){
-          const t=i/planks, xTop=cx-bw/2+skew+t*bw, xBot=cx-bw/2-skew+t*bw;
-          ctx.strokeStyle='rgba(74,44,20,.65)'; ctx.lineWidth=3;
-          ctx.beginPath(); ctx.moveTo(xTop,cy-bh/2); ctx.lineTo(xBot,cy+bh/2); ctx.stroke();
-          ctx.strokeStyle='rgba(232,197,145,.45)'; ctx.lineWidth=1.6;
-          ctx.beginPath(); ctx.moveTo(xTop+5,cy-bh/2+4); ctx.lineTo(xBot+5,cy+bh/2-4); ctx.stroke();
-          // veio da madeira ao longo da tabua
-          ctx.strokeStyle='rgba(90,55,20,.35)'; ctx.lineWidth=1.4;
-          const mx=(xTop+xBot)/2+bw/planks/2;
-          ctx.beginPath(); ctx.moveTo(mx-4,cy-bh/2+8); ctx.quadraticCurveTo(mx+3,cy,mx-3,cy+bh/2-8); ctx.stroke();
-        }
-        // faixa de luz no meio do deck
-        ctx.fillStyle='rgba(255,236,190,.14)';
-        ctx.fillRect(cx-bw/2,cy-12,bw,20);
+        ctx.beginPath(); ctx.roundRect(sx - 3, sy - 6, 6, 24, 3); ctx.fill();
+        ctx.fillStyle = '#8a5a33';
+        ctx.beginPath(); ctx.roundRect(sx - 26, sy - 30, 52, 26, 5); ctx.fill();
+        ctx.strokeStyle = '#54331a'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🌉', sx, sy - 11);
         ctx.restore();
-        ctx.strokeStyle='#54331a'; ctx.lineWidth=4;
-        ctx.beginPath();
-        deck.forEach((pt,i)=> i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));
-        ctx.closePath(); ctx.stroke();
-        // corrimao baixo dos dois lados: postes curtos + barra fina
-        [-1,1].forEach(side=>{
-          const yEdge = cy + side*(bh/2-3), yRail = yEdge - 13;
-          const x0 = cx-bw/2 + (side<0?skew:-skew) + 8, x1 = cx+bw/2 + (side<0?skew:-skew) - 8;
-          ctx.strokeStyle='rgba(60,38,18,.55)'; ctx.lineWidth=5; ctx.lineCap='round';
-          ctx.beginPath(); ctx.moveTo(x0,yRail+4); ctx.lineTo(x1,yRail+4); ctx.stroke();
-          ctx.strokeStyle='#8a5a33'; ctx.lineWidth=5;
-          ctx.beginPath(); ctx.moveTo(x0,yRail); ctx.lineTo(x1,yRail); ctx.stroke();
-          ctx.strokeStyle='rgba(232,197,145,.8)'; ctx.lineWidth=1.8;
-          ctx.beginPath(); ctx.moveTo(x0,yRail-2); ctx.lineTo(x1,yRail-2); ctx.stroke();
-          for(let i=0;i<=4;i++){
-            const px=x0+(x1-x0)*i/4;
-            ctx.fillStyle='#6b421f';
-            ctx.beginPath(); ctx.roundRect(px-3.5,yRail,7,15,3); ctx.fill();
-            ctx.fillStyle='#a9713a'; ctx.beginPath(); ctx.arc(px,yRail-1,4.6,0,Math.PI*2); ctx.fill();
-          }
-        });
-        ctx.restore(); ctx.restore();
-        drawBadge(cx+72, cy-bh/2-30, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
+        drawBadge(BRIDGE.x, BRIDGE.y - 78, '🌉 Ponte do Rio', 'rgba(120,72,20,.92)');
       })();
       // Pontezinhas de madeira sobre os riachos pintados (cachoeira e nordeste),
       // alinhadas ao corredor atravessável de cada uma.
@@ -4539,7 +4602,7 @@
     }
 
     snapNpcsToSchedule();
-    window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,phaseInfo,darknessAt,setClock,advanceClock,npcSchedule,npcVisible,animalActive,commerceOpen,professorPresent,nextTrain,clockLabel,resolveCollisions,riverDistance,bridgeCorridor,BRIDGE_CORRIDORS,RIVER_PATH_NE,
+    window.__GQ__={get state(){return state;},player,NPCS,ANIMALS,FARM_PLOTS,RIVER,BRIDGE,RIVER_PATH,CAVE_ENTRANCE,HOUSE_DOOR,phaseInfo,darknessAt,setClock,advanceClock,npcSchedule,npcVisible,animalActive,commerceOpen,professorPresent,nextTrain,clockLabel,resolveCollisions,riverDistance,bridgeCorridor,bridgeDistance,riverRoute,BRIDGE_CORRIDORS,RIVER_PATH_NE,
       switchMap,enterInterior,exitInterior,openSchoolActivities,openTeacherPanel,openSchoolBoard,currentActivity,deliveriesFor,registerDelivery,walkPose,drawWalkSprite,SCHOOL_DOOR,SCHOOL_ACTIVITIES,schoolReward,openNpcDialog,npcReply,farmInteract,farmStage,animalInteract,zoneName,WORLD_W,WORLD_H};
 
 
@@ -4823,7 +4886,7 @@
           if((state.produce||0)>=1){state.produce-=1;state.coins+=24;state.xp+=8;SFX.win();showToast('🍲 Cozinhou 1 colheita e vendeu a marmita na vila: +24 moedas!');saveState();updateHUD();}
           else openInfoModal('🔥 Fogueira do Acampamento','<p>O fogo aquece, espanta bicho e cozinha. Traga <strong>1 colheita</strong> da horta e cozinhe aqui para vender por <strong>24 moedas</strong>.</p>');});
         // placas e construções
-        add('sign_bridge','Ler a placa da ponte 🪧',BRIDGE.x+190,BRIDGE.y-70,()=>openInfoModal('🪧 Placa da Ponte','<p><em>"Ponte do Rio — a oeste: Bosque, Caverna e Casa do Explorador. A leste: Vila, Horta e Praia. Fora da ponte, o rio não deixa passar."</em></p>'));
+        add('sign_bridge','Ler a placa da ponte 🪧',0.718*W,0.508*H,()=>openInfoModal('🪧 Placa da Ponte','<p><em>"Ponte do Rio — a oeste: Bosque, Caverna e Casa do Explorador. A leste: Vila, Horta e Praia. Fora da ponte, o rio não deixa passar."</em></p>'));
         add('sign_farm','Ler a placa da horta 🪧',0.472*W,0.705*H,()=>openInfoModal('🪧 Placa da Horta','<p><em>"Plante, regue, colha e venda aos moradores. O Zé do Mercado, no Continente, paga o melhor preço: 20 moedas por maço."</em></p>'));
         BUILDINGS.forEach(b=>{ if(state.built.includes(b.id)&&b.id!=='portal'&&b.id!=='fogueira'&&b.id!=='globo'&&b.id!=='observatorio')
           add('bld_'+b.id, b.id==='casa'?'Entrar na Casa do Explorador 🏠':b.id==='pedra_mapas'?'Ler a Pedra dos Mapas 🗺️':b.id==='placa'?'Ler a Placa de Missões 📋':`Examinar: ${b.name}`,
