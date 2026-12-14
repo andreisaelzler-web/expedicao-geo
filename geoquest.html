@@ -1539,7 +1539,7 @@
       // Hero (Bigger & Clearer!)
       drawables.push({
         y: player.y,
-        draw: () => { drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, 104, 130, player.facing, player.moving, player.animTime, state.heroName); drawEquippedGear(player.x, player.y, player.facing); }
+        draw: () => { drawEquippedGear(player.x, player.y, player.facing, 'back'); drawCharacterSheet(imgs[GQ_IMG[37]], player.x, player.y, 104, 130, player.facing, player.moving, player.animTime, state.heroName); drawEquippedGear(player.x, player.y, player.facing, 'front'); }
       });
 
       addExpansionDrawables(drawables, timeSec);
@@ -1659,7 +1659,7 @@
 
         ctx.save();
         ctx.translate(x, y + 10);
-        if (moving && facing < 0) ctx.scale(-1, 1);
+        if (facing < 0) ctx.scale(-1, 1);
         ctx.drawImage(sheet, col * fw, row * fh, fw, fh, -drawW / 2, -drawH, drawW, drawH);
         ctx.restore();
       } else {
@@ -2505,27 +2505,46 @@
       state.equipped.push(id);
       saveState(); updateHUD();
     }
-    function drawGearImg(img,x,y,w,rot){
+    // Âncoras medidas no corpo visível do sprite do herói (104x130, pés em y+10):
+    // corpo ocupa só ~41px de largura (x-20..x+21), cabeça no topo (y-115),
+    // mãos em x±17/y-44 e pés em x±9. Itens são presos a esses pontos, na mesma
+    // escala do personagem, então o zoom da câmera move tudo junto sem flutuar.
+    function drawGearImg(img,x,y,w,rot,anchorX=0.5,anchorY=0.5,crop=null){
       if(!img||!img.complete||!img.naturalWidth) return;
-      const h=w*img.naturalHeight/img.naturalWidth;
+      const sx=crop?crop[0]*img.naturalWidth:0, sy=crop?crop[1]*img.naturalHeight:0;
+      const sw=crop?(crop[2]-crop[0])*img.naturalWidth:img.naturalWidth;
+      const sh=crop?(crop[3]-crop[1])*img.naturalHeight:img.naturalHeight;
+      const h=w*sh/sw;
       ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot);
-      ctx.drawImage(img,-w/2,-h/2,w,h); ctx.restore();
+      ctx.drawImage(img,sx,sy,sw,sh,-anchorX*w,-anchorY*h,w,h); ctx.restore();
     }
-    function drawEquippedGear(x,y,facing){
+    function drawEquippedGear(x,y,facing,layer){
       const eq=id=>state.equipped.includes(id);
-      const dir=facing<0?-1:1, bob=player.moving?Math.sin(player.animTime*2)*3:0;
+      const dir=facing<0?-1:1;
       const itemImg=id=>{const e=EQUIPMENT.find(v=>v.id===id);return e?imgs[e.img]:null;};
-      if(eq('capa')) drawGearImg(itemImg('capa'),x-30*dir,y-62+bob,72,dir*0.12);
-      if(eq('mochila')) drawGearImg(itemImg('mochila'),x-36*dir,y-64+bob,52,0);
-      if(eq('chapeu')) drawGearImg(itemImg('chapeu'),x,y-118+bob,58,0);
-      if(eq('bota')){ drawGearImg(itemImg('bota'),x-15,y-8,34,0); drawGearImg(itemImg('bota'),x+17,y-8,34,0); }
-      if(eq('escudo')) drawGearImg(itemImg('escudo'),x-44*dir,y-56+bob,54,0);
-      if(eq('espada')) drawGearImg(itemImg('espada'),x+48*dir,y-64+bob,66,dir*0.8);
-      if(eq('cajado')) drawGearImg(itemImg('cajado'),x+48*dir,y-72+bob,70,dir*0.3);
-      if(eq('lanterna')){ ctx.save();ctx.fillStyle='rgba(253,224,71,.20)';ctx.beginPath();ctx.arc(x+42*dir,y-36+bob,46,0,Math.PI*2);ctx.fill();ctx.restore();
-        drawGearImg(itemImg('lanterna'),x+42*dir,y-36+bob,40,0); }
-      if(eq('bussola')) drawGearImg(itemImg('bussola'),x+36*dir,y-94+bob,36,0);
-      if(eq('mapa')) drawGearImg(itemImg('mapa'),x-40*dir,y-94+bob,40,0);
+      if(layer==='back'){
+        // Atrás do corpo: capa e mochila espiando pelas costas/ombro.
+        if(eq('capa')) drawGearImg(itemImg('capa'),x-13*dir,y-56,54,dir*0.14);
+        if(eq('mochila')) drawGearImg(itemImg('mochila'),x-16*dir,y-67,35,0);
+        return;
+      }
+      // Aba da capa sobre o ombro, para ela aparecer vestida e não só atrás.
+      if(eq('capa')) drawGearImg(itemImg('capa'),x-11*dir,y-60,36,dir*0.1);
+      if(eq('chapeu')) drawGearImg(itemImg('chapeu'),x,y-107,44,0);
+      // A arte da bota é um par: recorta cada bota e calça uma em cada pé.
+      if(eq('bota')){
+        drawGearImg(itemImg('bota'),x-9,y-7,13,0,0.5,0.5,[0.04,0.12,0.46,1]);
+        drawGearImg(itemImg('bota'),x+9,y-7,13,0,0.5,0.5,[0.56,0.12,1,1]);
+      }
+      if(eq('escudo')) drawGearImg(itemImg('escudo'),x-24*dir,y-46,30,0);
+      // Armas ancoradas pelo cabo na mão (anchorY no punho, não no centro).
+      if(eq('espada')) drawGearImg(itemImg('espada'),x+17*dir,y-44,46,-dir*0.72,0.5,0.84);
+      if(eq('cajado')) drawGearImg(itemImg('cajado'),x+17*dir,y-44,52,-dir*0.17,0.47,0.78);
+      // Lamparina pendurada na mão: alça no topo encosta nos dedos.
+      if(eq('lanterna')){ ctx.save();ctx.fillStyle='rgba(253,224,71,.20)';ctx.beginPath();ctx.arc(x+19*dir,y-32,30,0,Math.PI*2);ctx.fill();ctx.restore();
+        drawGearImg(itemImg('lanterna'),x+19*dir,y-32,22,0); }
+      if(eq('bussola')) drawGearImg(itemImg('bussola'),x+2*dir,y-50,19,0);
+      if(eq('mapa')) drawGearImg(itemImg('mapa'),x-15*dir,y-50,27,-dir*0.3);
     }
     const TRADE_PRICES={npc_ze:20,npc_raimundo:16,npc_iara:15,npc_lucia:14,npc_caio:13,npc_marina_vila:18,npc_guia:12,npc_botanica_ilha:15,npc_guardiao_vila:12,npc_maquinista:13};
     function tradePrice(npc){ return TRADE_PRICES[npc.id]||12; }
