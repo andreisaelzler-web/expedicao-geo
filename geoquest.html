@@ -111,7 +111,7 @@
           <span class="text-[10px] text-emerald-300 font-semibold whitespace-nowrap"><span id="hudXpStep">0</span>/100 XP</span>
           <span class="text-yellow-300 font-bold whitespace-nowrap">🪙 <span id="hudCoins">60</span></span>
           <span class="text-emerald-300 font-bold whitespace-nowrap" title="Colheitas na mochila para vender/trocar">🌾 <span id="hudProduce">0</span></span>
-          <span id="hudClock" class="text-sky-200 font-bold whitespace-nowrap" title="Hora na ilha">☀️ 08:30</span>
+          <button id="hudClock" type="button" class="text-sky-200 font-bold whitespace-nowrap bg-slate-800/70 border border-sky-300/30 rounded-full px-2 py-0.5 active:scale-95" title="Hora na ilha. Toque para mudar a velocidade do tempo">☀️ 08:30 · 🐢 Calmo</button>
           <span class="hidden md:inline text-slate-400 text-[10px]">(<span id="hudXp">0</span> total)</span>
         </div>
       </div>
@@ -260,14 +260,14 @@
     <div class="glass rounded-3xl max-w-3xl w-full shadow-2xl" style="display:flex;flex-direction:column;overflow:hidden;max-height:94dvh">
       <div class="gq-modal-head" style="padding:14px 16px 8px">
         <div>
-          <h2 class="text-lg font-extrabold text-amber-300">👕 Crie seu personagem</h2>
-          <p class="text-xs text-slate-300">Cada aluno cria o seu: pele, cabelo, roupa e petrechos. ⭐ = item top, compra uma vez com moedas e fica liberado. Saldo: <strong style="color:#facc15">🪙 <span id="lookCoins">60</span> moedas</strong></p>
+          <h2 class="text-lg font-extrabold text-amber-300">🧙 Crie seu personagem RPG</h2>
+          <p class="text-xs text-slate-300">Escolha uma base RPG pintada — pele, cabelo e roupa já combinados — e complete com chapéu, óculos, colar, bracelete, mochila e capa. ⭐ = item top, compra uma vez com moedas e fica liberado. Saldo: <strong style="color:#facc15">🪙 <span id="lookCoins">60</span> moedas</strong></p>
         </div>
         <button id="btnCloseLook" class="gq-close" aria-label="Fechar" title="Fechar (Esc)">✕</button>
       </div>
       <div class="rpg-scroll" style="display:flex;gap:14px;padding:6px 16px 14px;min-height:0;flex-wrap:wrap;overflow-y:auto">
         <div style="flex:0 0 auto;margin:0 auto;text-align:center">
-          <canvas id="lookPreview" width="220" height="290" style="border-radius:18px;border:2px solid rgba(251,191,36,.5);width:168px;max-width:52vw;height:auto"></canvas>
+          <canvas id="lookPreview" width="240" height="320" style="border-radius:18px;border:2px solid rgba(251,191,36,.5);width:190px;max-width:58vw;height:auto"></canvas>
           <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
             <button id="btnLookRandom" style="padding:9px 13px;border-radius:12px;background:#334155;color:#fff;font-weight:800;font-size:13px">🎲 Surpreenda-me</button>
             <button id="btnLookSave" style="padding:9px 16px;border-radius:12px;background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#1c1005;font-weight:900;font-size:13px">Salvar personagem ✓</button>
@@ -393,6 +393,8 @@
   <script src="geoquest-art3.js?v=geoquest-1"></script>
   <script src="geoquest-art4.js?v=geoquest-2"></script>
   <script src="geoquest-art5.js?v=sprites-1"></script>
+  <script src="geoquest-art6.js?v=personagem-rpg-1"></script>
+  <script src="geoquest-art7.js?v=construcoes-rpg-1"></script>
   <script>document.querySelectorAll("[data-gq-img]").forEach(function(el){el.src=GQ_IMG[+el.dataset.gqImg];});</script>
   <script>
   (() => {
@@ -408,15 +410,15 @@
 
     // --- Island Buildable Structures ---
     const BUILDINGS = [
-      { id: 'barraca',      name: 'Barraca Base',            img: GQ_IMG[8],      x: 0.61, y: 0.24, w: 112, cost: 0,   xp: 0,   desc: 'Seu ponto de partida na ilha.', starter: true },
+      { id: 'barraca',      name: 'Barraca Base',            img: GQ_IMG[114],    x: 0.61, y: 0.24, w: 250, cost: 0,   xp: 0,   desc: 'Seu ponto de partida na ilha.', starter: true },
       { id: 'fogueira',     name: 'Fogueira do Acampamento', img: GQ_IMG[9],     x: 0.66, y: 0.30, w: 68,  cost: 0,   xp: 0,   desc: 'Aquece o acampamento central.', starter: true },
       { id: 'placa',        name: 'Placa de Missões',        img: GQ_IMG[10],        x: 0.54, y: 0.31, w: 72,  cost: 0,   xp: 0,   desc: 'Mostra seus objetivos de Geografia.', starter: true },
-      { id: 'casa',         name: 'Casa do Explorador',      img: GQ_IMG[11],         x: 0.31, y: 0.72, w: 136, cost: 40,  xp: 30,  desc: 'Sua residência com chaminé ativa na ilha.' },
-      { id: 'jardim',       name: 'Jardim Botânico',         img: GQ_IMG[12],       x: 0.43, y: 0.65, w: 118, cost: 55,  xp: 40,  desc: 'Coleção de espécies dos biomas brasileiros.' },
+      { id: 'casa',         name: 'Casa do Explorador',      img: GQ_IMG[101],       x: 0.31, y: 0.72, w: 310, cost: 40,  xp: 30,  desc: 'Sua residência com chaminé ativa na ilha.' },
+      { id: 'jardim',       name: 'Jardim Botânico',         img: GQ_IMG[103],       x: 0.43, y: 0.65, w: 310, cost: 55,  xp: 40,  desc: 'Coleção de espécies dos biomas brasileiros.' },
       { id: 'globo',        name: 'Globo dos Continentes',   img: GQ_IMG[13],        x: 0.23, y: 0.43, w: 98,  cost: 70,  xp: 50,  desc: 'Permite estudar fusos e continentes.' },
       { id: 'pedra_mapas',  name: 'Pedra dos Mapas',         img: GQ_IMG[14],  x: 0.78, y: 0.44, w: 108, cost: 90,  xp: 60,  desc: 'Monólito antigo com rotas cartográficas.' },
-      { id: 'observatorio', name: 'Observatório Astral',     img: GQ_IMG[15], x: 0.47, y: 0.20, w: 132, cost: 120, xp: 80,  desc: 'Telescópio para coordenadas e solstícios.' },
-      { id: 'portal',       name: 'Portal das Missões',      img: GQ_IMG[16],       x: 0.50, y: 0.57, w: 112, cost: 150, xp: 100, desc: 'Teleporta direto para o Continente!' }
+      { id: 'observatorio', name: 'Observatório Astral',     img: GQ_IMG[102], x: 0.47, y: 0.20, w: 300, cost: 120, xp: 80,  desc: 'Telescópio para coordenadas e solstícios.' },
+      { id: 'portal',       name: 'Portal das Missões',      img: GQ_IMG[115],       x: 0.50, y: 0.57, w: 230, cost: 150, xp: 100, desc: 'Teleporta direto para o Continente!' }
     ];
 
     // --- Equipment Catalog ---
@@ -721,10 +723,11 @@
       pickedHouse: [],
       sceneryAt: {},
       clockHour: 8.5,
+      clockSpeed: 'calmo',
       dayCount: 1,
       totalHours: 8.5,
       continentId: 'america_sul', visitedContinents: [], lostFound: {},
-      hotCold: null, coordMission: null, npcHouseId: null, caveCrystalAt: {}, look: null, lookCreated: false, ownedLook: []
+      hotCold: null, coordMission: null, npcHouseId: null, caveCrystalAt: {}, look: null, lookCreated: false, ownedLook: [], spawnedInSchool: false
     };
 
     function loadState() {
@@ -740,6 +743,7 @@
         if (!Array.isArray(state.pickedHouse)) state.pickedHouse = [];
         if (!state.sceneryAt) state.sceneryAt = {};
         if (typeof state.clockHour !== 'number') state.clockHour = 8.5;
+        if (!['aula','calmo','normal'].includes(state.clockSpeed)) state.clockSpeed = 'calmo';
         if (typeof state.dayCount !== 'number') state.dayCount = 1;
         if (typeof state.totalHours !== 'number') state.totalHours = (state.dayCount - 1) * 24 + state.clockHour;
         if (!Array.isArray(state.visitedContinents)) state.visitedContinents = [];
@@ -807,7 +811,7 @@
       loadImg(GQ_IMG[39]);
       loadImg(GQ_IMG[40]);
       loadImg(GQ_IMG[41]);
-      for (let i = 42; i <= 83; i++) loadImg(GQ_IMG[i]);
+      for (let i = 42; i <= 115; i++) loadImg(GQ_IMG[i]);
       loadImg(GQ_IMG[16]);
       BUILDINGS.forEach(b => loadImg(b.img));
       TEAMS.forEach(t => { loadImg(t.mascotImg); loadImg(t.towerImg); });
@@ -818,8 +822,8 @@
     // --- Canvas, World & Living Entities ---
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const WORLD_W = 2880;
-    const WORLD_H = 1620;
+    const WORLD_W = 4320; // ilha ampliada para turma grande: 50% mais larga
+    const WORLD_H = 2430; // e 50% mais alta, com áreas e caminhos espaçados
 
     const player = {
       x: 0.56 * WORLD_W,
@@ -831,7 +835,8 @@
       dirY: 1,
       animTime: 0,
       stepTimer: 0,
-      target: null
+      target: null,
+      seatedAtDesk: false
     };
 
     const keys = {};
@@ -957,37 +962,37 @@
         ]
       }      ,
       { id:'npc_iara', map:'island', name:'Dona Iara', role:'Pescadora do Rio', sheet:GQ_IMG[42],
-        baseX:0.555*2880, baseY:0.585*1620, patrolDx:60, patrolDy:26, speed:0.55,
+        baseX:0.555*WORLD_W, baseY:0.585*WORLD_H, patrolDx:60, patrolDy:26, speed:0.55,
         persona:{job:'pescadora', trait:'calma e cheia de histórias do rio', home:'a casinha perto da ponte', topic:'rios e pesca', routine:'acorda antes do sol para pescar e vende peixe na vila à tarde'},
         greeting:'O rio hoje está generoso, explorador. Senta aqui na margem e me conta: o que você procura na nossa ilha?',
         choices:[{label:'Onde fica a ponte?', reply:()=>'Segue a trilha até o rio e atravessa pela ponte de madeira, bem no meio da ilha. Do outro lado fica o bosque e a caverna.'},
                  {label:'Curiosidade do rio', reply:()=>'Rio não é só água: ele carrega sedimento, alimenta a horta e desenha o relevo. Quem mora na margem aprende a ler a correnteza.'}] },
       { id:'npc_raimundo', map:'island', name:'Seu Raimundo', role:'Agricultor da Horta', sheet:GQ_IMG[43],
-        baseX:0.562*2880, baseY:0.602*1620, patrolDx:42, patrolDy:20, speed:0.6,
+        baseX:0.562*WORLD_W, baseY:0.602*WORLD_H, patrolDx:42, patrolDy:20, speed:0.6,
         persona:{job:'agricultor', trait:'animado e orgulhoso da horta', home:'a casa ao lado dos canteiros', topic:'agricultura e solo', routine:'cuida dos canteiros de manhã e colhe no fim da tarde'},
         greeting:'Ô, explorador! Chegou na hora boa: a terra está cheirosa e os canteiros esperando semente. Quer aprender a plantar?',
         choices:[{label:'Como planto e colho?', reply:()=>'Vai até um canteiro vazio da horta, aperta E para plantar, rega para acelerar e volta quando estiver dourado para colher moedas e XP.'},
                  {label:'Por que o solo importa?', reply:()=>'Solo bom é mistura de rocha quebrada, matéria orgânica e água. Sem solo, não tem comida — Geografia pura debaixo dos pés!'}] },
       { id:'npc_lucia', map:'island', name:'Professora Lúcia', role:'Escola da Vila', sheet:GQ_IMG[44],
-        baseX:0.725*2880, baseY:0.455*1620, patrolDx:55, patrolDy:34, speed:0.7,
+        baseX:0.725*WORLD_W, baseY:0.455*WORLD_H, patrolDx:55, patrolDy:34, speed:0.7,
         persona:{job:'professora', trait:'curiosa e didática, adora perguntas', home:'a casa amarela da vila', topic:'mapas e escola', routine:'dá aula de manhã e passeia pela vila conversando com todo mundo'},
         greeting:'Que bom ver um explorador curioso por aqui! Na minha sala a gente aprende Geografia andando pela ilha. O que você quer descobrir hoje?',
         choices:[{label:'Me ensina algo de mapas', reply:()=>'Todo mapa tem escala, legenda e orientação. Sem isso, é só desenho bonito. A rosa dos ventos aponta o norte e salva qualquer trilha.'},
                  {label:'Onde estudo mais?', reply:()=>'Nos portais das Escape Rooms no Continente e conversando com os moradores. Cada um aqui sabe um pedaço da ilha.'}] },
       { id:'npc_caio', map:'island', name:'Caio', role:'Carpinteiro da Ponte', sheet:GQ_IMG[45],
-        baseX:0.748*2880, baseY:0.582*1620, patrolDx:32, patrolDy:16, speed:0.8,
+        baseX:0.748*WORLD_W, baseY:0.582*WORLD_H, patrolDx:32, patrolDy:16, speed:0.8,
         persona:{job:'carpinteiro', trait:'brincalhão e trabalhador', home:'a oficina perto da ponte', topic:'construções e relevo', routine:'conserta a ponte e as casas da vila o dia todo'},
         greeting:'Cuidado com a tábua solta, explorador — brincadeira, eu acabei de apertar todas! Essa ponte é meu orgulho.',
         choices:[{label:'A ponte aguenta?', reply:()=>'Aguenta explorador, capivara e até onça apressada. Ponte boa liga duas margens e duas metades da vida da vila.'},
                  {label:'E a caverna?', reply:()=>'Fica do outro lado do rio, no morro do bosque. Leva coragem e olha os cristais lá dentro, mas não se perde, hein?'}] },
       { id:'npc_marina_vila', map:'world', name:'Marina', role:'Capitã do Porto', sheet:GQ_IMG[46],
-        baseX:0.80*2880, baseY:0.72*1620, patrolDx:64, patrolDy:22, speed:0.65,
+        baseX:0.80*WORLD_W, baseY:0.72*WORLD_H, patrolDx:64, patrolDy:22, speed:0.65,
         persona:{job:'capitã de barco', trait:'direta e aventureira', home:'o barco ancorado no porto', topic:'mares e navegação', routine:'navega entre a ilha e o continente levando gente e mercadoria'},
         greeting:'Mar calmo hoje, explorador. Se o vento virar, a gente lê o céu e muda a rota. O que te traz ao porto?',
         choices:[{label:'Curiosidade do mar', reply:()=>'Correntes marítimas são rios dentro do oceano: levam calor de um lugar para outro e mudam o clima das costas.'},
                  {label:'Como volto à ilha?', reply:()=>'Pelo barco no porto ou pelo botão do mapa no topo. A ilha sempre espera o explorador de volta.'}] },
       { id:'npc_ze', map:'world', name:'Zé do Mercado', role:'Feirante da Vila', sheet:GQ_IMG[47],
-        baseX:0.30*2880, baseY:0.70*1620, patrolDx:58, patrolDy:28, speed:0.75,
+        baseX:0.30*WORLD_W, baseY:0.70*WORLD_H, patrolDx:58, patrolDy:28, speed:0.75,
         persona:{job:'feirante', trait:'falante e negociador', home:'a casa atrás da feira', topic:'cidades e comércio', routine:'monta a banca cedo e conhece todo mundo pelo nome'},
         greeting:'Chega mais, explorador! Hoje tem fruta da horta, peixe do rio e fofoca fresca da vila. O que você quer saber?',
         choices:[{label:'O que a vila produz?', reply:()=>'Peixe, fruta, madeira e conhecimento. Cidade nenhuma vive sozinha: o campo alimenta, a cidade transforma e troca.'},
@@ -1003,10 +1008,10 @@
     NPCS.forEach(n => { if (!n.persona) n.persona = PERSONAS[n.id] || {job:'morador',trait:'simpático',home:'a vila',topic:'a ilha',routine:'vive o dia a dia da vila'}; if (!n.patrolDy) n.patrolDy = 16; });
 
     // ===== Dinâmica intensa de tempo: fases, rotinas, horários =====
-    // 1 dia de jogo = 6 minutos reais (1 hora de jogo = 15s reais).
+    // Relógio bem calmo: padrão 1 hora de jogo = 2 minutos reais (dia inteiro ≈ 48 min).
     const DAY_PHASES = [
       { from: 0,    name: 'Madrugada',  icon: '🌌', greet: 'Boa madrugada', msg: '🌌 Madrugada na ilha — a vila dorme, corujas e vagalumes fazem a ronda.' },
-      { from: 5,    name: 'Amanhecer',  icon: '🌅', greet: 'Bom dia',       msg: '🌅 Amanheceu! Os moradores acordam e a vila volta a viver.' },
+      { from: 5.2,  name: 'Amanhecer',  icon: '🌅', greet: 'Bom dia',       msg: '🌅 Madrugada clareando: nem noite nem dia. Os moradores acordam aos poucos.' },
       { from: 7.5,  name: 'Manhã',      icon: '☀️', greet: 'Bom dia',       msg: '☀️ Manhã de trabalho: escola, feira, horta e Expresso a todo vapor.' },
       { from: 11,   name: 'Meio-dia',   icon: '🌞', greet: 'Bom dia',       msg: '🌞 Meio-dia: sol forte, sombra curta e pausa para o almoço.' },
       { from: 13.5, name: 'Tarde',      icon: '🌤️', greet: 'Boa tarde',     msg: '🌤️ Tarde na ilha — trabalho, aula e comércio seguem firmes.' },
@@ -1020,7 +1025,7 @@
     }
     function darknessAt(h = state.clockHour) {
       // curva suave de escuridão por hora (0 = meio-dia claro, 1 = noite fechada)
-      const pts = [[0,1],[4.5,1],[5.5,0.82],[6.5,0.38],[7.5,0.06],[11,0],[16.5,0.04],[17.5,0.24],[18.5,0.60],[19.5,0.92],[20.5,1],[24,1]];
+      const pts = [[0,1],[4.5,1],[4.9,0.92],[5.5,0.58],[6.2,0.32],[7,0.10],[7.6,0.03],[11,0],[16.5,0.04],[17.5,0.24],[18.5,0.60],[19.5,0.92],[20.5,1],[24,1]];
       for (let i = 0; i < pts.length - 1; i++) {
         const [h0,v0] = pts[i], [h1,v1] = pts[i+1];
         if (h >= h0 && h <= h1) return v0 + (v1 - v0) * ((h - h0) / (h1 - h0));
@@ -1093,7 +1098,7 @@
     const RIVER_PATH_NE = [[0.815,0.300],[0.758,0.328],[0.722,0.362],[0.695,0.392],[0.662,0.435],[0.642,0.472]];
     // Ponte principal é a arqueada já pintada na arte: deck x .620-.695,
     // y .525-.585, cabeceira oeste no caminho do sul e leste no caminho da vila.
-    const BRIDGE = { x: 0.657 * WORLD_W, y: 0.552 * WORLD_H, w: 216, h: 96 };
+    const BRIDGE = { x: 0.657 * WORLD_W, y: 0.552 * WORLD_H, w: 324, h: 144 };
     const WELL = { x: 0.452 * WORLD_W, y: 0.565 * WORLD_H };
     const CAVE_ENTRANCE = { x: 0.255 * WORLD_W, y: 0.29 * WORLD_H };
     const HOUSE_DOOR = { x: 0.31 * WORLD_W, y: 0.76 * WORLD_H };
@@ -1112,6 +1117,19 @@
     function schoolDeskPos(i) {
       const row = Math.floor(i / 7), col = i % 7;
       return { x: ROOM.x + SCHOOL_DESK_COLS[col], y: ROOM.y + SCHOOL_DESK_ROWS[row], row, col };
+    }
+    function placePlayerAtOwnDesk() {
+      const d = schoolDeskPos(SCHOOL_OWN_DESK);
+      state.map = 'school';
+      player.x = d.x; player.y = d.y + 18; player.target = null; player.waypoints = null;
+      player.moving = false; player.seatedAtDesk = true; player.facing = 1;
+      state.spawnedInSchool = true;
+    }
+    function standUpFromDesk() {
+      if (!player.seatedAtDesk) return;
+      const d = schoolDeskPos(SCHOOL_OWN_DESK);
+      player.seatedAtDesk = false;
+      player.x = d.x; player.y = d.y + 76; // corredor logo atrás da carteira
     }
     const ANIMALS = [
       { id:'arara', name:'Arara Vermelha', img:GQ_IMG[70], map:'island', homeX:0.70*WORLD_W, homeY:0.20*WORLD_H, rx:150, ry:60, sp:0.5, size:74,
@@ -1442,9 +1460,9 @@
     // pontezinha da cachoeira (oeste), ponte do riacho nordeste (perto da
     // escola) e ponte arqueada da lagoa (principal). Rio bloqueia só fora.
     const BRIDGE_CORRIDORS = [
-      { pts: [[0.412,0.472],[0.442,0.432],[0.474,0.400]], r: 52 },
-      { pts: [[0.618,0.388],[0.672,0.408],[0.722,0.440]], r: 54 },
-      { pts: [[0.596,0.592],[0.628,0.566],[0.657,0.552],[0.688,0.540],[0.714,0.526]], r: 62 }
+      { pts: [[0.412,0.472],[0.442,0.432],[0.474,0.400]], r: 78 },
+      { pts: [[0.618,0.388],[0.672,0.408],[0.722,0.440]], r: 81 },
+      { pts: [[0.596,0.592],[0.628,0.566],[0.657,0.552],[0.688,0.540],[0.714,0.526]], r: 93 }
     ];
     function bridgeDistance(x, y) {
       let d = 1e9;
@@ -1481,7 +1499,7 @@
       const steps = 40;
       for (let i = 1; i < steps; i++) {
         const x = fromX + (toX - fromX) * i / steps, y = fromY + (toY - fromY) * i / steps;
-        if (!bridgeCorridor(x, y) && riverDistance(x, y) < 42) { crosses = true; break; }
+        if (!bridgeCorridor(x, y) && riverDistance(x, y) < 63) { crosses = true; break; }
       }
       if (!crosses) return null;
       let best = null, bestCost = 1e18;
@@ -1544,15 +1562,15 @@
         // o rio continua para sudeste depois da ponte, então o corredor segue
         // a linha da travessia até terra firme dos dois lados.
         const onBridge = bridgeCorridor(nx, ny);
-        if (!onBridge && riverDistance(nx, ny) < 42) {
+        if (!onBridge && riverDistance(nx, ny) < 63) {
           // desliza pela margem/corrimão em vez de travar seco: tenta o passo
           // inteiro, eixo a eixo e desvios tangenciais dos dois lados.
-          const okPt = (x, y) => bridgeCorridor(x, y) || riverDistance(x, y) >= 42;
+          const okPt = (x, y) => bridgeCorridor(x, y) || riverDistance(x, y) >= 63;
           const mvx = nx - player.x, mvy = ny - player.y;
           const cands = [];
           // encostado no corrimão: desliza de volta para o arco da ponte em
           // vez de prender na saída (ex.: diagonal contra a borda sul)
-          if (bridgeDistance(player.x, player.y) < 140) {
+          if (bridgeDistance(player.x, player.y) < 210) {
             const bp = nearestBridgePoint(player.x, player.y);
             const bd = Math.hypot(bp.x - player.x, bp.y - player.y) || 1;
             const stepLen = Math.hypot(mvx, mvy) || 1;
@@ -1569,7 +1587,7 @@
           }
           if (!slid) { nx = player.x; ny = player.y; }
           const nowMs = Date.now();
-          const nearBridge = bridgeDistance(player.x, player.y) < 115;
+          const nearBridge = bridgeDistance(player.x, player.y) < 172;
           if (!nearBridge && nowMs - (window.__lastRiverToast || 0) > 3500) {
             window.__lastRiverToast = nowMs;
             showToast('🌊 O rio é fundo aqui, explorador — atravesse pela ponte de madeira!');
@@ -1587,7 +1605,7 @@
         const colliders = [];
         BUILDINGS.forEach(b => {
           if (state.built.includes(b.id) && b.id !== 'portal' && b.id !== 'fogueira') {
-            colliders.push({ x: b.x * WORLD_W, y: b.y * WORLD_H + 10, r: 28 });
+            colliders.push({ x: b.x * WORLD_W, y: b.y * WORLD_H + 10, r: Math.max(34, b.w * 0.18) });
           }
         });
         colliders.push({ x: 0.75 * WORLD_W, y: 0.21 * WORLD_H + 10, r: 30 });
@@ -1625,6 +1643,7 @@
       if (keys['KeyA'] || keys['ArrowLeft'] || touchDirs.left) mx -= 1;
       if (keys['KeyD'] || keys['ArrowRight'] || touchDirs.right) mx += 1;
 
+      if ((mx !== 0 || my !== 0 || player.target) && player.seatedAtDesk) standUpFromDesk();
       if (mx !== 0 || my !== 0) {
         player.target = null;
         player.waypoints = null;
@@ -1643,7 +1662,7 @@
         }
       }
 
-      const baseSpeed = hasEffect('speed') ? 330 : 260;
+      const baseSpeed = isRoomMap() ? (hasEffect('speed') ? 320 : 260) : (hasEffect('speed') ? 460 : 370);
       if (mx !== 0 || my !== 0) {
         player.moving = true;
         player.dirX = mx; player.dirY = my;
@@ -1678,11 +1697,11 @@
         const wave = Math.sin(timeSec * npc.speed + idx * 2.1);
         let tx = sch.x + wave * npc.patrolDx * patrolK;
         let ty = sch.y + Math.cos(timeSec * npc.speed * 0.8 + idx * 1.7) * (npc.patrolDy || 16) * patrolK;
-        if (state.map === 'island' && npc.map === 'island' && bridgeDistance(tx, ty) < 72) {
+        if (state.map === 'island' && npc.map === 'island' && bridgeDistance(tx, ty) < 108) {
           const bp = nearestBridgePoint(tx, ty);
           const away = Math.hypot(tx - bp.x, ty - bp.y) || 1;
-          tx = bp.x + (tx - bp.x) / away * 76;
-          ty = bp.y + (ty - bp.y) / away * 76;
+          tx = bp.x + (tx - bp.x) / away * 114;
+          ty = bp.y + (ty - bp.y) / away * 114;
         }
         const dxT = tx - prevX, dyT = ty - prevY, distT = Math.hypot(dxT, dyT);
         const step = Math.min(distT, 78 * dt); // anda de verdade até o lugar da rotina
@@ -1752,8 +1771,8 @@
         if (p.y < 0) { p.y = WORLD_H; p.x = Math.random() * WORLD_W; }
       });
 
-      // Relógio da ilha: 1 dia de jogo = 6 minutos reais, tempo consequente
-      if (!sleepAnim) advanceClock(dt * 24 / 360);
+      // Relógio bem desacelerado para aula/exploração (padrão Calmo)
+      if (!sleepAnim) advanceClock(dt / clockSpeedInfo().secondsPerHour);
       updateClockHUD();
       if (activeNpc && !npcVisible(activeNpc)) {
         const nm = activeNpc.name; closeNpcDialog();
@@ -1796,7 +1815,7 @@
         camY = maxY < minY ? (minY + maxY) / 2 : Math.max(minY, Math.min(maxY, camY));
         return { camX, camY, scale };
       }
-      const minZoom = state.zoomClose ? 1.18 : 0.82;
+      const minZoom = state.zoomClose ? 1.02 : 0.62;
       const scale = Math.max(viewW / WORLD_W, viewH / WORLD_H, minZoom);
       const visW = viewW / scale;
       const visH = viewH / scale;
@@ -1820,7 +1839,11 @@
       } else {
         const bgImg = imgs[state.map === 'island' ? GQ_IMG[35] : GQ_IMG[36]];
         if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-          ctx.drawImage(bgImg, 0, 0, WORLD_W, WORLD_H);
+          const visW2 = canvas.width / scale, visH2 = canvas.height / scale;
+          const sx = Math.max(0, camX / WORLD_W * bgImg.naturalWidth), sy = Math.max(0, camY / WORLD_H * bgImg.naturalHeight);
+          const sw = Math.min(bgImg.naturalWidth - sx, visW2 / WORLD_W * bgImg.naturalWidth);
+          const sh = Math.min(bgImg.naturalHeight - sy, visH2 / WORLD_H * bgImg.naturalHeight);
+          ctx.drawImage(bgImg, sx, sy, sw, sh, camX, camY, sw / bgImg.naturalWidth * WORLD_W, sh / bgImg.naturalHeight * WORLD_H);
         } else {
           ctx.fillStyle = '#134e4a';
           ctx.fillRect(0, 0, WORLD_W, WORLD_H);
@@ -1963,7 +1986,7 @@
       });
 
       // Hero (Bigger & Clearer!)
-      drawables.push({
+      if (!player.seatedAtDesk) drawables.push({
         y: player.y,
         draw: () => { const interior = isRoomMap(); const hw = interior?126:104, hh = interior?158:130;
           // Sempre o mesmo personagem: equipamento veste peça a peça sobre o
@@ -2738,11 +2761,12 @@
           } catch (e) { state.heroName = val || 'Explorador'; }
         } else state.heroName = val || 'Explorador';
         state.setupDone = true;
+        placePlayerAtOwnDesk();
         SFX.win();
         saveState();
         updateHUD();
         closeModal('modalSetup');
-        showToast(`🏝️ Bem-vindo, ${state.heroName}! Converse com o Mestre Cartógrafo.`);
+        showToast(`🏫 Bem-vindo, ${state.heroName}! Você nasceu sentado na sua carteira. Crie seu personagem RPG e depois levante para explorar a ilha maior.`);
         if (!state.lookCreated) setTimeout(openLookCreator, 350);
       });
 
@@ -2836,7 +2860,7 @@
 
     function normTxt(t){return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
     function pickVar(arr, seed){ return arr[Math.abs(seed) % arr.length]; }
-    const GROW_GAME_HOURS = 5; // 5h de jogo = 75s reais; dormir faz a horta crescer
+    const GROW_GAME_HOURS = 5; // no ritmo Calmo, 5h de jogo ≈ 10 min reais; dormir também faz crescer
     function farmAgeHours(f){
       if(!f) return 0;
       if(typeof f.plantedTotal !== 'number')
@@ -2863,6 +2887,7 @@
       if(x<0.36 && y>=0.34 && y<0.72) return '🌲 Bosque da Ilha';
       if(x>0.50 && x<0.72 && y>0.62 && y<0.80) return '🌾 Horta da Vila';
       if(y>0.84) return '🏖️ Praia e Porto';
+      if(Math.abs(x-0.742)<0.065 && Math.abs(y-0.455)<0.055) return '⛲ Praça da Vila';
       if(x>0.52 && y<0.45) return '⛺ Acampamento Central';
       if(x>0.52) return '🏘️ Vila dos Moradores';
       return '🏝️ Ilha do Explorador';
@@ -2996,13 +3021,14 @@
     // --- Interiores, horta, animais ---
     function enterInterior(kind){
       closeNpcDialog();
-      state.map=kind;
-      player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-(kind==='school'?50:92); player.target=null;
+      if (kind === 'school') { placePlayerAtOwnDesk(); }
+      else { state.map=kind; player.seatedAtDesk=false; player.x=ROOM_CX; player.y=ROOM.y+ROOM.h-92; player.target=null; }
       SFX.open(); saveState(); updateHUD();
-      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore, colete cristais e saia pela luz ao sul':kind==='school'?'🏫 Sala de Escola — fale com a mesa do Professor Andrei (E)':kind==='observatory'?'🔭 Observatório Astral — use o telescópio (E)':'🏠 Casa do Explorador — descanse na cama');
+      showToast(kind==='cave'?'🕳️ Caverna dos Cristais — explore, colete cristais e saia pela luz ao sul':kind==='school'?'🏫 Você está sentado na sua carteira. Ande para levantar, veja o quadro ou saia para explorar a ilha maior!':kind==='observatory'?'🔭 Observatório Astral — use o telescópio (E)':'🏠 Casa do Explorador — descanse na cama');
     }
     function exitInterior(){
       const was=state.map;
+      player.seatedAtDesk=false;
       state.map='island';
       if(was==='cave'){ player.x=CAVE_ENTRANCE.x; player.y=CAVE_ENTRANCE.y+110; }
       else if(was==='observatory'){ player.x=OBS_DOOR.x; player.y=OBS_DOOR.y+80; }
@@ -3051,6 +3077,20 @@
     // ===== Relógio, ciclo dia/noite intenso e dormir/cochilar =====
     let sleepAnim = null;
     let lastPhaseName = null;
+    const WAKE_HOUR = 5.5; // acordar às 05:30, madrugada clareando
+    const CLOCK_SPEEDS = {
+      aula:   { label: 'Aula',   icon: '🎓', secondsPerHour: 180, desc: '1 hora de jogo = 3 minutos reais; dia inteiro ≈ 72 minutos' },
+      calmo:  { label: 'Calmo',  icon: '🐢', secondsPerHour: 120, desc: '1 hora de jogo = 2 minutos reais; dia inteiro ≈ 48 minutos' },
+      normal: { label: 'Normal', icon: '⏱️', secondsPerHour: 60,  desc: '1 hora de jogo = 1 minuto real; dia inteiro ≈ 24 minutos' }
+    };
+    function clockSpeedInfo(){ return CLOCK_SPEEDS[state.clockSpeed] || CLOCK_SPEEDS.calmo; }
+    function cycleClockSpeed(){
+      const order = ['calmo','aula','normal'];
+      const next = order[(order.indexOf(state.clockSpeed) + 1) % order.length];
+      state.clockSpeed = next; saveState(); lastClockMinute = -1; updateClockHUD();
+      const info = clockSpeedInfo();
+      showToast(`${info.icon} Tempo ${info.label}: ${info.desc}. Toque no relógio para mudar.`);
+    }
     function clockLabel(h = state.clockHour) {
       const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
       return String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
@@ -3082,10 +3122,11 @@
       lastClockMinute = minute;
       const ph = phaseInfo();
       const el = document.getElementById('hudClock');
-      if (el) el.textContent = `${ph.icon} ${clockLabel()} · ${ph.name} · Dia ${state.dayCount || 1}`;
+      if (el) { el.textContent = `${ph.icon} ${clockLabel()} · D${state.dayCount || 1} · ${clockSpeedInfo().icon}`; el.title = `${ph.name} · Dia ${state.dayCount || 1} · Tempo ${clockSpeedInfo().label}: ${clockSpeedInfo().desc}. Toque para mudar.`; }
       if (lastPhaseName && lastPhaseName !== ph.name && state.setupDone && !sleepAnim) showToast(ph.msg);
       lastPhaseName = ph.name;
     }
+    document.getElementById('hudClock')?.addEventListener('click', cycleClockSpeed);
     function drawDayNightOverlay(timeSec) {
       const h = state.clockHour;
       let n = darknessAt(h);
@@ -3204,8 +3245,8 @@
       const clockEl = document.getElementById('sleepClock');
       const textEl = document.getElementById('sleepText');
       const startHour = state.clockHour;
-      const isNap = startHour >= 7 && startHour < 19; // de dia: cochilo de 2h; à noite: dorme até amanhecer
-      const target = isNap ? startHour + 2 : (startHour < 7 ? 7 : 24 + 7);
+      const isNap = startHour >= WAKE_HOUR && startHour < 19; // madrugada/dia: cochilo; à noite: dorme até 05:30
+      const target = startHour >= WAKE_HOUR && startHour < 7 ? 7 : isNap ? startHour + 2 : (startHour < WAKE_HOUR ? WAKE_HOUR : 24 + WAKE_HOUR);
       sleepAnim = { dark: darknessAt(), t0: performance.now(), dur: isNap ? 2600 : 4200, startHour, target, isNap };
       overlay.style.display = 'flex'; overlay.style.opacity = '0';
       SFX.open();
@@ -3215,21 +3256,22 @@
         const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
         const hour = sleepAnim.startHour + (sleepAnim.target - sleepAnim.startHour) * eased;
         state.clockHour = hour % 24;
-        sleepAnim.dark = k < 0.35 ? k / 0.35 : k > 0.78 ? Math.max(0, 1 - (k - 0.78) / 0.22) : 1;
+        const endDark = darknessAt(sleepAnim.target % 24);
+        sleepAnim.dark = k < 0.35 ? k / 0.35 : k > 0.78 ? 1 - (1 - endDark) * ((k - 0.78) / 0.22) : 1;
         overlay.style.opacity = String(Math.min(1, sleepAnim.dark * 1.15));
         clockEl.textContent = clockLabel() + ' · ' + phaseInfo().name;
         textEl.textContent = sleepAnim.isNap
           ? (k < 0.5 ? '😴 Cochilando um pouco... o tempo passa na ilha' : '🌤️ Acordando do cochilo, descansado!')
           : (k < 0.35 ? '🌇 Anoitecendo... o explorador deita na cama'
             : k < 0.78 ? '🌙 Noite na ilha... moradores dormindo, coruja de ronda, zzz'
-            : '🌅 Amanhecendo... um novo dia de exploração!');
+            : '🌅 Cinco e meia da manhã... madrugada clareando, nem noite nem dia.');
         lastClockMinute = -1; updateClockHUD();
         if (k < 1) { requestAnimationFrame(step); return; }
         const sleptHours = sleepAnim.target - sleepAnim.startHour;
         const wasNap = sleepAnim.isNap;
         state.totalHours = (state.totalHours || 0) + sleptHours;
         state.clockHour = sleepAnim.target % 24;
-        if (!wasNap) state.dayCount = (state.dayCount || 1) + (sleepAnim.startHour >= 7 ? 1 : 0);
+        if (!wasNap) state.dayCount = (state.dayCount || 1) + (sleepAnim.startHour >= WAKE_HOUR ? 1 : 0);
         sleepAnim = null; overlay.style.display = 'none';
         snapNpcsToSchedule(); // moradores acordam/voltam aos lugares da nova hora
         const reward = wasNap ? 4 : 10;
@@ -3237,7 +3279,7 @@
           spawnFloatingText(ROOM.x + 196, ROOM.y + 270, `${wasNap ? '😴' : '🌅'} +${reward} XP`, '#fda4af'); SFX.win(); }
         showToast(wasNap
           ? `😴 Cochilo bom! Agora são ${clockLabel()} (${phaseInfo().name.toLowerCase()}). A horta cresceu enquanto você descansava.`
-          : `🌅 Amanheceu! Dia ${state.dayCount} na Ilha do Explorador, moradores acordando.` + (canReward ? ' Você acordou renovado: +10 XP' : ''));
+          : `🌅 ${clockLabel()} — madrugada clareando no Dia ${state.dayCount}. Moradores acordando aos poucos; comércio às 06:00 e escola às 07:00.` + (canReward ? ' Você acordou renovado: +10 XP' : ''));
         saveState(); updateHUD(); lastClockMinute = -1; updateClockHUD();
       };
       requestAnimationFrame(step);
@@ -3352,7 +3394,8 @@
       if(state.map==='island'){
         list.push({id:'cave_door',label:'Entrar na Caverna dos Cristais',x:CAVE_ENTRANCE.x,y:CAVE_ENTRANCE.y+40,radius:95,onInteract:()=>enterInterior('cave')});
         list.push({id:'house_door',label:'Entrar na Casa do Explorador',x:HOUSE_DOOR.x,y:HOUSE_DOOR.y,radius:95,onInteract:()=>enterInterior('house')});
-        list.push({id:'school_door',label:'Entrar na Sala de Escola 🏫',x:SCHOOL_DOOR.x,y:SCHOOL_DOOR.y+30,radius:110,onInteract:()=>enterInterior('school')});
+        list.push({id:'school_door',label:'Entrar na Sala de Escola 🏫',x:SCHOOL_DOOR.x,y:SCHOOL_DOOR.y+30,radius:130,onInteract:()=>enterInterior('school')});
+        list.push({id:'plaza_fountain',label:'Descansar na Praça da Vila ⛲',x:0.742*WORLD_W,y:0.455*WORLD_H,radius:150,onInteract:()=>openInfoModal('⛲ Praça da Vila','<p>A praça é o ponto de encontro da turma na ilha ampliada: daqui saem caminhos largos para a <strong>escola</strong>, a <strong>ponte</strong>, a <strong>horta</strong>, a <strong>praia</strong> e o <strong>leste da vila</strong>.</p><p class=\"mt-2\">São 35 carteiras na sala e espaço de sobra aqui fora para todo mundo explorar sem apertar.</p>')});
         FARM_PLOTS.forEach((plot,i)=>{
           const st=farmStage(state.farm[i]);
           const label=st==='empty'?`Plantar no canteiro ${i+1} (🌱 ${state.seeds})`:st==='ready'?`Colher canteiro ${i+1} 🌾`:state.farm[i].watered?`Ver canteiro ${i+1} 🌿`:`Regar canteiro ${i+1} 💧`;
@@ -3378,7 +3421,7 @@
           onInteract:openSchoolBoard});
       } else if(state.map==='house'){
         list.push({id:'house_exit',label:'Sair de casa',x:ROOM_CX,y:ROOM.y+ROOM.h-70,radius:100,onInteract:exitInterior});
-        list.push({id:'house_bed',label:(state.clockHour>=7&&state.clockHour<19)?'Cochilar 2 horas 😴':'Deitar na cama e dormir até amanhecer 🌙',x:ROOM.x+196,y:ROOM.y+360,radius:110,onInteract:sleepInBed});
+        list.push({id:'house_bed',label:(state.clockHour>=5.5&&state.clockHour<7)?'Cochilar até as 07:00 😴':(state.clockHour>=7&&state.clockHour<19)?'Cochilar 2 horas 😴':'Deitar e dormir até as 05:30 🌅',x:ROOM.x+196,y:ROOM.y+360,radius:110,onInteract:sleepInBed});
         list.push({id:'house_map',label:'Abrir os mapas na mesa 🗺️',x:ROOM.x+844,y:ROOM.y+340,radius:115,onInteract:openMapTable});
         list.push({id:'house_stove',label:'Cozinhar com a colheita',x:ROOM.x+520,y:ROOM.y+350,radius:105,
           onInteract:()=>{ const fs=farmStatus(); openInfoModal('🍲 Fogão da Casa',`<p>Panela no fogo com o que a horta e o rio deram.</p><p class="mt-2">Sua horta agora: <strong>${fs.ready}</strong> canteiros prontos, <strong>${fs.growing}</strong> crescendo, <strong>${state.seeds}</strong> sementes guardadas.</p>`); }});
@@ -3408,8 +3451,67 @@
         a.animTime=(a.animTime||0)+dt*(2.5+spd*0.18)*Math.max(0.2,a.walkAmp);
       });
     }
+    const NPC_HOUSE_SPRITES = { npc_iara:104, npc_raimundo:105, npc_lucia:106, npc_caio:107, npc_marina_vila:108, npc_ze:109, npc_guardiao_vila:110, npc_maquinista:111, npc_guia:112, npc_botanica_ilha:113 };
+    function drawNpcHouseSprites(){
+      if (typeof NPC_HOUSES === 'undefined') return;
+      NPC_HOUSES.filter(hh => hh.map === state.map).forEach(hh => {
+        const cx = hh.x * WORLD_W, base = hh.y * WORLD_H + 58;
+        drawSprite(imgs[GQ_IMG[NPC_HOUSE_SPRITES[hh.npc] || 101]], cx, base, 300, '');
+        if (darknessAt() > 0.3) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          [[-58,-82],[58,-82],[0,-48]].forEach(o=>{
+            const g=ctx.createRadialGradient(cx+o[0],base+o[1],4,cx+o[0],base+o[1],72);
+            g.addColorStop(0,'rgba(253,224,71,.34)'); g.addColorStop(1,'rgba(253,224,71,0)');
+            ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx+o[0],base+o[1],72,0,Math.PI*2); ctx.fill();
+          }); ctx.restore();
+        }
+      });
+    }
     function drawExpansionGround(timeSec){
+      if(state.map==='world'){ drawNpcHouseSprites(); return; }
       if(state.map!=='island') return;
+      // Ilha ampliada: praça da vila e caminhos largos para a turma circular sem apertar
+      (function drawPlazaAndWidePaths(){
+        const P=(fx,fy)=>[fx*WORLD_W,fy*WORLD_H];
+        const routes=[
+          [[.714,.526],[.735,.492],[.742,.455]],          // ponte -> praça
+          [[.742,.455],[.752,.410],[.755,.382]],          // praça -> escola
+          [[.742,.455],[.700,.610],[.650,.690],[.605,.820]], // praça -> horta/praia
+          [[.714,.526],[.625,.565],[.560,.610]],          // ponte -> horta
+          [[.742,.455],[.815,.470],[.865,.545]],          // praça -> leste da vila
+          [[.605,.820],[.565,.855]]                       // praia -> porto
+        ];
+        ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+        routes.forEach(route=>{
+          [[74,'rgba(120,86,48,.34)'],[58,'rgba(222,196,148,.88)'],[42,'rgba(238,219,178,.92)']].forEach(([w,col])=>{
+            ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath();
+            route.forEach((pt,i)=>{const [x,y]=P(pt[0],pt[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke();
+          });
+          ctx.strokeStyle='rgba(146,108,62,.45)'; ctx.lineWidth=3; ctx.setLineDash([18,24]); ctx.beginPath();
+          route.forEach((pt,i)=>{const [x,y]=P(pt[0],pt[1]); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); ctx.setLineDash([]);
+        });
+        const [px,py]=P(.742,.455);
+        ctx.fillStyle='rgba(90,60,30,.28)'; ctx.beginPath(); ctx.ellipse(px,py+14,238,112,0,0,Math.PI*2); ctx.fill();
+        const pg=ctx.createRadialGradient(px-60,py-40,30,px,py,245); pg.addColorStop(0,'#f3e2ba'); pg.addColorStop(.72,'#dec493'); pg.addColorStop(1,'#c8a96f');
+        ctx.fillStyle=pg; ctx.beginPath(); ctx.ellipse(px,py,232,108,0,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='rgba(122,84,44,.65)'; ctx.lineWidth=6; ctx.stroke();
+        ctx.strokeStyle='rgba(146,108,62,.5)'; ctx.lineWidth=3;
+        [.78,.55,.32].forEach(k=>{ctx.beginPath();ctx.ellipse(px,py,232*k,108*k,0,0,Math.PI*2);ctx.stroke();});
+        for(let i=0;i<16;i++){const a=i/16*Math.PI*2;ctx.beginPath();ctx.moveTo(px+Math.cos(a)*58,py+Math.sin(a)*27);ctx.lineTo(px+Math.cos(a)*222,py+Math.sin(a)*103);ctx.stroke();}
+        // fonte central, bancos e flores da praça
+        ctx.fillStyle='#8d8674';ctx.beginPath();ctx.ellipse(px,py+12,58,24,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.ellipse(px,py+6,48,18,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#a8a29e';ctx.fillRect(px-7,py-42,14,48);
+        ctx.strokeStyle='rgba(186,230,253,.9)';ctx.lineWidth=4;
+        [-24,0,24].forEach(o=>{ctx.beginPath();ctx.moveTo(px,py-42);ctx.quadraticCurveTo(px+o,py-62,px+o*1.5,py-8);ctx.stroke();});
+        [[-168,42],[168,42],[-168,-48],[168,-48]].forEach(o=>{
+          ctx.fillStyle='#7c5226';ctx.beginPath();ctx.roundRect(px+o[0]-48,py+o[1]-10,96,18,7);ctx.fill();
+          ctx.fillStyle='#9a6a35';ctx.beginPath();ctx.roundRect(px+o[0]-48,py+o[1]-24,96,13,6);ctx.fill();
+        });
+        for(let i=0;i<28;i++){const a=i/28*Math.PI*2;ctx.fillStyle=['#f472b6','#facc15','#fb7185','#c084fc'][i%4];ctx.beginPath();ctx.arc(px+Math.cos(a)*202,py+Math.sin(a)*92,5,0,Math.PI*2);ctx.fill();}
+        ctx.restore();
+        drawBadge(px,py-132,'⛲ Praça da Vila','rgba(146,64,14,.94)');
+      })();
       // Rio RPG sobre a água pintada: brilho, corredeira e reflexo animados no caminho real
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -3420,7 +3522,7 @@
           ctx.beginPath();
           for (let i = 0; i < path.length - 1; i++) {
             const mx = (path[i][0] + path[i+1][0]) / 2 * WORLD_W, my = (path[i][1] + path[i+1][1]) / 2 * WORLD_H;
-            if (bridgeDistance(mx, my) < 58) continue;
+            if (bridgeDistance(mx, my) < 87) continue;
             ctx.moveTo(path[i][0] * WORLD_W + ox, path[i][1] * WORLD_H + oy);
             ctx.lineTo(path[i+1][0] * WORLD_W + ox, path[i+1][1] * WORLD_H + oy);
           }
@@ -3644,84 +3746,8 @@
         });
       })();
       drawBadge(HOUSE_DOOR.x,HOUSE_DOOR.y+52,'🏠 Entrar em casa','rgba(120,53,15,.92)');
-      // Casinhas dos moradores desenhadas em terra firme, porta virada para o
-      // caminho e placa junto à casa (nada de placa solta sobre a água).
-      (function drawNpcCottages() {
-        if (typeof NPC_HOUSES === 'undefined') return;
-        NPC_HOUSES.filter(hh => hh.map === 'island').forEach(hh => {
-          const cx = hh.x * WORLD_W, base = hh.y * WORLD_H + 42;
-          const w = 138, wallH = 62, roofH = 46;
-          ctx.save();
-          ctx.fillStyle = 'rgba(0,0,0,.30)';
-          ctx.beginPath(); ctx.ellipse(cx, base + 8, w * 0.56, 13, 0, 0, Math.PI * 2); ctx.fill();
-          // caminho de pedras até a porta
-          ctx.fillStyle = 'rgba(214,188,140,.9)';
-          [[-6,26],[8,48],[-4,70]].forEach(o => { ctx.beginPath(); ctx.ellipse(cx + o[0], base + o[1], 17, 6.5, 0.15, 0, Math.PI * 2); ctx.fill(); });
-          // parede de barro claro com vigas
-          const wallG = ctx.createLinearGradient(cx, base - wallH, cx, base);
-          wallG.addColorStop(0, '#f0dcb4'); wallG.addColorStop(1, '#d9bd8a');
-          ctx.fillStyle = wallG; ctx.beginPath(); ctx.roundRect(cx - w/2, base - wallH, w, wallH, 6); ctx.fill();
-          ctx.strokeStyle = '#8a6a42'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.strokeStyle = 'rgba(122,84,44,.75)'; ctx.lineWidth = 5;
-          [-w/2 + 8, w/2 - 8].forEach(dx => { ctx.beginPath(); ctx.moveTo(cx + dx, base - wallH + 4); ctx.lineTo(cx + dx, base - 3); ctx.stroke(); });
-          ctx.beginPath(); ctx.moveTo(cx - w/2 + 4, base - 10); ctx.lineTo(cx + w/2 - 4, base - 10); ctx.stroke();
-          // telhado de telhas na cor do morador, com beiral e sombra
-          const roofG = ctx.createLinearGradient(cx, base - wallH - roofH, cx, base - wallH + 8);
-          roofG.addColorStop(0, '#b06a42'); roofG.addColorStop(0.6, '#8a4f2e'); roofG.addColorStop(1, '#653a20');
-          ctx.fillStyle = roofG; ctx.beginPath();
-          ctx.moveTo(cx - w/2 - 16, base - wallH + 6);
-          ctx.lineTo(cx - w * 0.30, base - wallH - roofH);
-          ctx.lineTo(cx + w * 0.30, base - wallH - roofH);
-          ctx.lineTo(cx + w/2 + 16, base - wallH + 6);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3.4; ctx.stroke();
-          ctx.save(); ctx.clip();
-          ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 2.4;
-          for (let i = 1; i <= 3; i++) {
-            const yy = base - wallH - roofH + i * (roofH + 6) / 4;
-            ctx.beginPath(); ctx.moveTo(cx - w/2 - 18, yy); ctx.lineTo(cx + w/2 + 18, yy); ctx.stroke();
-          }
-          ctx.strokeStyle = 'rgba(255,240,210,.35)'; ctx.lineWidth = 1.6;
-          for (let i = 0; i < 7; i++) {
-            const xx = cx - w/2 + 12 + i * (w - 24) / 6;
-            ctx.beginPath(); ctx.moveTo(xx, base - wallH - roofH + 6); ctx.lineTo(xx + 10, base - wallH + 4); ctx.stroke();
-          }
-          ctx.restore();
-          // chaminé com fumacinha
-          ctx.fillStyle = '#8d8674'; ctx.beginPath(); ctx.roundRect(cx + w * 0.24, base - wallH - roofH - 12, 17, 26, 3); ctx.fill();
-          ctx.strokeStyle = '#57534e'; ctx.lineWidth = 2.4; ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,.55)';
-          for (let i = 0; i < 3; i++) {
-            const ph = (timeSec * 0.35 + i / 3) % 1;
-            ctx.beginPath(); ctx.arc(cx + w * 0.24 + 8 + ph * 12, base - wallH - roofH - 20 - ph * 26, 5 + ph * 6, 0, Math.PI * 2); ctx.fill();
-          }
-          // porta de madeira no centro e janela com luz conforme a hora
-          ctx.fillStyle = hh.color; ctx.beginPath(); ctx.roundRect(cx - 21, base - 52, 42, 8, 4); ctx.fill();
-          ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(cx - 17, base - 46, 34, 46, 8); ctx.fill();
-          ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.strokeStyle = 'rgba(232,197,145,.5)'; ctx.lineWidth = 1.8;
-          [-8, 0, 8].forEach(dx => { ctx.beginPath(); ctx.moveTo(cx + dx, base - 42); ctx.lineTo(cx + dx, base - 4); ctx.stroke(); });
-          ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx + 10, base - 22, 3.6, 0, Math.PI * 2); ctx.fill();
-          const lit = darknessAt() > 0.35;
-          [-46, 46].forEach(dx => {
-            ctx.fillStyle = lit ? '#fde68a' : '#a5d8e8';
-            ctx.beginPath(); ctx.roundRect(cx + dx - 13, base - 44, 26, 26, 5); ctx.fill();
-            ctx.strokeStyle = '#6b421f'; ctx.lineWidth = 3; ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(cx + dx, base - 44); ctx.lineTo(cx + dx, base - 18);
-            ctx.moveTo(cx + dx - 13, base - 31); ctx.lineTo(cx + dx + 13, base - 31); ctx.stroke();
-            ctx.fillStyle = '#7c5226'; ctx.beginPath(); ctx.roundRect(cx + dx - 15, base - 17, 30, 6, 3); ctx.fill();
-            ctx.fillStyle = '#e11d48'; [-8, 0, 8].forEach(fx => { ctx.beginPath(); ctx.arc(cx + dx + fx, base - 18, 3, 0, Math.PI * 2); ctx.fill(); });
-          });
-          // arbustos na base
-          ctx.fillStyle = '#3f7a34';
-          [[-w/2 + 4, 2],[w/2 - 4, 2]].forEach(o => {
-            ctx.beginPath(); ctx.ellipse(cx + o[0], base + o[1], 17, 10, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#57a047'; ctx.beginPath(); ctx.ellipse(cx + o[0] - 4, base + o[1] - 4, 11, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#3f7a34';
-          });
-          ctx.restore();
-        });
-      })();
+      // Casas dos moradores: sprites RPG pintados, cada uma com a cara do dono
+      drawNpcHouseSprites();
       drawSchoolBuilding();
     }
     // --- Interiores RPG: casa e caverna desenhadas em canvas, escala do boneco ---
@@ -4380,158 +4406,19 @@
       });
     }
     function drawSchoolBuilding() {
-      // Escola RPG pintada em canvas: parede texturizada, telhas com sombra,
-      // porta de madeira, janelas com cortina/luz, placa, sino, bandeira,
-      // degraus, jardim/cerca, caminho de pedras e sombra no chao.
-      const x = SCHOOL_DOOR.x, y = SCHOOL_DOOR.y;
-      const t = performance.now() / 1000;
-      ctx.save();
-      // caminho de pedras ate a porta
-      for (let i = 0; i < 5; i++) {
-        const py = y + 26 + i * 24, pw = 34 + i * 5;
-        ctx.fillStyle = i % 2 ? '#bfa77f' : '#c9b18c';
-        ctx.fillStyle = i % 2 ? '#bfa77f' : '#cdb691';
-        ctx.beginPath(); ctx.ellipse(x + (i % 2 ? 7 : -7), py, pw / 2, 11, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(120,95,60,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      // Escola antiga em sprite RPG pintado: pedra, madeira, telhas, sino,
+      // bandeira, janelas acesas, jardim, caminho e sombra coerentes.
+      const x = SCHOOL_DOOR.x, y = SCHOOL_DOOR.y + 58;
+      drawSprite(imgs[GQ_IMG[100]], x, y, 410, '');
+      if (darknessAt() > 0.3) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        [[-118,-96],[0,-112],[118,-96],[-58,-52],[62,-52]].forEach(o=>{
+          const g=ctx.createRadialGradient(x+o[0],y+o[1],5,x+o[0],y+o[1],92);
+          g.addColorStop(0,'rgba(253,224,71,.36)'); g.addColorStop(1,'rgba(253,224,71,0)');
+          ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x+o[0],y+o[1],92,0,Math.PI*2); ctx.fill();
+        }); ctx.restore();
       }
-      // sombra no chao
-      ctx.fillStyle = 'rgba(30,45,20,.34)';
-      ctx.beginPath(); ctx.ellipse(x + 14, y + 22, 148, 30, 0, 0, Math.PI * 2); ctx.fill();
-      // parede lateral (perspectiva diagonal)
-      ctx.fillStyle = '#d9bd8f';
-      ctx.beginPath();
-      ctx.moveTo(x + 104, y - 118); ctx.lineTo(x + 140, y - 92); ctx.lineTo(x + 140, y + 2); ctx.lineTo(x + 104, y + 12);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(140,105,60,.6)'; ctx.lineWidth = 2.4; ctx.stroke();
-      // parede frontal com textura
-      const wall = ctx.createLinearGradient(x, y - 126, x, y + 14);
-      wall.addColorStop(0, '#d8c39a'); wall.addColorStop(0.65, '#c3a878'); wall.addColorStop(1, '#a98a5c');
-      ctx.fillStyle = wall;
-      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.fill();
-      ctx.strokeStyle = '#a97c50'; ctx.lineWidth = 3.4; ctx.stroke();
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.clip();
-      ctx.strokeStyle = 'rgba(169,124,80,.20)'; ctx.lineWidth = 2;
-      for (let yy = y - 104; yy < y + 12; yy += 22) { ctx.beginPath(); ctx.moveTo(x - 112, yy); ctx.lineTo(x + 104, yy); ctx.stroke(); }
-      for (let xx = x - 88; xx < x + 104; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, y - 126); ctx.lineTo(xx, y + 14); ctx.stroke(); }
-      const shade = ctx.createLinearGradient(x - 112, y, x + 104, y);
-      shade.addColorStop(0, 'rgba(120,80,35,.16)'); shade.addColorStop(0.5, 'rgba(255,255,255,.10)'); shade.addColorStop(1, 'rgba(120,80,35,.22)');
-      ctx.fillStyle = shade; ctx.fillRect(x - 112, y - 126, 216, 140);
-      ctx.restore();
-      // pedras antigas aparentes na base + musgo (construção clássica)
-      ctx.save();
-      ctx.beginPath(); ctx.roundRect(x - 112, y - 126, 216, 140, 10); ctx.clip();
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 7; col++) {
-        const sx2 = x - 104 + col * 31 + (row % 2) * 14, sy2 = y - 34 + row * 17;
-        ctx.fillStyle = ['#9b8a72','#8a7962','#a8977c'][(row + col) % 3];
-        ctx.beginPath(); ctx.roundRect(sx2, sy2, 27, 14, 6); ctx.fill();
-        ctx.strokeStyle = 'rgba(70,55,35,.6)'; ctx.lineWidth = 1.8; ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(74,124,58,.55)';
-      [[-96,-8],[-70,4],[78,-14],[96,2],[-20,-20]].forEach(o=>{
-        ctx.beginPath(); ctx.ellipse(x+o[0],y+o[1],17,8,0.3,0,Math.PI*2); ctx.fill(); });
-      // vigas de madeira antiga (enxaimel)
-      ctx.strokeStyle = 'rgba(84,51,26,.85)'; ctx.lineWidth = 7;
-      [[-112,-126,-112,14],[104,-126,104,14],[-112,-126,104,-126]].forEach(l=>{
-        ctx.beginPath(); ctx.moveTo(x+l[0],y+l[1]); ctx.lineTo(x+l[2],y+l[3]); ctx.stroke(); });
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(x-112,y-62); ctx.lineTo(x-58,y-126); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x+104,y-62); ctx.lineTo(x+50,y-126); ctx.stroke();
-      ctx.restore();
-      // telhado de telhas com beiral e sombra
-      ctx.fillStyle = 'rgba(90,45,15,.35)';
-      ctx.beginPath(); ctx.moveTo(x - 132, y - 116); ctx.lineTo(x + 132, y - 116); ctx.lineTo(x + 118, y - 96); ctx.lineTo(x - 118, y - 96); ctx.closePath(); ctx.fill();
-      const roof = ctx.createLinearGradient(x, y - 205, x, y - 112);
-      roof.addColorStop(0, '#7a4a2e'); roof.addColorStop(0.6, '#5f3820'); roof.addColorStop(1, '#452712');
-      ctx.fillStyle = roof;
-      ctx.beginPath();
-      ctx.moveTo(x - 138, y - 112); ctx.lineTo(x - 8, y - 208); ctx.lineTo(x + 150, y - 112);
-      ctx.lineTo(x + 122, y - 100); ctx.lineTo(x - 112, y - 100); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#6e2f0c'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(x - 138, y - 112); ctx.lineTo(x - 8, y - 208); ctx.lineTo(x + 150, y - 112);
-      ctx.lineTo(x + 122, y - 100); ctx.lineTo(x - 112, y - 100); ctx.closePath(); ctx.clip();
-      for (let row = 0; row < 5; row++) {
-        const yy = y - 196 + row * 20, inset = row * 24;
-        ctx.strokeStyle = 'rgba(80,35,8,.55)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(x - 130 + inset * 0.4, yy + 16); ctx.lineTo(x + 142 - inset * 0.2, yy + 16); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,190,130,.45)'; ctx.lineWidth = 2;
-        for (let xx = x - 124 + (row % 2) * 16; xx < x + 140; xx += 32) {
-          ctx.beginPath(); ctx.arc(xx, yy + 16, 15, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
-      }
-      ctx.restore();
-      ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(x - 140, y - 116, 292, 13, 6); ctx.fill();
-      // mastro, bandeira ondulando e sino
-      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x - 8, y - 204); ctx.lineTo(x - 8, y - 252); ctx.stroke();
-      const wave = Math.sin(t * 3.2) * 5;
-      ctx.fillStyle = '#16a34a';
-      ctx.beginPath(); ctx.moveTo(x - 8, y - 252);
-      ctx.quadraticCurveTo(x + 18, y - 258 + wave, x + 44, y - 248 + wave);
-      ctx.quadraticCurveTo(x + 18, y - 238 + wave, x - 8, y - 232); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x + 14, y - 244 + wave * 0.5, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(x - 8, y - 196, 12, Math.PI, 0); ctx.lineTo(x + 5, y - 180); ctx.lineTo(x - 21, y - 180); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(x - 8, y - 177, 4.4, 0, Math.PI * 2); ctx.fill();
-      // placa ESCOLA em madeira
-      ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(x - 74, y - 96, 148, 34, 9); ctx.fill();
-      ctx.strokeStyle = '#4a2c14'; ctx.lineWidth = 3.4; ctx.stroke();
-      ctx.strokeStyle = 'rgba(232,197,145,.55)'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(x - 66, y - 86); ctx.lineTo(x + 66, y - 86); ctx.stroke();
-      ctx.fillStyle = '#fef3c7'; ctx.font = '900 23px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🏫 ESCOLA', x, y - 72);
-      // janelas com cortina e luz quente
-      [-86, 52].forEach(dx => {
-        const glow = ctx.createRadialGradient(x + dx + 17, y - 28, 4, x + dx + 17, y - 28, 52);
-        glow.addColorStop(0, 'rgba(253,224,71,.5)'); glow.addColorStop(1, 'rgba(253,224,71,0)');
-        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x + dx + 17, y - 28, 52, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#7c4a24'; ctx.beginPath(); ctx.roundRect(x + dx - 4, y - 58, 42, 58, 8); ctx.fill();
-        const glass = ctx.createLinearGradient(x + dx, y - 54, x + dx, y - 4);
-        glass.addColorStop(0, '#fde68a'); glass.addColorStop(1, '#f59e0b');
-        ctx.fillStyle = glass; ctx.beginPath(); ctx.roundRect(x + dx, y - 54, 34, 50, 6); ctx.fill();
-        ctx.fillStyle = '#fda4af';
-        ctx.beginPath(); ctx.moveTo(x + dx, y - 54); ctx.lineTo(x + dx + 12, y - 54);
-        ctx.quadraticCurveTo(x + dx + 7, y - 28, x + dx + 11, y - 4); ctx.lineTo(x + dx, y - 4); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(x + dx + 34, y - 54); ctx.lineTo(x + dx + 22, y - 54);
-        ctx.quadraticCurveTo(x + dx + 27, y - 28, x + dx + 23, y - 4); ctx.lineTo(x + dx + 34, y - 4); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(x + dx + 17, y - 54); ctx.lineTo(x + dx + 17, y - 4); ctx.stroke();
-        ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.roundRect(x + dx - 7, y - 2, 48, 8, 4); ctx.fill();
-        ['#ef4444','#facc15','#ec4899'].forEach((c,i)=>{
-          ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + dx + 6 + i * 12, y - 6, 4.6, 0, Math.PI * 2); ctx.fill(); });
-      });
-      // porta de madeira com tabuas, macaneta e degraus
-      ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.roundRect(x - 30, y - 62, 60, 76, 10); ctx.fill();
-      const door = ctx.createLinearGradient(x - 26, y, x + 26, y);
-      door.addColorStop(0, '#8a5a33'); door.addColorStop(0.5, '#a9713a'); door.addColorStop(1, '#7c4a24');
-      ctx.fillStyle = door; ctx.beginPath(); ctx.roundRect(x - 25, y - 57, 50, 71, 8); ctx.fill();
-      ctx.strokeStyle = 'rgba(74,44,20,.7)'; ctx.lineWidth = 2.4;
-      [-13, 0, 13].forEach(dx => { ctx.beginPath(); ctx.moveTo(x + dx, y - 54); ctx.lineTo(x + dx, y + 11); ctx.stroke(); });
-      ctx.strokeStyle = 'rgba(232,197,145,.5)';
-      ctx.beginPath(); ctx.moveTo(x - 20, y - 40); ctx.lineTo(x + 20, y - 40); ctx.stroke();
-      ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.roundRect(x - 13, y - 50, 26, 20, 5); ctx.fill();
-      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x + 17, y - 16, 5.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
-      [[-38,14,76],[-46,24,92]].forEach(s=>{
-        ctx.fillStyle = '#b8a888'; ctx.beginPath(); ctx.roundRect(x + s[0], y + s[1], s[2], 11, 5); ctx.fill();
-        ctx.strokeStyle = 'rgba(120,95,60,.7)'; ctx.lineWidth = 2; ctx.stroke(); });
-      // jardim e cerca baixa
-      [-128, 116].forEach(dx => {
-        ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.ellipse(x + dx, y + 6, 34, 17, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(x + dx - 8, y - 2, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
-        ['#ef4444','#facc15','#f9a8d4','#fff'].forEach((c,i)=>{
-          ctx.fillStyle = c; ctx.beginPath();
-          ctx.arc(x + dx - 18 + i * 12, y + 2 + (i % 2) * 7, 4.4, 0, Math.PI * 2); ctx.fill(); });
-      });
-      ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
-      [[x-150,x-52],[x+52,x+150]].forEach(seg=>{
-        ctx.beginPath(); ctx.moveTo(seg[0], y + 30); ctx.lineTo(seg[1], y + 30); ctx.stroke();
-        for (let px = seg[0]; px <= seg[1]; px += 24) {
-          ctx.fillStyle = '#6b421f'; ctx.beginPath(); ctx.roundRect(px - 3, y + 18, 7, 24, 3); ctx.fill(); } });
-      ctx.restore();
-      drawBadge(x, y + 62, '🏫 Sala de Escola', 'rgba(146,64,14,.94)');
+      drawBadge(x, y + 42, '🏫 Sala de Escola', 'rgba(146,64,14,.94)');
     }
     // Aluno sentado na carteira, desenhado como estudante (nao morador adulto):
     // cabeca, cabelo, tronco de uniforme/camiseta, bracos sobre o caderno.
@@ -4743,7 +4630,7 @@
           // cadeira vazia atras da carteira
           ctx.fillStyle = own ? '#92400e' : '#6b421f'; rr(dx - 27, dy - 29, 54, 35, 9); ctx.fill();
           ctx.fillStyle = own ? '#b45309' : '#8a5a33'; rr(dx - 27, dy - 29, 54, 10, 6); ctx.fill();
-          if (own && state.look) {
+          if (own && state.look && player.seatedAtDesk && state.map === 'school') {
             ctx.save(); ctx.beginPath(); ctx.rect(dx - 44, dy - 104, 88, 90); ctx.clip();
             drawCustomLook(ctx, dx, dy + 16, 112, 1, false, timeSec * 2, state.look);
             ctx.restore();
@@ -4797,6 +4684,13 @@
         if (label !== full) label = label.trim() + '…';
         ctx.fillText(label, dx, dy + 27);
       });
+      // redesenha o aluno na própria carteira por cima da plaquinha da fileira de trás
+      if (player.seatedAtDesk && state.map === 'school' && state.look) {
+        const ownPos = schoolDeskPos(SCHOOL_OWN_DESK);
+        ctx.save(); ctx.beginPath(); ctx.rect(ownPos.x - 46, ownPos.y - 106, 92, 92); ctx.clip();
+        drawCustomLook(ctx, ownPos.x, ownPos.y + 16, 112, 1, false, timeSec * 2, state.look);
+        ctx.restore();
+      }
       // informacao da turma no fundo da sala
       const seatedCount = classmates.length + 1;
       drawBadge(X + 196, Y + H - 42,
@@ -5209,7 +5103,7 @@
     window.__GQ__.HOUSE_PICKUPS=HOUSE_PICKUPS;
     window.__GQ__.openEquipModal=openEquipModal;
     window.__GQ__.openMapTable=openMapTable;
-    window.__GQ__.sleepInBed=sleepInBed;
+    window.__GQ__.sleepInBed=sleepInBed; window.__GQ__.clockSpeedInfo=clockSpeedInfo; window.__GQ__.cycleClockSpeed=cycleClockSpeed; window.__GQ__.WAKE_HOUR=WAKE_HOUR;
     window.__GQ__.nightAmount=nightAmount;
     window.__GQ__.WELL=WELL;
     window.__GQ__.getSleepAnim=()=>sleepAnim;
@@ -5457,7 +5351,7 @@
       const add = (id,label,x,y,fn,r=90)=>list.push({id,label,x,y,radius:r,onInteract:fn});
       if (state.map === 'island' || state.map === 'world') {
         NPC_HOUSES.filter(hh => hh.map === state.map).forEach(hh => {
-          add('house_'+hh.npc, `Entrar: ${hh.title} 🏠`, hh.x*WORLD_W, hh.y*WORLD_H, () => enterNpcHouse(hh), 95);
+          add('house_'+hh.npc, `Entrar: ${hh.title} 🏠`, hh.x*WORLD_W, hh.y*WORLD_H, () => enterNpcHouse(hh), 145);
         });
       }
       if (state.map === 'island') {
@@ -5749,7 +5643,7 @@
       }
       // casas dos moradores: plaquinha de entrada
       NPC_HOUSES.filter(hh=>hh.map==='island').forEach(hh=>{
-        drawBadge(hh.x*WORLD_W,hh.y*WORLD_H+58,'🏠 '+hh.title,'rgba(69,26,3,.88)');
+        drawBadge(hh.x*WORLD_W,hh.y*WORLD_H+92,'🏠 '+hh.title,'rgba(69,26,3,.88)');
       });
       if(state.built.includes('observatorio')) drawBadge(OBS_DOOR.x,OBS_DOOR.y+34,'🔭 Entrar no Observatório','rgba(30,27,75,.92)');
       if(state.built.includes('globo')) drawBadge(GLOBE_POS.x,GLOBE_POS.y+66,'🌍 Globo — viajar','rgba(2,132,199,.92)');
@@ -5760,23 +5654,45 @@
 
     // ===== Criação de personagem: cada aluno cria o seu =====
     const LOOK_CATS = [
-      { id:'skin', label:'Tom de pele', items:[['#ffe0bd','Clara'],['#f6cfa5','Clara 2'],['#eebd93','Morena clara'],['#d99e6a','Morena'],['#b97a4a','Morena escura'],['#8a5a33','Negra'],['#6f4423','Negra escura']] },
-      { id:'hairStyle', label:'Cabelo', items:[['curto','Curto'],['longo','Longo'],['cacheado','Cacheado'],['coque','Coque'],['rabo','Rabo de cavalo'],['moicano','Moicano'],['tranca','Tranças'],['careca','Careca']] },
-      { id:'hairColor', label:'Cor do cabelo', items:[['#2b1a10','Preto'],['#4a2c14','Castanho'],['#8a5a33','Castanho claro'],['#d9a441','Loiro'],['#b45309','Ruivo'],['#9ca3af','Cinza'],['#2563eb','Azul'],['#db2777','Rosa'],['#16a34a','Verde',80],['#facc15','Dourado brilhante',120]] },
-      { id:'face', label:'Rosto', items:[['feliz','Feliz'],['sorriso','Sorrisão'],['piscando','Piscando'],['determinado','Determinado'],['bochechas','Bochechas rosadas']] },
-      { id:'shirtStyle', label:'Roupa de cima', items:[['camiseta','Camiseta'],['polo','Polo'],['moletom','Moletom'],['camisa','Camisa xadrez'],['jaqueta','Jaqueta de couro',150],['armadura','Armadura dourada',300],['mago','Manto de mago',220]] },
-      { id:'shirtColor', label:'Cor da roupa', items:[['#2563eb','Azul'],['#16a34a','Verde'],['#dc2626','Vermelha'],['#f59e0b','Amarela'],['#7c3aed','Roxa'],['#db2777','Rosa'],['#0891b2','Turquesa'],['#f8fafc','Branca'],['#111827','Preta'],['#facc15','Dourada',100]] },
-      { id:'bottomStyle', label:'Calça / saia', items:[['calca','Calça'],['shorts','Shorts'],['saia','Saia'],['legging','Legging'],['jeans','Jeans rasgado',70],['ouro','Calça dourada',180]] },
-      { id:'bottomColor', label:'Cor de baixo', items:[['#374151','Cinza'],['#1d4ed8','Azul jeans'],['#78350f','Marrom'],['#14532d','Verde escuro'],['#7c2d12','Terracota'],['#db2777','Rosa'],['#111827','Preta'],['#f8fafc','Branca']] },
-      { id:'shoes', label:'Sapato / bota', items:[['tenis','Tênis'],['bota','Bota de trilha'],['sandalia','Sandália'],['tenisCor','Tênis colorido'],['ouro','Botas douradas',160],['luz','Tênis que brilha',200]] },
+      { id:'base', label:'Personagem RPG pintado — pele, cabelo e roupa', items:[
+        ['rpg0','Clara · castanho curto · túnica azul'],['rpg1','Morena · cacheado preto · túnica verde'],
+        ['rpg2','Negra · tranças longas · túnica roxa'],['rpg3','Clara · loiro rabo de cavalo · túnica vermelha'],
+        ['rpg4','Morena clara · moicano · moletom turquesa'],['rpg5','Negra · coque · túnica dourada'],
+        ['rpg6','Clara · ruivo longo · vestido verde'],['rpg7','Morena clara · cabelo azul · jaqueta laranja'],
+        ['rpg8','Clara · cabelo rosa · túnica rosa'],['rpg9','Negra · cabelo curto · colete de couro'],
+        ['rpg10','Morena · preto longo · túnica coral'],['rpg11','Clara · castanho bagunçado · moletom amarelo'],
+        ['rpg12','⭐ Cavaleiro de armadura dourada',300],['rpg13','⭐ Maga do manto estrelado',300],
+        ['rpg14','⭐ Realeza roxa com coroa',320],['rpg15','⭐ Explorador galáxia com asas',340]
+      ] },
       { id:'hat', label:'Chapéu / boné', items:[['nenhum','Nenhum'],['bone','Boné'],['explorador','Chapéu explorador'],['palha','Chapéu de palha'],['coroa','Coroa real',250],['capacete','Capacete de cavaleiro',220],['tiara','Tiara de flores',90]] },
       { id:'glasses', label:'Óculos', items:[['nenhum','Nenhum'],['redondo','Redondo'],['quadrado','Quadrado'],['sol','Óculos de sol',80],['estrela','Óculos estrela',140]] },
       { id:'necklace', label:'Colar', items:[['nenhum','Nenhum'],['cordao','Cordão'],['globo','Pingente globo',90],['ouro','Colar de ouro',170],['cristal','Cristal mágico',210]] },
       { id:'bracelet', label:'Bracelete', items:[['nenhum','Nenhum'],['pulseira','Pulseira colorida'],['couro','Pulseira de couro'],['ouro','Bracelete de ouro',150],['cristal','Bracelete de cristal',190]] },
-      { id:'backpack', label:'Mochila', items:[['nenhum','Nenhuma'],['azul','Mochila azul'],['verde','Mochila verde'],['rosa','Mochila rosa'],['explorador','Mochila de explorador',110],['asas','Mochila com asas',280]] },
+      { id:'backpack', label:'Mochila extra', items:[['nenhum','Só a da base'],['azul','Mochila azul'],['verde','Mochila verde'],['rosa','Mochila rosa'],['explorador','Mochila de explorador',110],['asas','Mochila com asas',280]] },
       { id:'cape', label:'Capa', items:[['nenhum','Nenhuma'],['azul','Capa azul'],['vermelha','Capa vermelha'],['verde','Capa verde'],['real','Capa real roxa',200],['galaxia','Capa galáxia',320]] }
     ];
-    const LOOK_DEFAULT = { skin:'#eebd93', hairStyle:'curto', hairColor:'#4a2c14', face:'feliz', shirtStyle:'camiseta', shirtColor:'#2563eb', bottomStyle:'calca', bottomColor:'#374151', shoes:'tenis', hat:'nenhum', glasses:'nenhum', necklace:'nenhum', bracelet:'nenhum', backpack:'azul', cape:'nenhum' };
+    const LOOK_DEFAULT = { base:'rpg0', skin:'#eebd93', hairStyle:'curto', hairColor:'#4a2c14', face:'feliz', shirtStyle:'camiseta', shirtColor:'#2563eb', bottomStyle:'calca', bottomColor:'#374151', shoes:'tenis', hat:'nenhum', glasses:'nenhum', necklace:'nenhum', bracelet:'nenhum', backpack:'nenhum', cape:'nenhum' };
+    function normalizeLook(look) {
+      const L = { ...LOOK_DEFAULT, ...(look || {}) };
+      if (!/^rpg(?:[0-9]|1[0-5])$/.test(L.base || '')) {
+        if (L.shirtStyle === 'armadura') L.base = 'rpg12';
+        else if (L.shirtStyle === 'mago') L.base = 'rpg13';
+        else if (L.hat === 'coroa' || L.cape === 'real') L.base = 'rpg14';
+        else if (L.cape === 'galaxia' || L.backpack === 'asas') L.base = 'rpg15';
+        else if (L.hairStyle === 'moicano') L.base = 'rpg4';
+        else if (L.hairStyle === 'coque') L.base = 'rpg5';
+        else if (L.hairStyle === 'tranca') L.base = 'rpg2';
+        else if (L.hairStyle === 'rabo') L.base = 'rpg3';
+        else if (L.hairStyle === 'cacheado') L.base = 'rpg1';
+        else if (L.hairColor === '#db2777') L.base = 'rpg8';
+        else if (L.hairColor === '#2563eb') L.base = 'rpg7';
+        else if (L.hairColor === '#b45309' || L.hairStyle === 'longo') L.base = 'rpg6';
+        else if (['#8a5a33','#6f4423'].includes(L.skin)) L.base = 'rpg9';
+        else if (L.shirtColor === '#f59e0b') L.base = 'rpg11';
+        else L.base = 'rpg0';
+      }
+      return L;
+    }
     function lookItem(catId, val) {
       const cat = LOOK_CATS.find(c => c.id === catId);
       return cat ? cat.items.find(i => i[0] === val) : null;
@@ -5784,7 +5700,14 @@
     function lookOwned(catId, val) {
       const it = lookItem(catId, val);
       if (!it || !it[2]) return true;
-      return (state.ownedLook || []).includes(catId + ':' + val);
+      const owned = state.ownedLook || [];
+      if (owned.includes(catId + ':' + val)) return true;
+      // quem já comprou o visual top antigo não paga de novo pela base RPG equivalente
+      if (catId === 'base' && val === 'rpg12') return owned.includes('shirtStyle:armadura');
+      if (catId === 'base' && val === 'rpg13') return owned.includes('shirtStyle:mago');
+      if (catId === 'base' && val === 'rpg14') return owned.includes('hat:coroa') || owned.includes('cape:real');
+      if (catId === 'base' && val === 'rpg15') return owned.includes('cape:galaxia') || owned.includes('backpack:asas');
+      return false;
     }
     function shade(hex, f) {
       const n = parseInt(hex.slice(1), 16);
@@ -5795,7 +5718,7 @@
     }
     // Sprite do aluno em camadas: pele, cabelo, roupa, petrechos.
     // Andar com pernas/braços alternando; parado respirando. Nada some.
-    function drawCustomLook(c, x, y, h, facing, moving, animTime, look) {
+    function drawCustomLookLegacy(c, x, y, h, facing, moving, animTime, look) {
       const L = { ...LOOK_DEFAULT, ...(look || {}) };
       const u = h / 130, t = animTime || 0;
       const amp = moving ? 1 : 0;
@@ -6028,6 +5951,94 @@
       }
       c.restore();
     }
+
+    // Personagem RPG pintado: sprite ilustrado gerado + petrechos desenhados com sombra/gradiente.
+    function drawCustomLook(c, x, y, h, facing, moving, animTime, look) {
+      const L = normalizeLook(look);
+      const idx = Number(L.base.slice(3));
+      const img = imgs[GQ_IMG[84 + idx]];
+      if (!img || !img.complete || !img.naturalWidth) { drawCustomLookLegacy(c, x, y, h, facing, moving, animTime, L); return; }
+      const t = animTime || 0, amp = moving ? 1 : 0;
+      const step = Math.sin(t * 2.4), bob = Math.abs(Math.cos(t * 2.4)) * h * 0.028 * amp + Math.sin(t * 1.5) * h * 0.006 * (1 - amp);
+      const sway = step * 0.035 * amp + Math.sin(t * 1.25) * 0.008 * (1 - amp);
+      const squash = 1 + Math.cos(t * 4.8) * 0.012 * amp;
+      c.save();
+      c.fillStyle = 'rgba(20,12,5,.34)';
+      c.beginPath(); c.ellipse(x, y + h * 0.018, h * (0.20 - bob / h * 0.35), h * 0.045, 0, 0, Math.PI * 2); c.fill();
+      if (moving) {
+        c.fillStyle = 'rgba(255,244,214,.5)';
+        [-1, 1].forEach((sgn, i) => { const ph = (t * 1.7 + i * .5) % 1; c.beginPath(); c.ellipse(x - facing * (h*.10 + ph*h*.10), y - ph*h*.025, h*(.018+ph*.025), h*.012, 0, 0, Math.PI*2); c.fill(); });
+      }
+      c.translate(x, y - bob);
+      c.rotate(sway);
+      c.scale((facing < 0 ? -1 : 1) * (2 - squash) * .5 + (facing < 0 ? -.5 : .5), squash);
+      // capa atrás do sprite, com tecido ondulado e brilho
+      if (L.cape !== 'nenhum') {
+        const cols = { azul:['#60a5fa','#1e3a8a'], vermelha:['#f87171','#7f1d1d'], verde:['#4ade80','#14532d'], real:['#c084fc','#581c87'], galaxia:['#312e81','#09051f'] }[L.cape] || ['#60a5fa','#1e3a8a'];
+        const wave = Math.sin(t * 2.3) * h * .018 * (0.4 + amp);
+        const g = c.createLinearGradient(0, -h*.78, 0, -h*.02); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
+        c.fillStyle = g; c.beginPath();
+        c.moveTo(-h*.16, -h*.76);
+        c.bezierCurveTo(-h*.30-wave, -h*.52, -h*.27-wave, -h*.20, -h*.22-wave, -h*.035);
+        c.quadraticCurveTo(0, -h*.10, h*.22-wave, -h*.035);
+        c.bezierCurveTo(h*.27-wave, -h*.22, h*.29-wave, -h*.54, h*.16, -h*.76);
+        c.quadraticCurveTo(0, -h*.70, -h*.16, -h*.76); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(30,16,5,.45)'; c.lineWidth = Math.max(1, h*.008); c.stroke();
+        if (L.cape === 'real' || L.cape === 'galaxia') {
+          c.fillStyle = L.cape === 'real' ? '#fde68a' : '#fef9c3';
+          [[-.15,-.58],[.11,-.46],[-.06,-.28],[.16,-.18],[-.18,-.34]].forEach(p=>{ c.beginPath(); c.arc(p[0]*h,p[1]*h,h*.012,0,Math.PI*2); c.fill(); });
+        }
+      }
+      // asas/mochila extra atrás
+      if (L.backpack === 'asas') {
+        [-1,1].forEach(sgn=>{
+          const g=c.createLinearGradient(0,-h*.82,sgn*h*.34,-h*.42); g.addColorStop(0,'rgba(224,242,254,.96)'); g.addColorStop(1,'rgba(56,189,248,.72)');
+          c.fillStyle=g; c.beginPath(); c.moveTo(sgn*h*.10,-h*.68);
+          c.quadraticCurveTo(sgn*h*.34,-h*.88,sgn*h*.36,-h*.62); c.quadraticCurveTo(sgn*h*.25,-h*.58,sgn*h*.32,-h*.43);
+          c.quadraticCurveTo(sgn*h*.18,-h*.48,sgn*h*.11,-h*.55); c.closePath(); c.fill();
+          c.strokeStyle='rgba(14,116,144,.55)'; c.lineWidth=Math.max(1,h*.006); c.stroke();
+        });
+      } else if (L.backpack !== 'nenhum') {
+        const bp={azul:'#2563eb',verde:'#16a34a',rosa:'#db2777',explorador:'#92400e'}[L.backpack]||'#2563eb';
+        [-1,1].forEach(sgn=>{ const g=c.createLinearGradient(0,-h*.72,0,-h*.38); g.addColorStop(0,shade(bp,1.18)); g.addColorStop(1,shade(bp,.72)); c.fillStyle=g;
+          c.beginPath(); c.roundRect(sgn>0?h*.13:-h*.235,-h*.72,h*.105,h*.34,h*.035); c.fill(); c.strokeStyle='rgba(40,22,8,.5)'; c.lineWidth=Math.max(1,h*.006); c.stroke(); });
+      }
+      const w = h * img.naturalWidth / img.naturalHeight;
+      c.drawImage(img, -w/2, -h, w, h);
+      // âncoras aproximadas dos sprites pintados
+      const headY=-h*.845, headW=h*.105;
+      const ell=(ex,ey,rx,ry,rot=0)=>{c.beginPath();c.ellipse(ex,ey,rx,ry,rot,0,Math.PI*2);};
+      if (L.glasses !== 'nenhum') {
+        c.strokeStyle=L.glasses==='estrela'?'#d97706':'#292524'; c.lineWidth=Math.max(1.2,h*.009);
+        [-1,1].forEach(sgn=>{ if(L.glasses==='quadrado'||L.glasses==='sol'){c.beginPath();c.roundRect(sgn*h*.052-h*.043,headY-h*.030,h*.086,h*.068,h*.018);c.stroke(); if(L.glasses==='sol'){c.fillStyle='rgba(15,23,42,.9)';c.fill();}} else {c.beginPath();c.arc(sgn*h*.052,headY,h*.041,0,Math.PI*2);c.stroke();} });
+        c.beginPath();c.moveTo(-h*.012,headY-h*.006);c.lineTo(h*.012,headY-h*.006);c.stroke();
+      }
+      if (L.necklace !== 'nenhum') {
+        const col={cordao:'#78350f',globo:'#d97706',ouro:'#facc15',cristal:'#a5f3fc'}[L.necklace]||'#78350f';
+        c.strokeStyle=col;c.lineWidth=Math.max(1.2,h*(L.necklace==='ouro'?.014:.009));c.beginPath();c.arc(0,-h*.735,h*.064,.25,Math.PI-.25);c.stroke();
+        if(L.necklace==='globo'){c.fillStyle='#38bdf8';ell(0,-h*.665,h*.030,h*.030);c.fill();c.fillStyle='#22c55e';ell(-h*.010,-h*.675,h*.016,h*.010,.5);c.fill();}
+        if(L.necklace==='cristal'){c.fillStyle='#67e8f9';c.beginPath();c.moveTo(0,-h*.695);c.lineTo(h*.027,-h*.655);c.lineTo(0,-h*.610);c.lineTo(-h*.027,-h*.655);c.closePath();c.fill();c.strokeStyle='#0891b2';c.lineWidth=1;c.stroke();}
+        if(L.necklace==='ouro'){c.fillStyle='#fde047';ell(0,-h*.668,h*.024,h*.024);c.fill();}
+      }
+      if (L.bracelet !== 'nenhum') {
+        const bx=h*.205+step*h*.012*amp, by=-h*.355;
+        c.strokeStyle={pulseira:'#db2777',couro:'#92400e',ouro:'#facc15',cristal:'#67e8f9'}[L.bracelet]||'#db2777';
+        c.lineWidth=Math.max(1.5,h*.014);c.beginPath();c.arc(bx,by,h*.034,0,Math.PI*2);c.stroke();
+      }
+      if (L.hat !== 'nenhum') {
+        const hy=-h*.955;
+        if(L.hat==='bone'){const g=c.createLinearGradient(0,hy-h*.06,0,hy+h*.03);g.addColorStop(0,'#f87171');g.addColorStop(1,'#991b1b');c.fillStyle=g;c.beginPath();c.ellipse(0,hy,headW,h*.062,0,Math.PI,Math.PI*2);c.fill();c.beginPath();c.roundRect(-h*.01,hy-h*.012,h*.17,h*.032,h*.016);c.fill();}
+        else if(L.hat==='explorador'||L.hat==='palha'){const base=L.hat==='palha'?'#e7c46a':'#92600f';const g=c.createLinearGradient(0,hy-h*.08,0,hy+h*.04);g.addColorStop(0,shade(base,1.2));g.addColorStop(1,shade(base,.75));c.fillStyle=g;ell(0,hy,h*.165,h*.040);c.fill();c.beginPath();c.ellipse(0,hy-h*.005,h*.098,h*.072,0,Math.PI,Math.PI*2);c.fill();c.fillStyle=L.hat==='palha'?'#15803d':'#4a2c14';c.fillRect(-h*.098,hy-h*.020,h*.196,h*.026);}
+        else if(L.hat==='coroa'){const g=c.createLinearGradient(0,hy-h*.11,0,hy);g.addColorStop(0,'#fef08a');g.addColorStop(1,'#d97706');c.fillStyle=g;c.strokeStyle='#92400e';c.lineWidth=Math.max(1,h*.006);c.beginPath();c.moveTo(-h*.095,hy);c.lineTo(-h*.095,hy-h*.085);c.lineTo(-h*.045,hy-h*.038);c.lineTo(0,hy-h*.105);c.lineTo(h*.045,hy-h*.038);c.lineTo(h*.095,hy-h*.085);c.lineTo(h*.095,hy);c.closePath();c.fill();c.stroke();c.fillStyle='#ef4444';ell(0,hy-h*.026,h*.018,h*.018);c.fill();}
+        else if(L.hat==='capacete'){const g=c.createLinearGradient(-h*.1,hy-h*.1,h*.1,hy);g.addColorStop(0,'#f1f5f9');g.addColorStop(.55,'#94a3b8');g.addColorStop(1,'#64748b');c.fillStyle=g;c.beginPath();c.ellipse(0,hy+h*.018,h*.122,h*.098,0,Math.PI,Math.PI*2);c.fill();c.fillStyle='#dc2626';ell(0,hy-h*.085,h*.030,h*.052);c.fill();c.fillStyle='#cbd5e1';c.fillRect(-h*.122,hy+h*.008,h*.244,h*.026);}
+        else if(L.hat==='tiara'){c.strokeStyle='#15803d';c.lineWidth=Math.max(1.5,h*.012);c.beginPath();c.ellipse(0,hy+h*.035,h*.112,h*.070,0,Math.PI*1.08,Math.PI*1.92);c.stroke();[['#f472b6',-.085,-.018],['#facc15',0,-.052],['#fb7185',.085,-.018],['#c084fc',-.042,-.045],['#38bdf8',.042,-.045]].forEach(([col,fx,fy])=>{c.fillStyle=col;for(let q=0;q<5;q++){const a=q/5*Math.PI*2;ell((fx+Math.cos(a)*.018)*h,hy+(fy+Math.sin(a)*.018)*h,h*.016,h*.016);c.fill();}c.fillStyle='#fff7ed';ell(fx*h,hy+fy*h,h*.011,h*.011);c.fill();});}
+      }
+      if (idx >= 12) {
+        c.fillStyle='rgba(254,240,138,.9)';
+        [[-.22,-.72],[.23,-.60],[-.18,-.30],[.20,-.22]].forEach((p,i)=>{const tw=.7+.3*Math.sin(t*3+i*1.7);c.save();c.translate(p[0]*h,p[1]*h);c.scale(tw,tw);c.beginPath();c.moveTo(0,-h*.022);c.lineTo(h*.006,-h*.006);c.lineTo(h*.022,0);c.lineTo(h*.006,h*.006);c.lineTo(0,h*.022);c.lineTo(-h*.006,h*.006);c.lineTo(-h*.022,0);c.lineTo(-h*.006,-h*.006);c.closePath();c.fill();c.restore();});
+      }
+      c.restore();
+    }
     let lookDraft = null, lookPreviewOn = false;
     function renderLookCreator() {
       const box = document.getElementById('lookCats');
@@ -6045,7 +6056,7 @@
                 style="display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;
                 border:2px solid ${sel ? '#facc15' : price && !owned ? 'rgba(250,204,21,.45)' : 'rgba(255,255,255,.16)'};
                 background:${sel ? 'rgba(250,204,21,.22)' : 'rgba(15,23,42,.85)'};color:${price && !owned ? '#fde68a' : '#e2e8f0'}">
-                ${isColor ? `<span style="width:16px;height:16px;border-radius:50%;background:${val};border:2px solid rgba(255,255,255,.6);display:inline-block"></span>` : ''}
+                ${cat.id === 'base' ? `<img src="${GQ_IMG[84 + Number(val.slice(3))]}" alt="" style="height:58px;width:auto;display:block">` : isColor ? `<span style="width:16px;height:16px;border-radius:50%;background:${val};border:2px solid rgba(255,255,255,.6);display:inline-block"></span>` : ''}
                 ${price && !owned ? '⭐ ' : ''}${label}${price && !owned ? ` · 🪙${price}` : owned && price ? ' ✓' : ''}
               </button>`;
             }).join('')}
@@ -6073,7 +6084,7 @@
       });
     }
     function openLookCreator() {
-      lookDraft = { ...LOOK_DEFAULT, ...(state.look || {}) };
+      lookDraft = normalizeLook(state.look);
       renderLookCreator();
       openModal('modalLook');
       if (!lookPreviewOn) {
@@ -6089,7 +6100,7 @@
           pctx.fillStyle = g; pctx.fillRect(0, 0, pc.width, pc.height);
           pctx.fillStyle = '#fde047'; pctx.beginPath(); pctx.arc(pc.width - 34, 34, 19, 0, Math.PI * 2); pctx.fill();
           const walking = (t % 4) < 2.4;
-          drawCustomLook(pctx, pc.width / 2, pc.height - 26, 218, 1, walking, t * 2.6, lookDraft);
+          drawCustomLook(pctx, pc.width / 2, pc.height - 22, 252, 1, walking, t * 2.6, lookDraft);
           pctx.fillStyle = 'rgba(15,23,42,.85)';
           pctx.beginPath(); pctx.roundRect(pc.width / 2 - 62, 10, 124, 24, 12); pctx.fill();
           pctx.fillStyle = '#fef3c7'; pctx.font = '800 13px sans-serif'; pctx.textAlign = 'center';
@@ -6102,7 +6113,7 @@
     function bindLookCreator() {
       document.getElementById('btnLook').addEventListener('click', () => { SFX.open(); openLookCreator(); });
       document.getElementById('btnCloseLook').addEventListener('click', () => {
-        if (!state.lookCreated) { state.look = { ...LOOK_DEFAULT, ...(state.look || {}) }; state.lookCreated = true; saveState(); }
+        if (!state.lookCreated) { state.look = normalizeLook(state.look); state.lookCreated = true; saveState(); }
         closeModal('modalLook');
       });
       document.getElementById('btnLookRandom').addEventListener('click', () => {
@@ -6113,14 +6124,16 @@
         SFX.open(); renderLookCreator();
       });
       document.getElementById('btnLookSave').addEventListener('click', () => {
-        state.look = { ...lookDraft };
+        state.look = normalizeLook(lookDraft);
         state.lookCreated = true;
         saveState(); updateHUD();
         SFX.win();
         closeModal('modalLook');
-        showToast(`👕 Personagem salvo, ${state.heroName}! É esse visual que anda pela ilha.`);
+        showToast(player.seatedAtDesk ? `🧙 Personagem RPG salvo, ${state.heroName}! Você está na sua carteira — ande para levantar e explorar.` : `🧙 Personagem RPG salvo, ${state.heroName}! É esse visual que anda pela ilha.`);
       });
     }
+
+    Object.assign(window.__GQ__,{LOOK_CATS,LOOK_DEFAULT,normalizeLook,drawCustomLook,openLookCreator,placePlayerAtOwnDesk,standUpFromDesk,WORLD_W,WORLD_H});
 
     // --- Boot ---
     window.addEventListener('load', () => {
@@ -6131,12 +6144,14 @@
       bindLookCreator();
       updateHUD();
       renderSetupTeams();
-      if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - (state.map==='school'?50:92); }
+      if (state.setupDone && !state.spawnedInSchool) placePlayerAtOwnDesk();
+      else if (state.map === 'school') placePlayerAtOwnDesk();
+      else if (isRoomMap()) { player.x = ROOM_CX; player.y = ROOM.y + ROOM.h - 92; }
       updateCompass(); updateMissionChip();
       if (state.setupDone) {
         closeModal('modalSetup');
         if (!state.lookCreated) setTimeout(openLookCreator, 600);
-        showToast(state.map === 'island' ? '🏝️ Ilha do Explorador' : state.map === 'cave' ? '🕳️ Caverna dos Cristais' : state.map === 'house' ? '🏠 Casa do Explorador' : '🗺️ Continente da Geografia');
+        showToast(state.map === 'school' ? '🏫 Você está na sua carteira. Ande para levantar e explorar a ilha maior!' : state.map === 'island' ? '🏝️ Ilha do Explorador ampliada' : state.map === 'cave' ? '🕳️ Caverna dos Cristais' : state.map === 'house' ? '🏠 Casa do Explorador' : '🗺️ Continente da Geografia');
       }
       requestAnimationFrame(gameLoop);
     });
