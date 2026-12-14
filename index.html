@@ -3,116 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Expedição Geo</title>
-<meta name="description" content="Jogo RPG de aprendizagem de Geografia: missões, minijogos, mundos, loja e ranking.">
-<link rel="stylesheet" href="style.css?v=ilha-kit-1">
+<title>GeoQuest: Ilha do Explorador</title>
+<meta name="description" content="GeoQuest: RPG de Geografia com moradores que conversam, horta, ponte, caverna, casa, animais e Escape Rooms.">
+<meta http-equiv="refresh" content="0; url=geoquest.html">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1320;color:#f8fafc;font-family:system-ui,sans-serif;text-align:center;padding:24px}a{color:#fbbf24;font-weight:800;font-size:20px}</style>
 </head>
 <body>
-<div id="app">
-  <!-- Entrada -->
-  <section id="login" class="screen active">
-    <div class="login-bg"></div>
-    <div class="login-card">
-      <img class="login-hero" src="assets/heroi-m.webp" alt="Explorador">
-      <h1>Expedição <span>Geo</span></h1>
-      <p class="sub">Faça atividades, ganhe nota e XP, equipe seu boneco e veja sua ilha crescer.</p>
-      <div class="tabs" role="tablist">
-        <button id="tab-aluno" class="tab active" type="button">Aluno</button>
-        <button id="tab-prof" class="tab" type="button">Professor</button>
-      </div>
-      <form id="form-aluno">
-        <label>Matrícula
-          <input id="matricula" inputmode="numeric" autocomplete="username" placeholder="Digite sua matrícula" required>
-        </label>
-        <label>Senha
-          <input id="senha-aluno" type="password" autocomplete="current-password" placeholder="Sua matrícula de novo" required>
-        </label>
-        <div class="gender">
-          <button type="button" class="gender-btn active" data-gender="m">Explorador</button>
-          <button type="button" class="gender-btn" data-gender="f">Exploradora</button>
-        </div>
-        <button class="primary" type="submit">Entrar na expedição</button>
-        <p class="hint">Primeira vez? Entre com a matrícula no login e na senha para criar seu personagem.</p>
-      </form>
-      <form id="form-prof" hidden>
-        <label>E-mail
-          <input id="email-prof" type="email" autocomplete="username" placeholder="professor@escola" required>
-        </label>
-        <label>Senha
-          <input id="senha-prof" type="password" autocomplete="current-password" placeholder="Senha do professor" required>
-        </label>
-        <button class="primary" type="submit">Entrar como professor</button>
-        <p class="hint">Área restrita. Nesta primeira versão o acesso é local de teste; o Supabase entra depois para salvar de verdade.</p>
-      </form>
-      <a href="geoquest.html" style="display:block;margin-top:16px;border-radius:14px;padding:14px;background:linear-gradient(180deg,#7ee2a8,#2ea86a);color:#06281a;font-weight:900;font-size:16px;text-decoration:none;box-shadow:0 6px 0 #17663f">🎮 GeoQuest: Ilha do Explorador</a>
-      <p class="hint" style="margin-top:8px">Modo novo: explore a ilha, fale com os habitantes, pegue o Expresso Geográfico e resolva as Escape Rooms. O Expedição Geo e o Reino das Cores continuam aqui.</p>
-    </div>
-  </section>
-
-  <!-- Jogo do aluno: tabuleiro + telas por lugar -->
-  <section id="world" class="screen">
-    <header class="hud">
-      <div class="profile-chip">
-        <img id="hud-avatar" src="assets/heroi-m.webp" alt="">
-        <div><strong id="hud-name">Explorador</strong><small id="hud-class">Nível 1</small></div>
-      </div>
-      <div class="hud-right">
-        <span class="pill" title="Moedas">🪙 <b id="coins">0</b></span>
-        <span class="pill xp" title="XP">⭐ <b id="xp">0</b> XP</span>
-        <button id="btn-full" class="icon-btn" type="button" title="Tela cheia">⛶</button>
-        <button id="btn-exit" class="icon-btn" type="button" title="Sair">⏻</button>
-      </div>
-    </header>
-    <div class="xpbar"><i id="xpfill"></i></div>
-    <div id="toast" aria-live="polite"></div>
-    <div id="floaters" aria-hidden="true"></div>
-    <main id="game-main">
-      <div id="board"></div>
-      <div id="place-screen" hidden></div>
-    </main>
-    <nav class="dock" aria-label="Lugares do jogo">
-      <button type="button" data-open="viajar"><span>🏝️</span>Minha ilha</button>
-      <button type="button" data-open="missoes"><span>🧭</span>Missões</button>
-      <button type="button" data-open="minijogos"><span>🎮</span>Minijogos</button>
-      <button type="button" data-open="loja"><span>🛒</span>Loja</button>
-      <button type="button" data-open="construir"><span>🧱</span>Construir</button>
-      <button type="button" data-open="ranking"><span>🏆</span>Ranking</button>
-    </nav>
-  </section>
-
-  <!-- Painel genérico -->
-  <div id="panel-wrap" hidden>
-    <div class="panel" role="dialog" aria-modal="true">
-      <button id="panel-close" class="icon-btn" type="button" aria-label="Fechar">✕</button>
-      <h2 id="panel-title"></h2>
-      <div id="panel-body"></div>
-    </div>
-  </div>
-
-  <!-- Professor -->
-  <section id="teacher" class="screen">
-    <header class="teacher-head">
-      <div><h2>Área do professor</h2><p id="teacher-email"></p></div>
-      <button id="btn-exit-prof" class="ghost" type="button">Sair</button>
-    </header>
-    <nav class="teacher-tabs">
-      <button type="button" class="ttab active" data-ttab="desempenho">Desempenho</button>
-      <button type="button" class="ttab" data-ttab="foto">Lançar foto</button>
-      <button type="button" class="ttab" data-ttab="notas">Notas</button>
-      <button type="button" class="ttab" data-ttab="qr">Cartões QR</button>
-      <button type="button" class="ttab" data-ttab="reino">👑 Reino das Cores</button>
-      <button type="button" class="ttab" data-ttab="turmas">Turmas</button>
-    </nav>
-    <main id="teacher-body"></main>
-  </section>
-</div>
-<script src="art.js?v=ilha-kit-2"></script>
-<script src="art2.js?v=ilha-kit-2"></script>
-<script src="art3.js?v=ilha-kit-2"></script>
-<script src="art4.js?v=ilha-kit-2"></script>
-<script src="art5.js?v=ilha-kit-2"></script>
-<script src="art6.js?v=ilha-kit-2"></script>
-<script src="art7.js?v=ilha-kit-2"></script>
-<script src="app.js?v=ilha-kit-2"></script>
+<main>
+<h1>🎮 GeoQuest: Ilha do Explorador</h1>
+<p>Entrando na ilha...</p>
+<p><a href="geoquest.html">Jogar o GeoQuest</a></p>
+</main>
+<script>location.replace('geoquest.html');</script>
 </body>
 </html>
